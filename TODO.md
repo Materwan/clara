@@ -374,3 +374,132 @@ What the current design already sets:
 - The approvals table keeps each request's outcome (`done`, `failed`, `denied`, `expired`) and its result.
 - Code: `web/src/lib/tools.ts` (`outcome()`), `src/clara/gate/approvals.py` (`WAITING`, `DENIED`, `finish()`).
 - Read in the code only; the bug was not reproduced in a browser.
+
+## The code's structure: what to change
+
+The owner asked to keep the changes proposed by the structure review of 2026-11-28
+(`docs/audits/2026-11-27/structure-review.md`), written after the audit of 2026-11-27; the review has the evidence, file by file.
+Today the approval scope is checked route by route, slow work runs on the event loop, the same tables are written in the server
+and in every client, imports between packages go both ways, and `Services` has 17 fields typed `Any`.
+
+What the owner decided:
+
+- **One item, three groups by size** (small, medium, large), as below.
+- **The audit's « Fix first » list comes first and is named here by ID only**; the fixes are written in the audit's reports:
+  SEC-1, API-1, the approval cards (theme 3), RE2 for regex from a model, CON-1, PAK-2 and PAK-1, ITS-2 / CTR-1, API-2, then the
+  taint leaks (theme 2).
+- **Authorization is declared:** every write route says which approval scope it needs; a test lists every route and fails on one
+  that declares nothing; and at run time a route that declares nothing is open only to a token with the scope `all`.
+- **All four large changes are kept.**
+
+Small (hours; about one file and a test each):
+
+- The quick half of API-1: scope `all` on the writes of `api/admin.py` and `api/models.py`, and on the console's `/tokens`,
+  `/secrets`, `/stop`, `/restart`, `/update`.
+- Delete `src/clara/triggers/` (only `__pycache__`, not tracked); rebuild the vulture launcher (it points to a removed
+  `~/clara-rebuild`); remove the dead code of AGT-21, API-30, AUT-17, PAK-33, SEC-22.
+- Move `connectors/forms.py`, `quizzes.py` and `asks.py` (the `qcm` and `ask_questions` stores) out of `connectors/`.
+- One test per twin table, on the pattern of the shortcut twins: the approval answers of the server and the island, the mirror's
+  `LABELS` and the web's `NOTES` against the toolbox, the client names against `auth/tokens.py::CLIENTS`.
+
+Medium (days; several modules):
+
+- Declared authorization (above), deciding on the token's kind rather than the `X-Clara-Client` header (API-2).
+- One helper to move slow work off the event loop (attachments, HTML and PDF, vault walks, size walks), and RE2 for every regex a
+  model or a stranger supplies (theme 4).
+- The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
+  that cannot show it whole disables Allow and points to the web site, as the phone already does.
+- Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.
+- One shared helper each for the HTTP client with retry (DUP-6, CON-31), HTML to text (CON-6), the JSON object in a model's answer
+  (DUP-2), path normalising (DUP-4) and the one-line cut (DUP-3).
+- Save, then tell: a notification is written in the same transaction as the state; the event cursor is acknowledged after delivery
+  (AUT-5, CON-13, OPS-10 / CTR-4).
+- Split the four largest files, each keeping its public face: `agent/turn.py`, `automations/service.py`, `web/src/pages/Chat.svelte`,
+  `src/clara_discord/bot.py`.
+
+Large (weeks; a design first):
+
+- An enforced import direction: core (`db`, `timeutil`, `secrets`, `auth`) → `gate` and `tools` → `memory`, `llm`, `agent` → the
+  optional parts → `api`, `cli`, `ops`. It needs pack lookups passed into `gate`, the mirror's clock reached through a hook, and
+  `SourceEvent` in a neutral module so `connectors` and `automations` stop importing each other.
+- One API contract for the web, the island and the phone.
+- A pack declares its tools whole (tool objects, labels, notes), served by `/v1/packs`; the mirror and the web read them from there.
+- Taint carried by the data (rows, files, facts) instead of the turn.
+
+What I corrected or added to the owner's plan:
+
+- **Declared does not mean closed.** DECISIONS keeps some writes open to any token (dictating and asking for a new dictation
+  conversation, `fire` on a source that is not trusted), and the chat, reminders and tasks are open to any token too. They stay open
+  by being declared so; no recorded decision is reversed.
+- **The routes the Discord bot calls must be declared for it.** The bot has a `safe` token and calls `POST /v1/clients/heartbeat`
+  and `/v1/discord/report|event`; left undeclared, the closed default would break it.
+- **The API contract crosses into `coucou`.** This item covers the server side (publishing the schema or a shared fixture); the
+  island and phone types are built in that repository.
+- **Taint on the data comes last.** It is the largest change (agent, memory, workspace, automations); whether it is still needed is
+  checked again once the taint fixes of « Fix first » are in.
+- **The single SQLite connection stays as it is.** OPS-4 and PAK-5 are fixed where they are.
+
+Not decided:
+
+- Which approval scope the connections writes need (open to every token today, with no recorded reason).
+- The order of the medium changes.
+- Whether the island and phone types are generated from the OpenAPI schema or read from one shared fixture file.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- How a route declares its scope, the shape of the helper for slow work, how each large file is split, the tool that checks imports,
+  and where the moved files go.
+
+What the current design already sets:
+
+- Authentication happens before routing (`api/middleware.py`); `settled_by_you` (`api/modes.py`) is the scope guard that modes,
+  event sources, skills, feeds and dictation settings already use (`docs/DECISIONS.md`).
+- The island and the phone use `script` tokens created with `--approvals all`, so requiring `all` on admin writes does not break
+  them.
+- The route test can copy the FEATURES.md test (`tests/test_docs.py`). A migration, if one is needed, takes its number at merge.
+- RE2 (`google-re2`) is already a dependency (`automations/matching.py`). Ruff's `ASYNC` catches blocking calls, not CPU work.
+- mypy is a dev dependency, not enforced: 157 errors at `e4918e4`. Rust and Kotlin have never been compiled on this machine.
+
+## Clara loads the tool packs herself
+
+The owner asked to replace the choice of tool packs by a tool with which Clara loads a pack: the pack's tools become available to her.
+Today the « + » menu switches packs on per conversation, and a pack's tools are offered only while it is on (`src/clara/packs/registry.py`,
+`Packs.hidden`; `Packs.with_mode` adds a mode's packs without taking any away). The aim is easier management of the tools: Clara does it
+herself. The owner set aside token saving as an argument: measured, the packs' schemas weigh about 290 to 1,460 tokens each, and a catalogue
+of the packs in the prompt would cost about 500 tokens a turn.
+
+What the owner decided:
+
+- **Clara loads only the packs her mode allows** (its list of packs, as the mode is now). A pack she loads grants no permission: the verdicts of
+  the mode still decide each call.
+- **Loading asks nothing**, not even after outside content has been read: the mode decides. The tool's `(if tainted)` verdict is `approve`.
+- **A loaded pack stays on for the conversation until it is removed.** Clara can load and remove a pack.
+- **The « + » menu stays**, to see what is on and to switch a pack off.
+- **Chats only:** an automation's run and a sub agent do not have the tool.
+- **The approval card of `skill_pack` stays** for skills (`docs/DECISIONS.md`, 2026-11-14); this item does not change it.
+
+What I corrected or added to the owner's plan:
+
+- **The check happens at the call, not only in the offer.** The tool refuses a pack outside the mode's list when it is called, as well as
+  hiding it. `Toolbox.call` already refuses a tool that was not offered; the rule is written here so that it is not left to that alone.
+- **A loaded pack is offered from the next round**, as `skill_pack` and `vault_opener` already do (`src/clara/agent/turn.py`, around line 932).
+- **`approve` when tainted is safe only because loading grants no right.** Any later change of this rule must keep that reason, and the
+  tools of the loaded pack keep their own verdicts.
+- **It shares the registry with the item « The code's structure: what to change ».** That item moves pack lookups into `gate`; this one edits
+  the same registry, so the two should be ordered or the second one rebased on the first.
+
+Not decided:
+
+- Whether Clara's reply shows a line when she loads or removes a pack (proposed: yes, so the owner sees what changed).
+- The effect of a change of tool list on the provider's prompt cache. Not verified: `docs/PROVIDERS.md` says nothing about it. Check it
+  before the design is approved, since it decides whether an unexpected load costs more than it saves.
+- The names of the tools, of the gate classes and of their line in the default mode file: left for the implementation.
+
+What the current design already sets:
+
+- A pack grants no permission (`docs/DECISIONS.md`, « Special tools: what a pack is »); a mode's lines about a pack's tools count only while the
+  pack is ticked in that mode (2026-11-22).
+- A mode's packs are added to a conversation's, never taken away (`Packs.with_mode`).
+- A gate class with no line in the default mode file takes the built-in line (`docs/DECISIONS.md`, the default mode file row), so the new
+  classes need an explicit line in the shipped file.
+- `FEATURES.md` must name every new tool, and the tool count line must be updated (`tests/test_docs.py`).
