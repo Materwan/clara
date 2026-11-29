@@ -1,0 +1,3595 @@
+{
+ "scenario": "full",
+ "routes": {
+  "GET /v1/conversations?history=true&kind=any&limit=200": {
+   "status": 200,
+   "body": {
+    "conversations": [
+     {
+      "id": "ca677d925b83870e6",
+      "title": "Plan the week",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": true,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "updated_at": "2026-11-29T17:05:47+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "Plan my week, please.",
+      "group": null,
+      "dictation": false
+     },
+     {
+      "id": "ca95b660ac864babf",
+      "title": "A longer chat",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": false,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "updated_at": "2026-11-29T17:05:47+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "What is a good name for a cat?",
+      "group": null,
+      "dictation": false
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations?archived=yes&kind=any&limit=100": {
+   "status": 200,
+   "body": {
+    "conversations": [
+     {
+      "id": "c0b3b702c58217c50",
+      "title": "Notes on a file",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": false,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "updated_at": "2026-11-29T17:05:47+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": true,
+      "archived_by": "you",
+      "mode": null,
+      "parent": null,
+      "preview": "Save a note called ideas.txt.",
+      "group": null,
+      "dictation": false
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations": {
+   "status": 200,
+   "body": {
+    "conversations": [
+     {
+      "id": "ca677d925b83870e6",
+      "title": "Plan the week",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": true,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "updated_at": "2026-11-29T17:05:47+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "Plan my week, please.",
+      "group": null,
+      "dictation": false
+     },
+     {
+      "id": "ca95b660ac864babf",
+      "title": "A longer chat",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": false,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "updated_at": "2026-11-29T17:05:47+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "What is a good name for a cat?",
+      "group": null,
+      "dictation": false
+     }
+    ]
+   }
+  },
+  "GET /v1/commands?project=none": {
+   "status": 200,
+   "body": {
+    "commands": [
+     {
+      "name": "goal",
+      "kind": "builtin",
+      "argument_hint": "[--turns N] [--minutes N] [--model provider:model] <condition> | clear | resume",
+      "description": "Keep working until a condition is met"
+     }
+    ]
+   }
+  },
+  "GET /v1/packs?where=chat": {
+   "status": 200,
+   "body": {
+    "packs": [
+     {
+      "id": "web",
+      "label": "Web search",
+      "description": "Search the web and read pages.",
+      "icon": "globe",
+      "where": "both",
+      "default": true,
+      "tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "second_brain",
+      "label": "Second brain",
+      "description": "Open your Obsidian vault: search and read notes, write them, and put a block in a day's daily note.",
+      "icon": "book",
+      "where": "both",
+      "default": false,
+      "tools": [],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "mail",
+      "label": "Mail",
+      "description": "Your Gmail: search, read and draft; label messages, make and delete labels; mark a message read; move a message to the Trash and take it back out. Sending always asks you first.",
+      "icon": "mail",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "mail_attachment_read",
+       "mail_attachment_save",
+       "mail_draft",
+       "mail_label",
+       "mail_label_create",
+       "mail_label_delete",
+       "mail_labels",
+       "mail_mark_read",
+       "mail_read",
+       "mail_restore",
+       "mail_search",
+       "mail_send",
+       "mail_trash"
+      ],
+      "available": false,
+      "reason": "No mailbox is connected (the Connections page connects Gmail)."
+     },
+     {
+      "id": "github",
+      "label": "GitHub",
+      "description": "The repositories you added: look at files, code, issues, pull requests and their changes; commit, branch, open and merge pull requests, open and close issues. A change asks you first, unless its mode approves it.",
+      "icon": "branch",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "github_branch",
+       "github_issue",
+       "github_pr",
+       "github_read",
+       "github_write"
+      ],
+      "available": false,
+      "reason": "No GitHub token is set (the Connections page connects GitHub)."
+     },
+     {
+      "id": "school",
+      "label": "Moodle/Auriga",
+      "description": "Your EPITA courses, read only: the calendar (classes and exams from Auriga, assignments and quizzes from Moodle), the grades, the Moodle courses and their documents, which can be saved to the workspace.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "moodle_courses",
+       "moodle_file_save",
+       "moodle_files",
+       "school_calendar",
+       "school_grades"
+      ],
+      "available": false,
+      "reason": "Neither Moodle nor Auriga is connected (the Connections page)."
+     },
+     {
+      "id": "qcm",
+      "label": "QCM",
+      "description": "Make a quiz that opens in the side panel, one question at a time, and correct each answer. Web chat only.",
+      "icon": "quiz",
+      "where": "chat",
+      "default": false,
+      "tools": [
+       "qcm"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "day_conversations",
+      "label": "Day conversations",
+      "description": "Read what was said on a day, with the context of conversations begun earlier, or one conversation in full.",
+      "icon": "chat",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_conversations",
+       "read_conversation"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "day_activity",
+      "label": "Day activity",
+      "description": "Tasks done and open, reminders fired, scheduled runs and what Clara did on a day.",
+      "icon": "tasks",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_activity"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "files_created",
+      "label": "Files created",
+      "description": "The files of a day (workspace, vault, Drive, files you sent) as a short list; read one, or only its diff, when needed.",
+      "icon": "file",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "files_created",
+       "read_created_file"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "daily_notes",
+      "label": "Daily notes",
+      "description": "Read a week or a month of daily notes of the vault.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "daily_notes"
+      ],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "automations",
+      "label": "Automations",
+      "description": "Read, create, change and delete your automations, and follow a feed for them. Every change asks you first, and a feed is shown to you first.",
+      "icon": "play",
+      "where": "chat",
+      "default": false,
+      "tools": [
+       "automation_create",
+       "automation_delete",
+       "automation_list",
+       "automation_update",
+       "feed_follow"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "deferred_calls",
+      "label": "Booked calls",
+      "description": "Book a tool call to run later (trash a mail in two days): you allow the exact call and its date once, and the server runs it then. Every booking asks you first.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "deferred_book",
+       "deferred_cancel",
+       "deferred_list"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "description": "Keep a plan for the work: a list of steps with a status and a note, which you see read only and Clara sees at every turn. A plan goes with its conversation.",
+      "icon": "check",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "plan_set",
+       "plan_update"
+      ],
+      "available": true,
+      "reason": ""
+     }
+    ]
+   }
+  },
+  "GET /v1/packs?where=automation": {
+   "status": 200,
+   "body": {
+    "packs": [
+     {
+      "id": "web",
+      "label": "Web search",
+      "description": "Search the web and read pages.",
+      "icon": "globe",
+      "where": "both",
+      "default": true,
+      "tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "second_brain",
+      "label": "Second brain",
+      "description": "Open your Obsidian vault: search and read notes, write them, and put a block in a day's daily note.",
+      "icon": "book",
+      "where": "both",
+      "default": false,
+      "tools": [],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "mail",
+      "label": "Mail",
+      "description": "Your Gmail: search, read and draft; label messages, make and delete labels; mark a message read; move a message to the Trash and take it back out. Sending always asks you first.",
+      "icon": "mail",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "mail_attachment_read",
+       "mail_attachment_save",
+       "mail_draft",
+       "mail_label",
+       "mail_label_create",
+       "mail_label_delete",
+       "mail_labels",
+       "mail_mark_read",
+       "mail_read",
+       "mail_restore",
+       "mail_search",
+       "mail_send",
+       "mail_trash"
+      ],
+      "available": false,
+      "reason": "No mailbox is connected (the Connections page connects Gmail)."
+     },
+     {
+      "id": "github",
+      "label": "GitHub",
+      "description": "The repositories you added: look at files, code, issues, pull requests and their changes; commit, branch, open and merge pull requests, open and close issues. A change asks you first, unless its mode approves it.",
+      "icon": "branch",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "github_branch",
+       "github_issue",
+       "github_pr",
+       "github_read",
+       "github_write"
+      ],
+      "available": false,
+      "reason": "No GitHub token is set (the Connections page connects GitHub)."
+     },
+     {
+      "id": "school",
+      "label": "Moodle/Auriga",
+      "description": "Your EPITA courses, read only: the calendar (classes and exams from Auriga, assignments and quizzes from Moodle), the grades, the Moodle courses and their documents, which can be saved to the workspace.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "moodle_courses",
+       "moodle_file_save",
+       "moodle_files",
+       "school_calendar",
+       "school_grades"
+      ],
+      "available": false,
+      "reason": "Neither Moodle nor Auriga is connected (the Connections page)."
+     },
+     {
+      "id": "day_conversations",
+      "label": "Day conversations",
+      "description": "Read what was said on a day, with the context of conversations begun earlier, or one conversation in full.",
+      "icon": "chat",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_conversations",
+       "read_conversation"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "day_activity",
+      "label": "Day activity",
+      "description": "Tasks done and open, reminders fired, scheduled runs and what Clara did on a day.",
+      "icon": "tasks",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_activity"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "files_created",
+      "label": "Files created",
+      "description": "The files of a day (workspace, vault, Drive, files you sent) as a short list; read one, or only its diff, when needed.",
+      "icon": "file",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "files_created",
+       "read_created_file"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "daily_notes",
+      "label": "Daily notes",
+      "description": "Read a week or a month of daily notes of the vault.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "daily_notes"
+      ],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "deferred_calls",
+      "label": "Booked calls",
+      "description": "Book a tool call to run later (trash a mail in two days): you allow the exact call and its date once, and the server runs it then. Every booking asks you first.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "deferred_book",
+       "deferred_cancel",
+       "deferred_list"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "description": "Keep a plan for the work: a list of steps with a status and a note, which you see read only and Clara sees at every turn. A plan goes with its conversation.",
+      "icon": "check",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "plan_set",
+       "plan_update"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "ask_person",
+      "label": "Ask you",
+      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "icon": "bell",
+      "where": "automation",
+      "default": false,
+      "tools": [
+       "ask_person",
+       "finish_run"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "discord_thread",
+      "label": "Discord thread",
+      "description": "Open, write in and remove a Discord thread, whose replies come back to the run.",
+      "icon": "chat",
+      "where": "automation",
+      "default": false,
+      "tools": [
+       "discord_thread"
+      ],
+      "available": false,
+      "reason": "The Discord bot is not connected."
+     }
+    ]
+   }
+  },
+  "GET /v1/trigger-events?limit=30": {
+   "status": 200,
+   "body": {
+    "events": []
+   }
+  },
+  "GET /v1/approvals?limit=100": {
+   "status": 200,
+   "body": {
+    "approvals": []
+   }
+  },
+  "GET /v1/audit?limit=200": {
+   "status": 200,
+   "body": {
+    "entries": []
+   }
+  },
+  "GET /v1/workspace/tree?depth=6": {
+   "status": 200,
+   "body": {
+    "path": "",
+    "entries": [
+     {
+      "path": "notes",
+      "kind": "dir",
+      "size": 40,
+      "modified": 1795971947.3777366,
+      "depth": 0
+     },
+     {
+      "path": "README.md",
+      "kind": "file",
+      "size": 148,
+      "modified": 1795971947.3781803,
+      "depth": 0
+     }
+    ]
+   }
+  },
+  "GET /v1/workspace/log?limit=100": {
+   "status": 200,
+   "body": {
+    "commits": [
+     {
+      "commit": "284db05",
+      "at": "2026-11-29T18:05:47+01:00",
+      "author": "Clara",
+      "message": "Workspace created"
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6": {
+   "status": 200,
+   "body": {
+    "id": "ca677d925b83870e6",
+    "title": "Plan the week",
+    "titled_by": "you",
+    "client": "cli",
+    "kind": "chat",
+    "pinned": true,
+    "project": null,
+    "model": "",
+    "incognito": false,
+    "local_only": false,
+    "created_at": "2026-11-29T17:05:47+00:00",
+    "updated_at": "2026-11-29T17:05:47+00:00",
+    "summarised": false,
+    "packs": [
+     "web"
+    ],
+    "archived": false,
+    "archived_by": "",
+    "mode": null,
+    "parent": null,
+    "context": {
+     "conversation": "ca677d925b83870e6",
+     "summary": "",
+     "messages": 2,
+     "tokens": 5601,
+     "window": 32768,
+     "assumed": false,
+     "percent": 17.1
+    },
+    "answering": false,
+    "tainted": false,
+    "dictation": false,
+    "files": [],
+    "approvals": []
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/messages": {
+   "status": 200,
+   "body": {
+    "conversation": "ca677d925b83870e6",
+    "messages": [
+     {
+      "id": 1,
+      "role": "user",
+      "content": "Plan my week, please.",
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "client": "cli"
+     },
+     {
+      "id": 2,
+      "role": "assistant",
+      "content": "Here is a plan for the week:\n\n- **Monday**: write the report for the team\n- **Tuesday**: meet the supplier at 10:00\n- **Wednesday**: free afternoon\n\n```python\nprint(\"Have a good week\")\n```\n\nTell me what you want to change.",
+      "created_at": "2026-11-29T17:05:47+00:00"
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/mode": {
+   "status": 200,
+   "body": {
+    "own": null,
+    "mode": "default",
+    "source": "default",
+    "follows": {
+     "mode": "default",
+     "source": "default"
+    },
+    "packs": []
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/grants": {
+   "status": 200,
+   "body": {
+    "grants": [],
+    "ended": []
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/panel": {
+   "status": 200,
+   "body": {
+    "files": [],
+    "notes": [],
+    "forms": []
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/goal": {
+   "status": 200,
+   "body": {
+    "goal": null,
+    "running": false
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/plan": {
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "No plan in this conversation."
+    }
+   }
+  },
+  "GET /v1/conversations/ca677d925b83870e6/sub-agents": {
+   "status": 200,
+   "body": {
+    "sub_agents": []
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf": {
+   "status": 200,
+   "body": {
+    "id": "ca95b660ac864babf",
+    "title": "A longer chat",
+    "titled_by": "you",
+    "client": "cli",
+    "kind": "chat",
+    "pinned": false,
+    "project": null,
+    "model": "",
+    "incognito": false,
+    "local_only": false,
+    "created_at": "2026-11-29T17:05:47+00:00",
+    "updated_at": "2026-11-29T17:05:47+00:00",
+    "summarised": false,
+    "packs": [
+     "web"
+    ],
+    "archived": false,
+    "archived_by": "",
+    "mode": null,
+    "parent": null,
+    "context": {
+     "conversation": "ca95b660ac864babf",
+     "summary": "",
+     "messages": 6,
+     "tokens": 5574,
+     "window": 32768,
+     "assumed": false,
+     "percent": 17.0
+    },
+    "answering": false,
+    "tainted": false,
+    "dictation": false,
+    "files": [],
+    "approvals": []
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/messages": {
+   "status": 200,
+   "body": {
+    "conversation": "ca95b660ac864babf",
+    "messages": [
+     {
+      "id": 3,
+      "role": "user",
+      "content": "What is a good name for a cat?",
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "client": "cli"
+     },
+     {
+      "id": 4,
+      "role": "assistant",
+      "content": "Milo is a classic choice.",
+      "created_at": "2026-11-29T17:05:47+00:00"
+     },
+     {
+      "id": 5,
+      "role": "user",
+      "content": "Give me three more.",
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "client": "cli"
+     },
+     {
+      "id": 6,
+      "role": "assistant",
+      "content": "Ginger, Pepper and Tofu.",
+      "created_at": "2026-11-29T17:05:47+00:00"
+     },
+     {
+      "id": 7,
+      "role": "user",
+      "content": "Thanks, I keep the first one.",
+      "created_at": "2026-11-29T17:05:47+00:00",
+      "client": "cli"
+     },
+     {
+      "id": 8,
+      "role": "assistant",
+      "content": "You are welcome.",
+      "created_at": "2026-11-29T17:05:47+00:00"
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/mode": {
+   "status": 200,
+   "body": {
+    "own": null,
+    "mode": "default",
+    "source": "default",
+    "follows": {
+     "mode": "default",
+     "source": "default"
+    },
+    "packs": []
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/grants": {
+   "status": 200,
+   "body": {
+    "grants": [],
+    "ended": []
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/panel": {
+   "status": 200,
+   "body": {
+    "files": [],
+    "notes": [],
+    "forms": []
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/goal": {
+   "status": 200,
+   "body": {
+    "goal": null,
+    "running": false
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/plan": {
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "No plan in this conversation."
+    }
+   }
+  },
+  "GET /v1/conversations/ca95b660ac864babf/sub-agents": {
+   "status": 200,
+   "body": {
+    "sub_agents": []
+   }
+  },
+  "GET /v1/modes": {
+   "status": 200,
+   "body": {
+    "default": {
+     "name": "default",
+     "packs": [],
+     "verdicts": [
+      {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "ws_write",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "ws_destroy",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "run",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "run_network",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "github_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "github_write",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "drive_write",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "drive_trash",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "drive_restore",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "mail_draft",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "mail_send",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "mail_label",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "mail_trash",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "mail_restore",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "mail_mark",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "mail_label_delete",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "school_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "school_save",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "vault_write",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "vault_destroy",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "web_search",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "fetch_trusted",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "fetch_other",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "discord",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "automation",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "deferred",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "feed_follow",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "discord_forget",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      {
+       "tool": "",
+       "class": "folder_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
+       "class": "folder_sensitive",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "skill_run",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "skill_pack",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      {
+       "tool": "",
+       "class": "subagent_stop",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      }
+     ],
+     "default": true,
+     "file": "/tmp/clara-sandbox-ivra2_xn/default-mode.toml",
+     "from_file": true
+    },
+    "modes": [],
+    "tools": [
+     {
+      "name": "add_task",
+      "description": "Add a task to the person's to-do list, with reminders: the times they gave, else sensible ones you choose (say when). With parent_id it is a sub task.",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ask_person",
+      "description": "Ask the person a question on the web site and Discord, from a scheduled run, and WAIT for the answer: the run stops here and goes on in this conversation when they answer. One message, then end your t",
+      "classes": [
+       "memory"
+      ],
+      "pack": "ask_person"
+     },
+     {
+      "name": "ask_questions",
+      "description": "Ask the person up to 4 questions with choices, shown in place of the box they write in; your turn waits and their answers are the result of this call. Use it when you need a decision or a missing deta",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "automation_create",
+      "description": "Create an automation: do something when its trigger holds (when a mail arrives, a GitHub pull request or push happens, a time comes, a date, within a window of time), run Clara or only notify. The per",
+      "classes": [
+       "automation"
+      ],
+      "pack": "automations"
+     },
+     {
+      "name": "automation_delete",
+      "description": "Delete an automation for good (its runs' history goes with it). To stop it for a while, pause it.",
+      "classes": [
+       "automation"
+      ],
+      "pack": "automations"
+     },
+     {
+      "name": "automation_list",
+      "description": "The automations with their numbers; with id, one in full. Read before changing or deleting one.",
+      "classes": [
+       "read"
+      ],
+      "pack": "automations"
+     },
+     {
+      "name": "automation_update",
+      "description": "Change an automation, or pause it (enabled false) or resume it. Give only what changes. The person is asked to allow every change and reads all of it, so make only what they asked for. Never put into ",
+      "classes": [
+       "automation"
+      ],
+      "pack": "automations"
+     },
+     {
+      "name": "cancel_reminder",
+      "description": "Cancel a reminder, by id.",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "day_activity",
+      "description": "Tasks done on a day and the open ones that may be done, reminders that fired, scheduled runs, and what Clara did through the gate (files, commits, pull requests…).",
+      "classes": [
+       "read"
+      ],
+      "pack": "day_activity"
+     },
+     {
+      "name": "day_conversations",
+      "description": "What was said on a day: the conversations with a message that day (normal, project and scheduled ones), each with its earlier summary or last exchanges when it began before, the clients used and the v",
+      "classes": [
+       "read"
+      ],
+      "pack": "day_conversations"
+     },
+     {
+      "name": "deferred_book",
+      "description": "Decide now that one of your tools runs LATER, on a date, with the arguments you give now: for example trash a mail in two days (`tool` mail_trash, `arguments` {message: ...}). The person reads the exa",
+      "classes": [
+       "deferred"
+      ],
+      "pack": "deferred_calls"
+     },
+     {
+      "name": "deferred_cancel",
+      "description": "Cancel a booked call that still waits for its date, by its number.",
+      "classes": [
+       "memory"
+      ],
+      "pack": "deferred_calls"
+     },
+     {
+      "name": "deferred_list",
+      "description": "The calls booked to run later: those waiting, and the latest ones that ended, with their numbers.",
+      "classes": [
+       "read"
+      ],
+      "pack": "deferred_calls"
+     },
+     {
+      "name": "delegate",
+      "description": "Hand a task to a sub agent: a conversation of its own, with your tools, your mode and your model, that works on the task and answers with a report. Use it for long reading or searching, so the work do",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "delete_task",
+      "description": "Delete a task and its sub tasks for good (to finish one, set its status to done).",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "discord_forget",
+      "description": "Delete what a deleted Discord thread or forum stood for, once the person approves it.",
+      "classes": [
+       "discord_forget"
+      ],
+      "pack": null
+     },
+     {
+      "name": "discord_say",
+      "description": "Say something to the person on Discord, in the #general channel, as a message they can answer: this conversation goes on there, with their reply. Use it when they ask to get something on Discord (a re",
+      "classes": [
+       "discord"
+      ],
+      "pack": null
+     },
+     {
+      "name": "discord_thread",
+      "description": "Open a thread in the Discord server's #general (action open, with the first message), write in it (post) or remove it (close). What the person writes in the thread comes back to this conversation.",
+      "classes": [
+       "discord"
+      ],
+      "pack": "discord_thread"
+     },
+     {
+      "name": "drive_create",
+      "description": "Create a file on Drive (in Clara's folder unless `folder`); google_doc=true makes a Google Doc.",
+      "classes": [
+       "drive_write"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_delete",
+      "description": "Move a Drive file to Drive's trash. It is never deleted for good and the trash is never emptied: drive_restore takes the file back.",
+      "classes": [
+       "drive_trash"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_list",
+      "description": "List the top of your Google Drive, or the content of a folder (its id).",
+      "classes": [
+       "drive_read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_read",
+      "description": "Read a Drive file (Google Docs, Sheets and Slides as text), with line numbers.",
+      "classes": [
+       "drive_read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_restore",
+      "description": "Take a Drive file out of Drive's trash (find it with drive_search and trashed=true).",
+      "classes": [
+       "drive_restore"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_search",
+      "description": "Search your Drive files by name and content. With trashed=true, search Drive's trash instead (to find a file to restore with drive_restore).",
+      "classes": [
+       "drive_read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "drive_update",
+      "description": "Replace the whole content of a Drive file. Google-native files (Docs, Sheets, Slides, folders...) are refused: Clara never modifies those.",
+      "classes": [
+       "drive_write"
+      ],
+      "pack": null
+     },
+     {
+      "name": "feed_follow",
+      "description": "Follow a feed (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv) so that an automation can start from its new items. Give the address of the feed or of the page (a YouTube channel page, a blog",
+      "classes": [
+       "feed_follow"
+      ],
+      "pack": "automations"
+     },
+     {
+      "name": "files_created",
+      "description": "The files of a day, one short line each (reference, what happened, when, who, lines changed, size, a few words of what it is): the workspace, the vault's notes, the Drive files Clara created, the file",
+      "classes": [
+       "read"
+      ],
+      "pack": "files_created"
+     },
+     {
+      "name": "finish_run",
+      "description": "End the scheduled run you are in, with a summary of what was done (its notification). Call it when the work is done, after the answer you waited for.",
+      "classes": [
+       "memory"
+      ],
+      "pack": "ask_person"
+     },
+     {
+      "name": "folder_find",
+      "description": "Find files and folders by name in the folder the person opened on their computer, from a folder down: a pattern with * and ? (for example *.pdf or invoice*). Hidden and ignored files are skipped unles",
+      "classes": [
+       "folder_read",
+       "folder_sensitive"
+      ],
+      "pack": null
+     },
+     {
+      "name": "folder_grep",
+      "description": "Search the text of the files in the folder the person opened on their computer, from a folder down, and give each matching line with its file and line number. Hidden and ignored files are skipped unle",
+      "classes": [
+       "folder_read",
+       "folder_sensitive"
+      ],
+      "pack": null
+     },
+     {
+      "name": "folder_list",
+      "description": "List a folder of the folder the person opened on their own computer in this conversation. Folders end with /. Hidden and ignored entries are listed too, so you can see what is there. Up to 500 entries",
+      "classes": [
+       "folder_read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "folder_read",
+      "description": "Read a text file of the folder the person opened on their computer: its lines, numbered, up to 40,000 characters from start_line (the answer says where to continue). A file a listing, a search or a re",
+      "classes": [
+       "folder_read",
+       "folder_sensitive"
+      ],
+      "pack": null
+     },
+     {
+      "name": "forget",
+      "description": "Delete a remembered fact (also one of this project's or automation's), by the id shown in brackets.",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "github_branch",
+      "description": "Create a branch (from the default branch unless from_branch) or delete one.",
+      "classes": [
+       "github_write"
+      ],
+      "pack": "github"
+     },
+     {
+      "name": "github_issue",
+      "description": "Issues: open one, comment, or close one.",
+      "classes": [
+       "github_write"
+      ],
+      "pack": "github"
+     },
+     {
+      "name": "github_pr",
+      "description": "Pull requests: open one (head into base), comment, merge or close.",
+      "classes": [
+       "github_write"
+      ],
+      "pack": "github"
+     },
+     {
+      "name": "github_read",
+      "description": "Look at a connected GitHub repository: list a folder, read a file, search the code, list branches, open issues or pull requests, read one issue/PR thread (`number`), or see what a pull request (`numbe",
+      "classes": [
+       "github_read"
+      ],
+      "pack": "github"
+     },
+     {
+      "name": "github_write",
+      "description": "Commit a file change to a connected repository: create, overwrite (the whole file), append, or delete. Prefer a new branch (github_branch) over the default branch.",
+      "classes": [
+       "github_write"
+      ],
+      "pack": "github"
+     },
+     {
+      "name": "list_project_files",
+      "description": "List the files of this conversation's project (paths and sizes), all or those of a folder.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "list_reminders",
+      "description": "The person's reminders that have not fired yet, with their ids.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "list_tasks",
+      "description": "The person's tasks with reminders sent and the next one; with task_id, one task in full.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "mail_attachment_read",
+      "description": "Read the text of an email attachment (text, code, PDF, Word): a quarantined reader reads it and gives you its report. Say in `focus` what you want to know from it.",
+      "classes": [
+       "mail_read"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_attachment_save",
+      "description": "Save an email attachment as a file in the workspace (never over an existing file). The file comes from an email: do not run it.",
+      "classes": [
+       "mail_read"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_draft",
+      "description": "Save a draft in the mailbox. Nothing is sent: the person reviews and sends it from their mail app. Prefer this when unsure.",
+      "classes": [
+       "mail_draft"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_label",
+      "description": "Add or remove labels you made on one message (its id from mail_search or mail_read). It never archives a message or marks it read; make a label first with mail_label_create.",
+      "classes": [
+       "mail_label"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_label_create",
+      "description": "Make a label in the mailbox, to sort mail with. It moves nothing: mail_label puts a message under it.",
+      "classes": [
+       "mail_label"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_label_delete",
+      "description": "Delete one label of yours. It comes off its messages, which stay where they are. The person is asked first, and a deleted label cannot be taken back.",
+      "classes": [
+       "mail_label_delete"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_labels",
+      "description": "List the labels you made in the mailbox (not the system ones such as inbox or sent).",
+      "classes": [
+       "mail_read"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_mark_read",
+      "description": "Mark one message as read: its unread mark is taken off and nothing else changes (it is never archived).",
+      "classes": [
+       "mail_mark"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_read",
+      "description": "Read one email: its headers, a quarantined reader's report of its text, and the list of its attachments. The reader reads the text, not you: say in `focus` what you want to know from it. The text is d",
+      "classes": [
+       "mail_read"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_restore",
+      "description": "Take one message out of the Trash and put it back in the inbox (find it with mail_search, folder trash).",
+      "classes": [
+       "mail_restore"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_search",
+      "description": "Search a connected mailbox (Gmail), newest first: free words, sender, recipient, subject, unread, with an attachment, between two dates, in a folder (folder trash lists the Trash). Returns one line pe",
+      "classes": [
+       "mail_read"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_send",
+      "description": "Send an email from a connected mailbox. It goes only to the addresses in `to`, `cc` and `bcc`, and the person is always asked first, being shown every address and the whole text. For a reply, read the",
+      "classes": [
+       "mail_send"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "mail_trash",
+      "description": "Move one message to the Trash. It is never emptied: the Trash keeps it until Gmail or the person removes it. The person is asked first.",
+      "classes": [
+       "mail_trash"
+      ],
+      "pack": "mail"
+     },
+     {
+      "name": "moodle_courses",
+      "description": "The Moodle courses of the person: id, name, dates and progress. `classification` inprogress (default), past, future, or all (every year). Read only.",
+      "classes": [
+       "school_read"
+      ],
+      "pack": "school"
+     },
+     {
+      "name": "moodle_file_save",
+      "description": "Save a Moodle document into the workspace, never over an existing file. A PDF or Word file gets a text copy beside it (the same name with .txt added), which ws_read reads; other files are saved as the",
+      "classes": [
+       "school_save"
+      ],
+      "pack": "school"
+     },
+     {
+      "name": "moodle_files",
+      "description": "The documents of a Moodle course, section by section: each file with the id to save it with, its size and date; links; the other activities counted. Read only.",
+      "classes": [
+       "school_read"
+      ],
+      "pack": "school"
+     },
+     {
+      "name": "notify",
+      "description": "Notify the person now: it pops up on their clients even outside this conversation (Discord's #notification channel too). Only when they asked to be told, or when long work of yours is done; never for ",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "plan_set",
+      "description": "Write the plan of the work you are doing in this conversation, or replace it: a short title and a flat list of steps (at most 30, 200 characters each, no sub-steps), numbered from 1 in the answer. Eac",
+      "classes": [
+       "memory"
+      ],
+      "pack": "plan"
+     },
+     {
+      "name": "plan_update",
+      "description": "Change the status and/or the note of steps of your plan, by their number. It edits nothing else: to add, remove or reorder steps, send the whole plan again with plan_set.",
+      "classes": [
+       "memory"
+      ],
+      "pack": "plan"
+     },
+     {
+      "name": "present",
+      "description": "Hand a file over to the person, at the end of your answer: they get a card under it. Use it for a file you made for them (a report, a PDF, the output of a script). Name it as a workspace path (`report",
+      "classes": [
+       "read",
+       "drive_read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "qcm",
+      "description": "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or teach them, not to ask what you need to work (use ask_questions). LaTeX allowed ($x^2$, $$...$$). At mos",
+      "classes": [
+       "memory"
+      ],
+      "pack": "qcm"
+     },
+     {
+      "name": "read_conversation",
+      "description": "One conversation in full (a page at a time), for one day or all of it: use it when day_conversations is not detailed enough.",
+      "classes": [
+       "read"
+      ],
+      "pack": "day_conversations"
+     },
+     {
+      "name": "read_conversation_file",
+      "description": "Read a file sent in this conversation, by its number (`file`, as listed). A document gives its text with line numbers (long ones in parts: read on with start_line); a picture is shown to you with your",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "read_created_file",
+      "description": "Read a file of files_created, by its reference. mode=diff gives only what changed that day (workspace and vault files), far shorter than the whole file. Long files come in pages (from_line).",
+      "classes": [
+       "read",
+       "drive_read"
+      ],
+      "pack": "files_created"
+     },
+     {
+      "name": "read_project_file",
+      "description": "Read a file of the project, with line numbers (long ones in parts: read on with start_line).",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "recall_facts",
+      "description": "Search the remembered facts, the ones of this project or automation too (any case, accents ignored, word starts). Up to 10, best first.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "remember",
+      "description": "Save one durable fact: one short sentence. Where it goes is yours to choose, with `scope`: `global` for what is true about the person everywhere (preference, relative, constraint), `project` for what ",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "remind",
+      "description": "Set a reminder for the person: at that time it is shown to them as a notification.",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "school_calendar",
+      "description": "The school calendar between two dates, from Auriga (classes, tutorials, exams, with the room) and Moodle (assignments to hand in, activities to complete, quiz opening and closing). Default: the next 7",
+      "classes": [
+       "school_read"
+      ],
+      "pack": "school"
+     },
+     {
+      "name": "school_grades",
+      "description": "Grades. source=auriga (default): the school's grades of a year, `kind` synthese (the average of each component) or eval (each mark, with its coefficient); `year` as Auriga writes it, 2627 for 2026-202",
+      "classes": [
+       "school_read"
+      ],
+      "pack": "school"
+     },
+     {
+      "name": "search_history",
+      "description": "Search what was said in earlier conversations (not this one): each match with its date, conversation and an excerpt. Use it when the person refers to something discussed before.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "search_project",
+      "description": "Find text in the project's files (case ignored): each matching line with its path and number.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "skill_run",
+      "description": "Run one of the person's skills, those listed in your context under « Skills you may run »: its instructions arrive as the next message, written by the person, and you follow them. Give the arguments i",
+      "classes": [
+       "skill_run",
+       "skill_pack"
+      ],
+      "pack": null
+     },
+     {
+      "name": "stop",
+      "description": "Stop a sub agent that is working, because the person asked you to in a message they wrote while you waited. The person is asked first, each time. Its task ends marked interrupted and what it had done ",
+      "classes": [
+       "subagent_stop"
+      ],
+      "pack": null
+     },
+     {
+      "name": "update_task",
+      "description": "Change a task; only what you give changes. `reminders` replaces those to come ([] stops them), `due` the deadline (empty: none), status done ends the reminders, parent_id moves it (0: a main task).",
+      "classes": [
+       "memory"
+      ],
+      "pack": null
+     },
+     {
+      "name": "web_fetch",
+      "description": "Read a web page (http or https): its title, a report of its text and its links. A quarantined reader reads the page, not you: say in `focus` what you want to know from it. An address the person wrote ",
+      "classes": [
+       "fetch_trusted",
+       "fetch_other"
+      ],
+      "pack": "web"
+     },
+     {
+      "name": "web_search",
+      "description": "Search the web (recent events, facts you are unsure of, documentation…). Returns titles, addresses and excerpts; read a page with web_fetch. Cite the addresses you use.",
+      "classes": [
+       "web_search"
+      ],
+      "pack": "web"
+     },
+     {
+      "name": "ws_delete",
+      "description": "Delete a file or folder of the workspace (it stays in the git history and can be undone).",
+      "classes": [
+       "ws_destroy"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_edit",
+      "description": "Replace an exact passage of a workspace file by another (only the passage travels). old_text must be in the file exactly, once, unless replace_all. Read the file first if you do not have its text.",
+      "classes": [
+       "ws_write"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_list",
+      "description": "List the workspace (or a folder of it) as a tree, with sizes.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_log",
+      "description": "The git history of the workspace, or of one path: commit, date, what changed.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_move",
+      "description": "Rename or move a file or folder inside the workspace.",
+      "classes": [
+       "ws_write",
+       "ws_destroy"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_read",
+      "description": "Read a text file of the workspace with line numbers (long ones in parts: read on with start_line). A file that came from outside (a mail attachment, a script's output from the network) is read by a qu",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_run",
+      "description": "Run a shell command in an isolated container with the workspace as its folder: Python, bash and common tools are there. No network unless network=true (which needs the person's approval). You get the ",
+      "classes": [
+       "run",
+       "run_network"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_search",
+      "description": "Find text in the workspace's files (case ignored): each match with path and line number.",
+      "classes": [
+       "read"
+      ],
+      "pack": null
+     },
+     {
+      "name": "ws_write",
+      "description": "Create a file in the workspace (folders are made as needed), or replace a whole file with overwrite=true. Give the whole content. To change part of a file, use ws_edit.",
+      "classes": [
+       "ws_write",
+       "ws_destroy"
+      ],
+      "pack": null
+     }
+    ],
+    "classes": [
+     {
+      "class": "read",
+      "description": "Read the workspace, projects, the vault, memory, files sent"
+     },
+     {
+      "class": "memory",
+      "description": "Clara's own records: facts, reminders, tasks, notifications, forms"
+     },
+     {
+      "class": "ws_write",
+      "description": "Create or edit workspace files (git history)"
+     },
+     {
+      "class": "ws_destroy",
+      "description": "Delete or overwrite workspace files"
+     },
+     {
+      "class": "run",
+      "description": "Run a script, no network"
+     },
+     {
+      "class": "run_network",
+      "description": "Run a script with network"
+     },
+     {
+      "class": "github_read",
+      "description": "GitHub read"
+     },
+     {
+      "class": "github_write",
+      "description": "GitHub issue, branch, pull request, commit"
+     },
+     {
+      "class": "drive_read",
+      "description": "Drive read: any file of your Drive"
+     },
+     {
+      "class": "drive_write",
+      "description": "Drive create or modify: create a file, replace a file's content"
+     },
+     {
+      "class": "drive_trash",
+      "description": "Drive trash: move a file to Drive's trash (never emptied)"
+     },
+     {
+      "class": "drive_restore",
+      "description": "Drive restore: take a file out of Drive's trash"
+     },
+     {
+      "class": "mail_read",
+      "description": "Mail read: search, read a message or an attachment (Gmail)"
+     },
+     {
+      "class": "mail_draft",
+      "description": "Mail draft: save a draft in your mailbox (nothing is sent)"
+     },
+     {
+      "class": "mail_send",
+      "description": "Mail send: an email leaves your mailbox"
+     },
+     {
+      "class": "mail_label",
+      "description": "Mail label: add or remove your labels on a message, or make one (nothing is archived)"
+     },
+     {
+      "class": "mail_trash",
+      "description": "Mail trash: move a message to the Trash (never emptied)"
+     },
+     {
+      "class": "mail_restore",
+      "description": "Mail restore: take a message out of the Trash and put it back in the inbox"
+     },
+     {
+      "class": "mail_mark",
+      "description": "Mail mark: take the unread mark off a message (nothing else changes)"
+     },
+     {
+      "class": "mail_label_delete",
+      "description": "Mail label delete: delete one of your labels (its messages stay)"
+     },
+     {
+      "class": "school_read",
+      "description": "Moodle and Auriga read: your courses, calendar, grades and the files of a course"
+     },
+     {
+      "class": "school_save",
+      "description": "Moodle save: a course document written to the workspace (with a text copy)"
+     },
+     {
+      "class": "vault_write",
+      "description": "Create or edit vault notes (git history)"
+     },
+     {
+      "class": "vault_destroy",
+      "description": "Delete or move vault notes"
+     },
+     {
+      "class": "web_search",
+      "description": "Web search"
+     },
+     {
+      "class": "fetch_trusted",
+      "description": "Fetch a URL you wrote or a search returned"
+     },
+     {
+      "class": "fetch_other",
+      "description": "Fetch any other URL"
+     },
+     {
+      "class": "discord",
+      "description": "Open, write in or remove a Discord thread"
+     },
+     {
+      "class": "automation",
+      "description": "Create, change or delete an automation"
+     },
+     {
+      "class": "deferred",
+      "description": "Book a tool call to run later: the request shows the whole call and its date, and the call is run then, not asked again"
+     },
+     {
+      "class": "feed_follow",
+      "description": "Follow a feed (RSS or Atom): the request shows the feed that was found and its latest titles, so a page cannot make Clara follow one you did not see"
+     },
+     {
+      "class": "discord_forget",
+      "description": "Delete a conversation, a project or an automation because its Discord thread or forum was deleted"
+     },
+     {
+      "class": "folder_read",
+      "description": "Read a folder on your computer (a web chat): list, find, search, or read a file that is not hidden or ignored"
+     },
+     {
+      "class": "folder_sensitive",
+      "description": "Read a hidden or ignored file of a folder on your computer, or search them: a card can allow it for the chat"
+     },
+     {
+      "class": "skill_run",
+      "description": "Run a skill: its instructions (your own words) join the conversation as a message; the request shows the skill and every argument Clara chose"
+     },
+     {
+      "class": "skill_pack",
+      "description": "Run a skill that needs a tool pack that is off here: the request shows the skill, the pack and every argument, and allowing it switches the pack on for the conversation"
+     },
+     {
+      "class": "subagent_stop",
+      "description": "Stop a sub agent that is working: the request names it, its task ends marked interrupted, and it is asked each time (no Approve all next)"
+     }
+    ],
+    "packs": [
+     {
+      "id": "web",
+      "label": "Web search",
+      "where": "both"
+     },
+     {
+      "id": "second_brain",
+      "label": "Second brain",
+      "where": "both"
+     },
+     {
+      "id": "mail",
+      "label": "Mail",
+      "where": "both"
+     },
+     {
+      "id": "github",
+      "label": "GitHub",
+      "where": "both"
+     },
+     {
+      "id": "school",
+      "label": "Moodle/Auriga",
+      "where": "both"
+     },
+     {
+      "id": "qcm",
+      "label": "QCM",
+      "where": "chat"
+     },
+     {
+      "id": "day_conversations",
+      "label": "Day conversations",
+      "where": "both"
+     },
+     {
+      "id": "day_activity",
+      "label": "Day activity",
+      "where": "both"
+     },
+     {
+      "id": "files_created",
+      "label": "Files created",
+      "where": "both"
+     },
+     {
+      "id": "daily_notes",
+      "label": "Daily notes",
+      "where": "both"
+     },
+     {
+      "id": "automations",
+      "label": "Automations",
+      "where": "chat"
+     },
+     {
+      "id": "deferred_calls",
+      "label": "Booked calls",
+      "where": "both"
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "where": "both"
+     },
+     {
+      "id": "ask_person",
+      "label": "Ask you",
+      "where": "automation"
+     },
+     {
+      "id": "discord_thread",
+      "label": "Discord thread",
+      "where": "automation"
+     }
+    ]
+   }
+  },
+  "GET /v1/auth/me": {
+   "status": 200,
+   "body": {
+    "token": "sandbox",
+    "client": "cli",
+    "approvals": "all",
+    "web": false
+   }
+  },
+  "GET /v1/approvals?status=pending": {
+   "status": 200,
+   "body": {
+    "approvals": []
+   }
+  },
+  "GET /v1/admin/alerts": {
+   "status": 200,
+   "body": {
+    "active": {},
+    "recent": []
+   }
+  },
+  "GET /v1/models": {
+   "status": 200,
+   "body": {
+    "models": [],
+    "default": "local:fake",
+    "upkeep": "",
+    "fallbacks": []
+   }
+  },
+  "GET /v1/packs": {
+   "status": 200,
+   "body": {
+    "packs": [
+     {
+      "id": "web",
+      "label": "Web search",
+      "description": "Search the web and read pages.",
+      "icon": "globe",
+      "where": "both",
+      "default": true,
+      "tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "second_brain",
+      "label": "Second brain",
+      "description": "Open your Obsidian vault: search and read notes, write them, and put a block in a day's daily note.",
+      "icon": "book",
+      "where": "both",
+      "default": false,
+      "tools": [],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "mail",
+      "label": "Mail",
+      "description": "Your Gmail: search, read and draft; label messages, make and delete labels; mark a message read; move a message to the Trash and take it back out. Sending always asks you first.",
+      "icon": "mail",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "mail_attachment_read",
+       "mail_attachment_save",
+       "mail_draft",
+       "mail_label",
+       "mail_label_create",
+       "mail_label_delete",
+       "mail_labels",
+       "mail_mark_read",
+       "mail_read",
+       "mail_restore",
+       "mail_search",
+       "mail_send",
+       "mail_trash"
+      ],
+      "available": false,
+      "reason": "No mailbox is connected (the Connections page connects Gmail)."
+     },
+     {
+      "id": "github",
+      "label": "GitHub",
+      "description": "The repositories you added: look at files, code, issues, pull requests and their changes; commit, branch, open and merge pull requests, open and close issues. A change asks you first, unless its mode approves it.",
+      "icon": "branch",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "github_branch",
+       "github_issue",
+       "github_pr",
+       "github_read",
+       "github_write"
+      ],
+      "available": false,
+      "reason": "No GitHub token is set (the Connections page connects GitHub)."
+     },
+     {
+      "id": "school",
+      "label": "Moodle/Auriga",
+      "description": "Your EPITA courses, read only: the calendar (classes and exams from Auriga, assignments and quizzes from Moodle), the grades, the Moodle courses and their documents, which can be saved to the workspace.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "moodle_courses",
+       "moodle_file_save",
+       "moodle_files",
+       "school_calendar",
+       "school_grades"
+      ],
+      "available": false,
+      "reason": "Neither Moodle nor Auriga is connected (the Connections page)."
+     },
+     {
+      "id": "qcm",
+      "label": "QCM",
+      "description": "Make a quiz that opens in the side panel, one question at a time, and correct each answer. Web chat only.",
+      "icon": "quiz",
+      "where": "chat",
+      "default": false,
+      "tools": [
+       "qcm"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "day_conversations",
+      "label": "Day conversations",
+      "description": "Read what was said on a day, with the context of conversations begun earlier, or one conversation in full.",
+      "icon": "chat",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_conversations",
+       "read_conversation"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "day_activity",
+      "label": "Day activity",
+      "description": "Tasks done and open, reminders fired, scheduled runs and what Clara did on a day.",
+      "icon": "tasks",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "day_activity"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "files_created",
+      "label": "Files created",
+      "description": "The files of a day (workspace, vault, Drive, files you sent) as a short list; read one, or only its diff, when needed.",
+      "icon": "file",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "files_created",
+       "read_created_file"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "daily_notes",
+      "label": "Daily notes",
+      "description": "Read a week or a month of daily notes of the vault.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "daily_notes"
+      ],
+      "available": false,
+      "reason": "No vault is set up (CLARA_VAULT_PATH)."
+     },
+     {
+      "id": "automations",
+      "label": "Automations",
+      "description": "Read, create, change and delete your automations, and follow a feed for them. Every change asks you first, and a feed is shown to you first.",
+      "icon": "play",
+      "where": "chat",
+      "default": false,
+      "tools": [
+       "automation_create",
+       "automation_delete",
+       "automation_list",
+       "automation_update",
+       "feed_follow"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "deferred_calls",
+      "label": "Booked calls",
+      "description": "Book a tool call to run later (trash a mail in two days): you allow the exact call and its date once, and the server runs it then. Every booking asks you first.",
+      "icon": "calendar",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "deferred_book",
+       "deferred_cancel",
+       "deferred_list"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "description": "Keep a plan for the work: a list of steps with a status and a note, which you see read only and Clara sees at every turn. A plan goes with its conversation.",
+      "icon": "check",
+      "where": "both",
+      "default": false,
+      "tools": [
+       "plan_set",
+       "plan_update"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "ask_person",
+      "label": "Ask you",
+      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "icon": "bell",
+      "where": "automation",
+      "default": false,
+      "tools": [
+       "ask_person",
+       "finish_run"
+      ],
+      "available": true,
+      "reason": ""
+     },
+     {
+      "id": "discord_thread",
+      "label": "Discord thread",
+      "description": "Open, write in and remove a Discord thread, whose replies come back to the run.",
+      "icon": "chat",
+      "where": "automation",
+      "default": false,
+      "tools": [
+       "discord_thread"
+      ],
+      "available": false,
+      "reason": "The Discord bot is not connected."
+     }
+    ]
+   }
+  },
+  "GET /v1/projects": {
+   "status": 200,
+   "body": {
+    "projects": []
+   }
+  },
+  "GET /v1/connections": {
+   "status": 200,
+   "body": {
+    "github": {
+     "connected": false,
+     "account": "",
+     "status": "",
+     "poll_seconds": 120,
+     "repos": []
+    },
+    "google": {
+     "configured": false,
+     "connected": false,
+     "account": "",
+     "status": "",
+     "old_scope": false
+    },
+    "gmail": {
+     "configured": false,
+     "connected": false,
+     "account": "",
+     "status": ""
+    },
+    "moodle": {
+     "connected": false,
+     "account": "",
+     "status": ""
+    },
+    "auriga": {
+     "connected": false,
+     "account": "",
+     "status": ""
+    },
+    "school": {
+     "poll_seconds": 900
+    },
+    "mail": {
+     "notify": false,
+     "senders": [],
+     "poll_seconds": 120
+    }
+   }
+  },
+  "GET /v1/memory/scopes": {
+   "status": 200,
+   "body": {
+    "scopes": {}
+   }
+  },
+  "GET /v1/feeds": {
+   "status": 200,
+   "body": {
+    "feeds": [],
+    "limit": 50,
+    "poll_seconds": 1800
+   }
+  },
+  "GET /v1/trigger-events": {
+   "status": 200,
+   "body": {
+    "events": []
+   }
+  },
+  "GET /v1/skills": {
+   "status": 200,
+   "body": {
+    "skills": []
+   }
+  },
+  "GET /v1/tasks": {
+   "status": 200,
+   "body": {
+    "tasks": [],
+    "max_reminders": 10
+   }
+  },
+  "GET /v1/reminders": {
+   "status": 200,
+   "body": {
+    "reminders": []
+   }
+  },
+  "GET /v1/automations": {
+   "status": 200,
+   "body": {
+    "automations": [],
+    "kinds": [
+     {
+      "kind": "mail.received",
+      "label": "A new message in the inbox of a connected Gmail mailbox",
+      "noun": "a mail",
+      "fields": {
+       "account": "text",
+       "mailbox": "text",
+       "from": "text",
+       "from_address": "text",
+       "subject": "text",
+       "snippet": "text",
+       "has_attachment": "bool",
+       "unread": "bool"
+      },
+      "read_tools": [
+       "mail_search",
+       "mail_read",
+       "mail_attachment_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.pull_request",
+      "label": "A pull request opened, closed or merged in a repository you added",
+      "noun": "a pull request",
+      "fields": {
+       "repo": "text",
+       "action": "text",
+       "title": "text",
+       "author": "text",
+       "branch": "text",
+       "base": "text",
+       "snippet": "text",
+       "draft": "bool",
+       "from_fork": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.push",
+      "label": "A push to a branch of a repository you added (a new branch included)",
+      "noun": "a push",
+      "fields": {
+       "repo": "text",
+       "branch": "text",
+       "author": "text",
+       "message": "text",
+       "created": "bool",
+       "forced": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_opens",
+      "label": "A Moodle quiz opens (at its opening time, in a course in progress)",
+      "noun": "a quiz opening",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_closes",
+      "label": "A Moodle quiz closes (at its closing time, in a course in progress)",
+      "noun": "a quiz closing",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.activity_added",
+      "label": "A new activity or file appears in a Moodle course in progress",
+      "noun": "a new Moodle activity",
+      "fields": {
+       "course": "text",
+       "section": "text",
+       "name": "text",
+       "type": "text"
+      },
+      "read_tools": [
+       "moodle_files",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.grade_posted",
+      "label": "A grade appears or changes in a Moodle course in progress",
+      "noun": "a Moodle grade",
+      "fields": {
+       "course": "text",
+       "item": "text",
+       "grade": "text",
+       "range": "text"
+      },
+      "read_tools": [
+       "school_grades",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.grade_posted",
+      "label": "An average or a mark appears or changes on Auriga (this school year)",
+      "noun": "an Auriga grade",
+      "fields": {
+       "code": "text",
+       "title": "text",
+       "value": "text",
+       "kind": "text"
+      },
+      "read_tools": [
+       "school_grades"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.planning_changed",
+      "label": "A class on Auriga's planning is added, moved, changes room or teachers, or is cancelled (the next four weeks)",
+      "noun": "a change of planning",
+      "fields": {
+       "date": "text",
+       "title": "text",
+       "change": "text",
+       "details": "text"
+      },
+      "read_tools": [
+       "school_calendar"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "feed.item",
+      "label": "A new item in a feed you follow (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv)",
+      "noun": "a new feed item",
+      "fields": {
+       "feed": "text",
+       "title": "text",
+       "author": "text",
+       "link": "text",
+       "summary": "text"
+      },
+      "read_tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "tainted": true,
+      "custom": false
+     }
+    ]
+   }
+  },
+  "GET /v1/event-sources": {
+   "status": 200,
+   "body": {
+    "sources": []
+   }
+  },
+  "GET /v1/admin/status": {
+   "status": 200,
+   "body": {
+    "version": "1.8.1",
+    "release": "",
+    "boot": "069dee435cfe491da5fcccd1f9809d46",
+    "state": "running",
+    "uptime": 0.2721608988940716,
+    "lifecycle": {
+     "state": "running",
+     "running_turns": 0,
+     "waited": 0.0,
+     "limit": 120
+    },
+    "agent": {
+     "active": 0,
+     "turns": 5,
+     "prompt_tokens": 500,
+     "completion_tokens": 81
+    },
+    "models": {
+     "default": "local:fake",
+     "upkeep": "",
+     "fallbacks": []
+    },
+    "providers": [
+     {
+      "id": "local",
+      "label": "Ollama (local)",
+      "kind": "ollama",
+      "host": "http://127.0.0.1:9",
+      "local": true,
+      "needs_key": false,
+      "enabled": true,
+      "key_set": true,
+      "usable": true
+     },
+     {
+      "id": "cloud",
+      "label": "Ollama cloud",
+      "kind": "ollama",
+      "host": "https://ollama.com",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "gemini",
+      "label": "Google Gemini",
+      "kind": "openai",
+      "host": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "kind": "openai",
+      "host": "https://api.deepseek.com",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "mistral",
+      "label": "Mistral",
+      "kind": "openai",
+      "host": "https://api.mistral.ai/v1",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "opencode-go",
+      "label": "OpenCode Go",
+      "kind": "openai",
+      "host": "https://opencode.ai/inference/go/openai/v1",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     }
+    ],
+    "storage": {
+     "database_mb": 1.3,
+     "workspace_mb": 0.0,
+     "disk_percent": 18.6
+    },
+    "workspace": {
+     "available": true,
+     "run_ready": false,
+     "run_problem": "CLARA_RUN is set to off"
+    },
+    "vault": null,
+    "tailscale": "off",
+    "events_door": {
+     "on": false,
+     "local_port": 8766,
+     "public_port": 8443,
+     "listening": false,
+     "published": false,
+     "url": "",
+     "problem": ""
+    },
+    "backups": {
+     "last": null,
+     "remote": "",
+     "last_remote": null,
+     "problem": ""
+    },
+    "events": {
+     "listeners": 0,
+     "last_id": 2
+    },
+    "clients": {},
+    "alerts": {},
+    "debug_until": "",
+    "usage_today": {
+     "calls": 5,
+     "prompt": 500,
+     "completion": 81
+    },
+    "approvals_pending": 0
+   }
+  },
+  "GET /v1/admin/settings": {
+   "status": 200,
+   "body": {
+    "settings": [
+     {
+      "key": "default_model",
+      "value": "local:fake",
+      "description": "The model that answers when a conversation has none of its own."
+     },
+     {
+      "key": "upkeep_model",
+      "value": "",
+      "description": "The model for titles and summaries ('': the default model)."
+     },
+     {
+      "key": "fallbacks",
+      "value": [],
+      "description": "Models asked in turn when the one answering is busy or unreachable."
+     },
+     {
+      "key": "providers_enabled",
+      "value": null,
+      "description": "Providers that may be used (local Ollama hosts are enabled at first)."
+     },
+     {
+      "key": "reader",
+      "value": false,
+      "description": "Read web pages, search results, mail and untrusted files with a quarantined model (no tools, no memory): the conversation gets only its typed report, never the raw text."
+     },
+     {
+      "key": "reader_model",
+      "value": "",
+      "description": "The model of the quarantined reader, written provider:model, for example opencode-go:glm-5 ('': the model of titles and summaries). A wrong one makes every read fail."
+     },
+     {
+      "key": "reader_max_chars",
+      "value": 40000,
+      "description": "Characters of a page, mail or file the quarantined reader reads, from 1,000 to 400,000, 40,000 unless you change it (the rest is cut and the report says so)."
+     },
+     {
+      "key": "approve_all_minutes",
+      "value": 30,
+      "description": "Minutes an Approve all next button stays on after it is pressed (at most 1,440)."
+     },
+     {
+      "key": "folder_budget",
+      "value": 1000000,
+      "description": "Bytes of file content Clara may read from a folder opened in a web chat, per grant (1 MB; the folder's size has no limit)."
+     },
+     {
+      "key": "folder_budget_max",
+      "value": 16000000,
+      "description": "The most a folder grant's budget may be raised to, in bytes (16 MB)."
+     },
+     {
+      "key": "automation_keep_days",
+      "value": 0,
+      "description": "Days after its last message a conversation made by a run of an automation with a conversation for each run is deleted, added to automation_keep_hours (0 and 0: no age limit; an automation may set its own)."
+     },
+     {
+      "key": "automation_keep_hours",
+      "value": 0,
+      "description": "Hours added to automation_keep_days: the age after which such a conversation is deleted."
+     },
+     {
+      "key": "automation_keep_last",
+      "value": 0,
+      "description": "How many conversations of each automation's runs are kept, the latest ones; the others are deleted (0: no count limit; an automation may set its own)."
+     },
+     {
+      "key": "goal_turns",
+      "value": 10,
+      "description": "Turns a /goal may take before it pauses, from 1 to 100 (a turn is one turn of the conversation, which may use many tool rounds, and costs two model calls: the judge's too; it is not a spending cap). A goal may set its own with --turns."
+     },
+     {
+      "key": "goal_minutes",
+      "value": 15,
+      "description": "Minutes of model time (the turns' and the judge's, not a wait for an approval) a /goal may use before it pauses, from 1 to 240. A goal may set its own with --minutes."
+     },
+     {
+      "key": "sub_agents_max",
+      "value": 5,
+      "description": "Sub agents of one conversation that may work at the same time, from 1 to 20 (5 unless you change it). How deep sub agents may go inside sub agents is fixed in the code at 3 levels: no setting changes it."
+     },
+     {
+      "key": "opencode_go_windows",
+      "value": "",
+      "description": "The context window of OpenCode Go models, as model=tokens pairs separated by commas, for example deepseek-v4-pro=1000000. It beats models.dev and the default of 131,072 tokens; empty: no override."
+     },
+     {
+      "key": "debug_until",
+      "value": "",
+      "description": "Full prompts and answers go to the debug log until this instant ('': off)."
+     },
+     {
+      "key": "sandbox_image",
+      "value": "",
+      "description": "The sandbox image pinned by the last release ('': CLARA_SANDBOX_IMAGE)."
+     },
+     {
+      "key": "hidden_tools",
+      "value": {},
+      "description": "Tools not offered to some clients: {client: [tool, ...]}."
+     },
+     {
+      "key": "discord_routes",
+      "value": {},
+      "description": "Where Discord posts each kind of message: {category: notification|general|alerts|off}; a category not named keeps its default."
+     },
+     {
+      "key": "dictation_model",
+      "value": "small",
+      "description": "The speech model of dictation, a faster-whisper name such as tiny, base, small or medium. A model other than the one fetched must be fetched with /dictation fetch-model first."
+     },
+     {
+      "key": "dictation_language",
+      "value": "fr",
+      "description": "The language spoken in a dictation, two or three letters such as fr or en ('': detect it; a request may say its own)."
+     },
+     {
+      "key": "dictation_max_seconds",
+      "value": 300,
+      "description": "The longest dictation, in seconds of audio, as decoded (5 to 3,600; 300 is five minutes)."
+     },
+     {
+      "key": "dictation_max_bytes",
+      "value": 30000000,
+      "description": "The biggest audio a dictation may send, in bytes (30 MB; counted as it arrives, at most 100 MB)."
+     },
+     {
+      "key": "dictation_timeout",
+      "value": 300,
+      "description": "Seconds a transcription may take before it is stopped (the model loads in each one)."
+     },
+     {
+      "key": "dictation_memory_mb",
+      "value": 4096,
+      "description": "The address space, in MB, the transcribing process may use (the model needs about 1 GB of memory; the limit counts mapped libraries too)."
+     },
+     {
+      "key": "mail_notify",
+      "value": false,
+      "description": "Notify you of new mail in the inbox of a connected Gmail mailbox."
+     },
+     {
+      "key": "mail_notify_senders",
+      "value": [],
+      "description": "Only for senders whose name or address contains one of these words ([]: all)."
+     }
+    ]
+   }
+  },
+  "GET /v1/admin/models": {
+   "status": 200,
+   "body": {
+    "models": [
+     {
+      "ref": "local:fake",
+      "provider": "local",
+      "name": "fake",
+      "local": true,
+      "shown": false,
+      "listed": true,
+      "size_b": null,
+      "capabilities": {
+       "thinking": false,
+       "tools": true,
+       "vision": true,
+       "context": 32768
+      },
+      "window": 32768,
+      "assumed": false,
+      "fit": {
+       "works": true,
+       "why": ""
+      }
+     }
+    ],
+    "problems": {},
+    "default": "local:fake",
+    "upkeep": "",
+    "fallbacks": []
+   }
+  },
+  "GET /v1/admin/providers": {
+   "status": 200,
+   "body": {
+    "providers": [
+     {
+      "id": "local",
+      "label": "Ollama (local)",
+      "kind": "ollama",
+      "host": "http://127.0.0.1:9",
+      "local": true,
+      "needs_key": false,
+      "enabled": true,
+      "key_set": true,
+      "usable": true
+     },
+     {
+      "id": "cloud",
+      "label": "Ollama cloud",
+      "kind": "ollama",
+      "host": "https://ollama.com",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "gemini",
+      "label": "Google Gemini",
+      "kind": "openai",
+      "host": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "kind": "openai",
+      "host": "https://api.deepseek.com",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "mistral",
+      "label": "Mistral",
+      "kind": "openai",
+      "host": "https://api.mistral.ai/v1",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     },
+     {
+      "id": "opencode-go",
+      "label": "OpenCode Go",
+      "kind": "openai",
+      "host": "https://opencode.ai/inference/go/openai/v1",
+      "local": false,
+      "needs_key": true,
+      "enabled": false,
+      "key_set": false,
+      "usable": false
+     }
+    ],
+    "problems": {}
+   }
+  },
+  "GET /v1/dictation/clients": {
+   "status": 200,
+   "body": {
+    "clients": [
+     {
+      "client": "web",
+      "conversation": null,
+      "auto_send": false,
+      "mode": null,
+      "packs": [
+       "web"
+      ]
+     },
+     {
+      "client": "island",
+      "conversation": null,
+      "auto_send": false,
+      "mode": null,
+      "packs": [
+       "web"
+      ]
+     },
+     {
+      "client": "phone",
+      "conversation": null,
+      "auto_send": false,
+      "mode": null,
+      "packs": [
+       "web"
+      ]
+     },
+     {
+      "client": "cli",
+      "conversation": null,
+      "auto_send": false,
+      "mode": null,
+      "packs": [
+       "web"
+      ]
+     },
+     {
+      "client": "discord",
+      "conversation": null,
+      "auto_send": false,
+      "mode": null,
+      "packs": [
+       "web"
+      ]
+     }
+    ]
+   }
+  },
+  "GET /v1/workspace": {
+   "status": 200,
+   "body": {
+    "root": "/tmp/clara-sandbox-ivra2_xn/workspace",
+    "size": 148,
+    "max_size": 5368709120,
+    "max_file": 104857600,
+    "run_ready": false,
+    "run_problem": "CLARA_RUN is set to off"
+   }
+  },
+  "GET /v1/vault": {
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "No vault (CLARA_VAULT_PATH is not set)."
+    }
+   }
+  },
+  "GET /v1/retention/preview": {
+   "status": 200,
+   "body": {
+    "would_delete": 0,
+    "more": 0,
+    "automations": []
+   }
+  },
+  "GET /v1/usage": {
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "No such route."
+    }
+   }
+  },
+  "GET /health": {
+   "status": 200,
+   "body": "{\"status\":\"ok\"}"
+  }
+ },
+ "turns": [
+  {
+   "message": "Plan my week, please.",
+   "events": [
+    {
+     "type": "turn",
+     "id": "b3a2083ceb504b14be3e46a9372cf439",
+     "conversation": "ca677d925b83870e6",
+     "model": "local:fake",
+     "incognito": false,
+     "local_only": false
+    },
+    {
+     "type": "token",
+     "text": "Here "
+    },
+    {
+     "type": "token",
+     "text": "is a "
+    },
+    {
+     "type": "token",
+     "text": "plan "
+    },
+    {
+     "type": "token",
+     "text": "for t"
+    },
+    {
+     "type": "token",
+     "text": "he we"
+    },
+    {
+     "type": "token",
+     "text": "ek:\n\n"
+    },
+    {
+     "type": "token",
+     "text": "- **M"
+    },
+    {
+     "type": "token",
+     "text": "onday"
+    },
+    {
+     "type": "token",
+     "text": "**: w"
+    },
+    {
+     "type": "token",
+     "text": "rite "
+    },
+    {
+     "type": "token",
+     "text": "the r"
+    },
+    {
+     "type": "token",
+     "text": "eport"
+    },
+    {
+     "type": "token",
+     "text": " for "
+    },
+    {
+     "type": "token",
+     "text": "the t"
+    },
+    {
+     "type": "token",
+     "text": "eam\n-"
+    },
+    {
+     "type": "token",
+     "text": " **Tu"
+    },
+    {
+     "type": "token",
+     "text": "esday"
+    },
+    {
+     "type": "token",
+     "text": "**: m"
+    },
+    {
+     "type": "token",
+     "text": "eet t"
+    },
+    {
+     "type": "token",
+     "text": "he su"
+    },
+    {
+     "type": "token",
+     "text": "pplie"
+    },
+    {
+     "type": "token",
+     "text": "r at "
+    },
+    {
+     "type": "token",
+     "text": "10:00"
+    },
+    {
+     "type": "token",
+     "text": "\n- **"
+    },
+    {
+     "type": "token",
+     "text": "Wedne"
+    },
+    {
+     "type": "token",
+     "text": "sday*"
+    },
+    {
+     "type": "token",
+     "text": "*: fr"
+    },
+    {
+     "type": "token",
+     "text": "ee af"
+    },
+    {
+     "type": "token",
+     "text": "terno"
+    },
+    {
+     "type": "token",
+     "text": "on\n\n`"
+    },
+    {
+     "type": "token",
+     "text": "``pyt"
+    },
+    {
+     "type": "token",
+     "text": "hon\np"
+    },
+    {
+     "type": "token",
+     "text": "rint("
+    },
+    {
+     "type": "token",
+     "text": "\"Have"
+    },
+    {
+     "type": "token",
+     "text": " a go"
+    },
+    {
+     "type": "token",
+     "text": "od we"
+    },
+    {
+     "type": "token",
+     "text": "ek\")\n"
+    },
+    {
+     "type": "token",
+     "text": "```\n\n"
+    },
+    {
+     "type": "token",
+     "text": "Tell "
+    },
+    {
+     "type": "token",
+     "text": "me wh"
+    },
+    {
+     "type": "token",
+     "text": "at yo"
+    },
+    {
+     "type": "token",
+     "text": "u wan"
+    },
+    {
+     "type": "token",
+     "text": "t to "
+    },
+    {
+     "type": "token",
+     "text": "chang"
+    },
+    {
+     "type": "token",
+     "text": "e."
+    },
+    {
+     "type": "usage",
+     "prompt_tokens": 100,
+     "completion_tokens": 55,
+     "cached_tokens": 0
+    },
+    {
+     "type": "done",
+     "reply": "Here is a plan for the week:\n\n- **Monday**: write the report for the team\n- **Tuesday**: meet the supplier at 10:00\n- **Wednesday**: free afternoon\n\n```python\nprint(\"Have a good week\")\n```\n\nTell me what you want to change.",
+     "conversation": "ca677d925b83870e6",
+     "tools": [],
+     "files": [],
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 55
+     },
+     "message_id": 1,
+     "versions": [
+      1
+     ],
+     "context": {
+      "tokens": 5601,
+      "window": 32768,
+      "percent": 17.1,
+      "assumed": false
+     },
+     "model": "local:fake",
+     "tainted": false,
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "message": "What is a good name for a cat?",
+   "events": [
+    {
+     "type": "turn",
+     "id": "f2b908dbfd854ffdb25c22b9297234d0",
+     "conversation": "ca95b660ac864babf",
+     "model": "local:fake",
+     "incognito": false,
+     "local_only": false
+    },
+    {
+     "type": "token",
+     "text": "Milo "
+    },
+    {
+     "type": "token",
+     "text": "is a "
+    },
+    {
+     "type": "token",
+     "text": "class"
+    },
+    {
+     "type": "token",
+     "text": "ic ch"
+    },
+    {
+     "type": "token",
+     "text": "oice."
+    },
+    {
+     "type": "usage",
+     "prompt_tokens": 100,
+     "completion_tokens": 6,
+     "cached_tokens": 0
+    },
+    {
+     "type": "done",
+     "reply": "Milo is a classic choice.",
+     "conversation": "ca95b660ac864babf",
+     "tools": [],
+     "files": [],
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 6
+     },
+     "message_id": 3,
+     "versions": [
+      3
+     ],
+     "context": {
+      "tokens": 5547,
+      "window": 32768,
+      "percent": 16.9,
+      "assumed": false
+     },
+     "model": "local:fake",
+     "tainted": false,
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "message": "Give me three more.",
+   "events": [
+    {
+     "type": "turn",
+     "id": "dab3a4c91e2c47278ed845207a24152e",
+     "conversation": "ca95b660ac864babf",
+     "model": "local:fake",
+     "incognito": false,
+     "local_only": false
+    },
+    {
+     "type": "token",
+     "text": "Ginge"
+    },
+    {
+     "type": "token",
+     "text": "r, Pe"
+    },
+    {
+     "type": "token",
+     "text": "pper "
+    },
+    {
+     "type": "token",
+     "text": "and T"
+    },
+    {
+     "type": "token",
+     "text": "ofu."
+    },
+    {
+     "type": "usage",
+     "prompt_tokens": 100,
+     "completion_tokens": 6,
+     "cached_tokens": 0
+    },
+    {
+     "type": "done",
+     "reply": "Ginger, Pepper and Tofu.",
+     "conversation": "ca95b660ac864babf",
+     "tools": [],
+     "files": [],
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 6
+     },
+     "message_id": 5,
+     "versions": [
+      5
+     ],
+     "context": {
+      "tokens": 5560,
+      "window": 32768,
+      "percent": 17.0,
+      "assumed": false
+     },
+     "model": "local:fake",
+     "tainted": false,
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "message": "Thanks, I keep the first one.",
+   "events": [
+    {
+     "type": "turn",
+     "id": "b0a03c83d964413bac358bd8a2a71d1e",
+     "conversation": "ca95b660ac864babf",
+     "model": "local:fake",
+     "incognito": false,
+     "local_only": false
+    },
+    {
+     "type": "token",
+     "text": "You a"
+    },
+    {
+     "type": "token",
+     "text": "re we"
+    },
+    {
+     "type": "token",
+     "text": "lcome"
+    },
+    {
+     "type": "token",
+     "text": "."
+    },
+    {
+     "type": "usage",
+     "prompt_tokens": 100,
+     "completion_tokens": 4,
+     "cached_tokens": 0
+    },
+    {
+     "type": "done",
+     "reply": "You are welcome.",
+     "conversation": "ca95b660ac864babf",
+     "tools": [],
+     "files": [],
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 4
+     },
+     "message_id": 7,
+     "versions": [
+      7
+     ],
+     "context": {
+      "tokens": 5574,
+      "window": 32768,
+      "percent": 17.0,
+      "assumed": false
+     },
+     "model": "local:fake",
+     "tainted": false,
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "message": "Save a note called ideas.txt.",
+   "events": [
+    {
+     "type": "turn",
+     "id": "9e3da2a4f543432a9e69bc8d7af6a000",
+     "conversation": "c0b3b702c58217c50",
+     "model": "local:fake",
+     "incognito": false,
+     "local_only": false
+    },
+    {
+     "type": "token",
+     "text": "Done."
+    },
+    {
+     "type": "token",
+     "text": " The "
+    },
+    {
+     "type": "token",
+     "text": "file "
+    },
+    {
+     "type": "token",
+     "text": "is sa"
+    },
+    {
+     "type": "token",
+     "text": "ved i"
+    },
+    {
+     "type": "token",
+     "text": "n you"
+    },
+    {
+     "type": "token",
+     "text": "r wor"
+    },
+    {
+     "type": "token",
+     "text": "kspac"
+    },
+    {
+     "type": "token",
+     "text": "e."
+    },
+    {
+     "type": "usage",
+     "prompt_tokens": 100,
+     "completion_tokens": 10,
+     "cached_tokens": 0
+    },
+    {
+     "type": "done",
+     "reply": "Done. The file is saved in your workspace.",
+     "conversation": "c0b3b702c58217c50",
+     "tools": [],
+     "files": [],
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 10
+     },
+     "message_id": 9,
+     "versions": [
+      9
+     ],
+     "context": {
+      "tokens": 5551,
+      "window": 32768,
+      "percent": 16.9,
+      "assumed": false
+     },
+     "model": "local:fake",
+     "tainted": false,
+     "seconds": 0.0
+    }
+   ]
+  }
+ ]
+}
