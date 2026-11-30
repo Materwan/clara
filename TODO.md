@@ -460,6 +460,153 @@ What the current design already sets:
 - RE2 (`google-re2`) is already a dependency (`automations/matching.py`). Ruff's `ASYNC` catches blocking calls, not CPU work.
 - mypy is a dev dependency, not enforced: 157 errors at `e4918e4`. Rust and Kotlin have never been compiled on this machine.
 
+## Web site: loading time
+
+The owner asked for the web site to load faster. Its start-up bundle is one JavaScript file of about 800 KB (minified, not
+compressed), plus 109 KB of CSS, and KaTeX is loaded at start from `web/src/main.ts`. A first pass was merged on 2026-11-01
+(commit `885c2c5`: retries, status off the event loop). The wait is felt when opening a long conversation and when switching pages.
+
+What the owner decided:
+
+- **Where the wait is:** opening a long conversation, and switching pages (Settings, Library, Admin).
+
+What I corrected or added to the owner's plan:
+
+- **Measure before any design:** the cause is not known. Both screens are timed in a real browser first, and the numbers are kept in
+  this item.
+- **What is left of the first pass:** this item starts from what the merged pass did not change.
+
+Not decided:
+
+- The target: how fast is fast enough, in seconds or as a score.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- How the bundle and KaTeX are split, the data requests of each page, and the tests.
+
+What the current design already sets:
+
+- A long conversation is already windowed (`Chat.svelte`, `range`, `padTop`, `padBottom`).
+- The bundle is built into `src/clara/web/dist/` (checked on 2026-11-29).
+
+## Web site: notifications
+
+The web site shows notices as toasts and an alert count. They are easy to miss or to misread, and nothing reaches the owner when the
+tab is hidden.
+
+What the owner decided:
+
+- **Too many:** several notifications of the same kind are grouped into one line with a count.
+- **Not seen when the tab is hidden:** a browser notification, switched on from a switch in Settings or the account tab.
+- **Unclear:** the wording is made exact, and each notification opens the thing it is about.
+
+What I corrected or added to the owner's plan:
+
+- **The browser path already exists but never asks:** `web/src/lib/live.ts` sends a browser notification when the tab is hidden and
+  permission is granted, but nothing calls `requestPermission`. This item adds the switch, not a second path.
+- **The permission is asked from a click:** browsers generally block a prompt that is not made by a click. Not checked in a browser;
+  to verify when built.
+- **Secure context:** the Notification API needs HTTPS, and the site is reached over an HTTPS tailnet address
+  (`docs/OPERATIONS.md`). Not tested.
+
+Not decided:
+
+- Which kinds of notification are grouped together.
+- A history of notifications: not chosen, so not in this item.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The design of the grouped line, the place of the switch, and the wording of each notification.
+
+What the current design already sets:
+
+- Toasts last 4 s (8 s for an error) and wait while you point at them (`FEATURES.md`).
+- The server's « save, then tell » is in « The code's structure: what to change »; this item does not touch it.
+
+## Web site: model action readability
+
+Clara's tool calls show as run lines that open to their arguments and results. A long run takes too much space, and the arguments and
+results are raw data.
+
+What the owner decided:
+
+- **Too many lines for one answer:** a long run of tool calls takes too much space.
+- **Raw data:** arguments and results are shown as they come, not in a readable form for each tool.
+
+What I corrected or added to the owner's plan:
+
+- Readability is partly built (`FEATURES.md`, « Web site readability »: sizes and contrast). This item does not change those.
+- It shares `Chat.svelte` with the split in « The code's structure: what to change »: it is built after that split, or rebased on it.
+
+Not decided:
+
+- The state marks (`refused`, `failed`, `waiting`): not chosen as a problem, so not in this item.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The summary form of a run, the readable form for each tool, and the tests.
+
+What the current design already sets:
+
+- A run of calls is one line that opens to each call's arguments and result (`FEATURES.md`).
+
+## Web site: UI/UX feedback
+
+Four places where the site gives no signal that something happened.
+
+What the owner decided:
+
+- Clara is working but shows nothing.
+- A save or an action finishes with no visible result.
+- An error says too little.
+- A button is pressed and nothing changes yet.
+
+What I corrected or added to the owner's plan:
+
+- The first point overlaps « model action readability »; the boundary between the two is set when they are built, so that neither
+  repeats the other.
+- `aria-busy` on a button already exists as a state (`docs/WEB-DESIGN.md`, rule 3); the last point extends it to every action.
+
+Not decided:
+
+- Which actions get a confirmation text.
+- The rule for the wording of an error.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The form of each signal and where it appears.
+
+What the current design already sets:
+
+- Errors are `role="alert"` toasts from `toast(text, kind)` in `web/src/lib/state.svelte.ts` (`docs/WEB-DESIGN.md`).
+
+## Web site: colour palette
+
+The colours are the « Cyanotype » design, recorded by the owner as the first decision of `docs/DECISIONS.md` (line 17).
+
+What the owner decided:
+
+- Nothing yet: the owner left it open.
+
+What I corrected or added to the owner's plan:
+
+- Replacing Cyanotype reverses that recorded decision: the item must say so and record the new one. Refining its values reverses
+  nothing.
+- A new colour needs a light and a dark side and a contrast check (`docs/WEB-DESIGN.md`).
+
+Not decided:
+
+- Whether the palette is refined or replaced.
+- What it must improve: contrast, the look, or both.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The values, and the tokens they change.
+
+What the current design already sets:
+
+- Every colour is a token written once as `light-dark()` (`docs/WEB-DESIGN.md`); no literal colour is written outside the token block.
+
 ## Clara loads the tool packs herself
 
 The owner asked to replace the choice of tool packs by a tool with which Clara loads a pack: the pack's tools become available to her.
@@ -503,3 +650,63 @@ What the current design already sets:
 - A gate class with no line in the default mode file takes the built-in line (`docs/DECISIONS.md`, the default mode file row), so the new
   classes need an explicit line in the shipped file.
 - `FEATURES.md` must name every new tool, and the tool count line must be updated (`tests/test_docs.py`).
+
+## Background work: Clara resumes when a sub agent or an approval ends
+
+Today `delegate` waits for the report of its sub agent, so one answer that starts several sub agents waits for all of them. A chat
+waits 10 minutes for an approval, then goes on without the action; a late answer runs it and starts a short follow-up turn
+(`docs/DECISIONS.md`, 2026-11-26, and the row on the 10-minute wait). This item makes sub agents and approvals background work: the call
+that starts one returns at once, and the server resumes Clara in the same turn when it ends. What the owner sees does not change: the
+approval card, the side panel of sub agents, and the messages the owner writes during a wait.
+
+What the owner decided:
+
+- **Starting a sub agent:** `delegate` returns at once (« started, id X »). The sub agent runs in the background, and Clara can start
+  another as soon as a place is free (`sub_agents_max`, 5 at most per conversation).
+- **Resuming:** when a sub agent ends or an approval is answered, the server resumes Clara in the same turn. There is no `wait` tool:
+  the resume is automatic.
+- **While she waits:** a status line says what she waits for (« Clara waits for sub agent « … » (2 of 3), approval #12 »). The approval
+  card and the sub agents' side panel stay as they are.
+- **Hidden from the conversation:** the report of a sub agent and the result of an approval are not shown as a message of the owner's.
+  Clara receives them as the context of the resume.
+- **Remembered:** what was hidden stays in what Clara reads on her next turns (for example « approval #12 was refused »).
+- **An approval not answered:** the turn waits one hour, then gives up waiting with « still waiting » (what it says today). The request
+  stays valid 24 hours.
+- **Scheduled tasks:** an automation's or a reminder's run starts its sub agents in the background and resumes the same way as in a chat.
+- **Discord:** no status line. Approvals stay in `#approval`; sub agents stay out of the Discord mirror.
+- **Decisions replaced:** this replaces « `delegate` waits for its report » (`docs/DECISIONS.md`, 2026-11-26) and the 10-minute wait for
+  an approval (`docs/DECISIONS.md`, the row on the 10-minute wait). Those rows and the sections « Sub agents » and « A message while she
+  waits » of `FEATURES.md` change when the item is built.
+
+What I corrected or added to the owner's plan:
+
+- **One resume for two sources.** Sub agents and approvals share one way to resume, not two.
+- **Hidden does not mean clean.** A hidden report still taints its parent, as a shown one does (`taints=True`). Hiding it from the
+  conversation does not lift the rule.
+- **Same stored result as the approval tags.** This item and « Permission tags stay on a tool call after the answer » both change what
+  is stored for a held call. The tag fix comes first, or the two are done together.
+- **« Hidden » needs a marker in storage.** The stored entry must say it is not shown. This may need a migration; its number is taken at
+  merge (`main/CLAUDE.md`).
+
+Not decided:
+
+- The ceiling of a sub agent's wait: none, or a duration?
+- A restart: the work in progress is marked failed, as today (`recover()`, `src/clara/agent/subagents.py:148`). This is a proposal, to
+  confirm.
+- A conversation that waits holds its lock, so a scheduled task aimed at the same conversation waits too. Is that acceptable?
+- One model call per sub agent that ends, or ends grouped together?
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- How the status line shows many items at once, and where the hidden entries are stored.
+- The tests: the fixtures set `CLARA_APPROVAL_WAIT=2`, and some tests assume the 10-minute wait.
+
+What the current design already sets:
+
+- A report taints its parent for good (`taints=True`, `docs/DECISIONS.md`, 2026-11-26).
+- A sub agent stops with its parent (`src/clara/agent/subagents.py:297-298`).
+- Sub agents use the background pool (`CLARA_BACKGROUND_SLOTS`, `FEATURES.md`): background work shares that pool.
+- An approval stays valid 24 hours, and a late answer runs the action and starts a follow-up turn (`docs/DECISIONS.md`, the row on the
+  10-minute wait).
+- A message the owner writes during a wait is read and answered (`FEATURES.md`, « A message while she waits »): nothing changes there.
+- Migration numbers are taken at merge (`main/CLAUDE.md`).
