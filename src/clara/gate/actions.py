@@ -17,6 +17,7 @@ Targets name what is touched, with a prefix:
     discord            a thread of your Discord server
     deferred           the calls Clara booked to run later
     subagents          the sub agents Clara hands a task to (the `delegate` tool)
+    packs              the tool packs of a chat (`load_pack`, `unload_pack`)
 
 What happens to an action is the verdict of its conversation's mode (gate/modes.py): each tool is approved, asked or
 refused according to it. CLASSES lists the classes; their thresholds are what the default level 3 did, and the built-in
@@ -124,6 +125,13 @@ CLASSES: dict[str, tuple[str, str, str]] = {
         "Run a skill that needs a tool pack that is off here: the request shows the skill, the pack and every argument, "
         "and allowing it switches the pack on for the conversation",
     ),
+    # approve, and approve when tainted (not in RAISED_WHEN_TAINTED): safe only because loading grants no right, each call of the
+    # pack's tools is still decided by the mode (2026-12-01). If loading ever grants anything, it must ask when tainted.
+    "pack_load": (
+        "trusted_read",
+        "trusted_read",
+        "Load or remove a tool pack in a chat: only a pack the mode lists, and its tools still follow the mode's verdicts",
+    ),
     "subagent_stop": (
         "any_read",
         "all",
@@ -217,6 +225,7 @@ SPECIAL_TARGETS = (
     "automations",
     "deferred",
     "subagents",
+    "packs",
 )
 _GLOB_CHARS = re.compile(r"[*?\[]")
 

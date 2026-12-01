@@ -281,6 +281,8 @@ class Agent:
         self.context_blocks: list[Callable[[TurnState], str]] = []
         # Tools offered only when a condition holds for the turn (name -> condition)
         self.tool_conditions: dict[str, Callable[[TurnState], bool]] = {}
+        # Text added to a tool's description for the turn (name -> text): the packs `load_pack` may load
+        self.tool_notes: dict[str, Callable[[TurnState], str]] = {}
         self.vault_prompt: Callable[[], str] | None = None  # the vault's full prompt block (None: no vault)
         self.vault_closed_block = ""
         self.vault_tools: frozenset[str] = frozenset()
@@ -756,7 +758,12 @@ class Agent:
             names: frozenset[str] = frozenset()
         else:
             names = frozenset(self.s.toolbox.names - plan.hidden)
-        return self.s.toolbox.schemas(names) + list(request.tools), names
+        schemas = self.s.toolbox.schemas(names)
+        for schema in schemas:  # each schema is a new dict: the tool's own description is not changed
+            note = self.tool_notes.get(schema["function"]["name"])
+            if note is not None:
+                schema["function"]["description"] += note(plan.state)
+        return schemas + list(request.tools), names
 
     async def _turn(self, request: ChatRequest, plan: TurnPlan) -> AsyncIterator[dict]:
         conversation = plan.conversation
@@ -930,7 +937,7 @@ class Agent:
                     state.skills_run.clear()
                     if (
                         state.packs_on and conversation
-                    ):  # a skill switched packs on: their tools are offered from the next round
+                    ):  # a skill or load_pack switched packs on (or unload_pack off): the tools offered change from the next round
                         state.packs_on.clear()
                         fresh = self.s.conversations.get(conversation.id)
                         plan.hidden = self._hidden(request, fresh, state, choice)

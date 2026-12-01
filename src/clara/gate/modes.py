@@ -292,7 +292,8 @@ FILE_HEADER = """\
 # built-in copy of this file and raises the alert `default_mode_file`; if it is invalid, the server does not start and
 # says which line is wrong (`clara-server --check` tells you without starting).
 #
-# packs: tool packs switched on in every conversation that has no mode of its own (and added to the ones a mode lists).
+# packs: for a conversation with no mode of its own, the tool packs Clara may load herself in a chat (none are switched on
+# by themselves there), and the ones switched on at each turn of an automation's run and of a sub agent.
 #
 # Each [[verdict]] is a line. `tool` is a tool name or a glob (github_*), `class` an action class, `target` a glob
 # (ws:scratch/**, mail:to:*@example.com, domain:*.wikipedia.org); at least one of the three. `verdict` is approve (it

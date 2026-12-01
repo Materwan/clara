@@ -568,50 +568,6 @@ What the current design already sets:
 
 - Every colour is a token written once as `light-dark()` (`docs/WEB-DESIGN.md`); no literal colour is written outside the token block.
 
-## Clara loads the tool packs herself
-
-The owner asked to replace the choice of tool packs by a tool with which Clara loads a pack: the pack's tools become available to her.
-Today the « + » menu switches packs on per conversation, and a pack's tools are offered only while it is on (`src/clara/packs/registry.py`,
-`Packs.hidden`; `Packs.with_mode` adds a mode's packs without taking any away). The aim is easier management of the tools: Clara does it
-herself. The owner set aside token saving as an argument: measured, the packs' schemas weigh about 290 to 1,460 tokens each, and a catalogue
-of the packs in the prompt would cost about 500 tokens a turn.
-
-What the owner decided:
-
-- **Clara loads only the packs her mode allows** (its list of packs, as the mode is now). A pack she loads grants no permission: the verdicts of
-  the mode still decide each call.
-- **Loading asks nothing**, not even after outside content has been read: the mode decides. The tool's `(if tainted)` verdict is `approve`.
-- **A loaded pack stays on for the conversation until it is removed.** Clara can load and remove a pack.
-- **The « + » menu stays**, to see what is on and to switch a pack off.
-- **Chats only:** an automation's run and a sub agent do not have the tool.
-- **The approval card of `skill_pack` stays** for skills (`docs/DECISIONS.md`, 2026-11-14); this item does not change it.
-
-What I corrected or added to the owner's plan:
-
-- **The check happens at the call, not only in the offer.** The tool refuses a pack outside the mode's list when it is called, as well as
-  hiding it. `Toolbox.call` already refuses a tool that was not offered; the rule is written here so that it is not left to that alone.
-- **A loaded pack is offered from the next round**, as `skill_pack` and `vault_opener` already do (`src/clara/agent/turn.py`, around line 932).
-- **`approve` when tainted is safe only because loading grants no right.** Any later change of this rule must keep that reason, and the
-  tools of the loaded pack keep their own verdicts.
-- **It shares the registry with the item « The code's structure: what to change ».** That item moves pack lookups into `gate`; this one edits
-  the same registry, so the two should be ordered or the second one rebased on the first.
-
-Not decided:
-
-- Whether Clara's reply shows a line when she loads or removes a pack (proposed: yes, so the owner sees what changed).
-- The effect of a change of tool list on the provider's prompt cache. Not verified: `docs/PROVIDERS.md` says nothing about it. Check it
-  before the design is approved, since it decides whether an unexpected load costs more than it saves.
-- The names of the tools, of the gate classes and of their line in the default mode file: left for the implementation.
-
-What the current design already sets:
-
-- A pack grants no permission (`docs/DECISIONS.md`, « Special tools: what a pack is »); a mode's lines about a pack's tools count only while the
-  pack is ticked in that mode (2026-11-22).
-- A mode's packs are added to a conversation's, never taken away (`Packs.with_mode`).
-- A gate class with no line in the default mode file takes the built-in line (`docs/DECISIONS.md`, the default mode file row), so the new
-  classes need an explicit line in the shipped file.
-- `FEATURES.md` must name every new tool, and the tool count line must be updated (`tests/test_docs.py`).
-
 ## Background work: Clara resumes when a sub agent or an approval ends
 
 Today `delegate` waits for the report of its sub agent, so one answer that starts several sub agents waits for all of them. A chat

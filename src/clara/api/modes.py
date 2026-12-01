@@ -366,7 +366,7 @@ def set_conversation_mode(conversation_id: str, body: StoredMode, request: Reque
     except ModeError as error:
         raise _failed(error) from None
     if s.packs is not None:
-        s.packs.with_mode(conversation)  # the packs of the new mode are on at once, added to the ones that were
+        s.packs.with_mode(conversation)  # a run's or a sub agent's: the mode's packs are on at once (a chat: none)
     now = _conversation(request, conversation_id)
     s.modes.log(
         "conversation", f"{caller(request).name} set the mode to {now['mode']} ({now['source']})", conversation_id

@@ -198,7 +198,7 @@
     }
     try {
       mode = await api.put(`/v1/conversations/${conversationId}/mode`, { mode: value });
-      conversation = await api.get(`/v1/conversations/${conversationId}`); // the packs of the mode are on now
+      conversation = await api.get(`/v1/conversations/${conversationId}`); // a sub agent's conversation has the mode's packs on now (a chat: none, Clara may load them)
     } catch (error) {
       toast((error as Error).message, 'error');
     }

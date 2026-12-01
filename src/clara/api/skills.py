@@ -153,8 +153,8 @@ def status(
 ) -> dict:
     """The packs a skill needs and whether each is on in a conversation, for the chips beside the command. Without a conversation
     (one not started yet, in `project` or outside any) the packs that a new conversation starts with are on. A skill that is not
-    visible to the conversation's project is not found, as it is not in its menu. The packs of the conversation's mode are counted as on: they are added at its
-    next turn."""
+    visible to the conversation's project is not found, as it is not in its menu. In an automation's conversation or a sub agent's, the
+    packs of its mode are counted as on: they are added at its next turn (in a chat they are only what Clara may load)."""
     s = services(request)
     found = s.conversations.get(conversation) if conversation else None
     if conversation and found is None:
@@ -163,8 +163,7 @@ def status(
     skill = _skill(request, name, where)
     on = set(DEFAULT)
     if found is not None and s.packs is not None:
-        mode = s.modes.get(s.modes.resolve(found.id))
-        on = set(s.packs.active(found)) | set(mode.packs if mode else ())
+        on = set(s.packs.active(found)) | set(s.packs.mode_packs(found) if s.packs.by_mode(found) else ())
     return {
         "name": name,
         "conversation": conversation,

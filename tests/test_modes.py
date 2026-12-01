@@ -568,9 +568,11 @@ async def test_a_new_conversation_starts_in_its_mode_and_a_project_sets_the_rest
 # Packs
 # ----------------------------------------------------------------------
 async def test_the_packs_of_a_mode_are_added_to_the_ones_on_and_a_change_keeps_the_others(services, client):
+    """In a sub agent's conversation (and an automation's); in a chat a mode's packs are only what Clara may load (2026-12-01)."""
     make(services, "Mail", packs=["mail"])
     make(services, "Files", packs=["files_created"])
-    chat = services.conversations.create("web", packs=["web", "qcm"])
+    parent = services.conversations.create("web", packs=["web"])
+    chat = services.conversations.create("web", packs=["web", "qcm"], parent_id=parent.id)
     set_ = await client.put(f"/v1/conversations/{chat.id}/mode", json={"mode": "Mail"})
     assert set_.status_code == 200 and set_.json()["packs"] == ["mail"]
     assert services.conversations.get(chat.id).active_packs() == ["web", "qcm", "mail"]
@@ -578,9 +580,11 @@ async def test_the_packs_of_a_mode_are_added_to_the_ones_on_and_a_change_keeps_t
     assert services.conversations.get(chat.id).active_packs() == ["web", "qcm", "mail", "files_created"]  # nothing taken away
     await client.put(f"/v1/conversations/{chat.id}/mode", json={"mode": None})
     assert services.conversations.get(chat.id).active_packs() == ["web", "qcm", "mail", "files_created"]
+    assert (await client.put(f"/v1/conversations/{parent.id}/mode", json={"mode": "Mail"})).status_code == 200
+    assert services.conversations.get(parent.id).active_packs() == ["web"]  # a chat: nothing switched on
 
 
-async def test_a_conversation_that_follows_a_project_mode_gets_its_packs_at_its_next_turn(services, llm):
+async def test_a_chat_that_follows_a_project_mode_does_not_get_its_packs_at_its_next_turn(services, llm):
     make(services, "Mail", packs=["mail", "day_activity"])
     project = services.projects.create("P")
     services.modes.set_stored("projects", project.id, "Mail")
@@ -588,8 +592,7 @@ async def test_a_conversation_that_follows_a_project_mode_gets_its_packs_at_its_
     assert "mail" not in chat.active_packs()
     llm.replies = ["Hello."]
     await services.agent.answer(ChatRequest(message="hi", client="web", conversation=chat.id))
-    packs = services.conversations.get(chat.id).active_packs()
-    assert {"mail", "day_activity", "web"} <= set(packs)
+    assert services.conversations.get(chat.id).active_packs() == ["web"]  # Clara may load them (load_pack), 2026-12-01
 
 
 async def test_a_run_nobody_watches_gets_the_packs_of_its_modes_at_its_turn(services, llm):
@@ -750,7 +753,7 @@ async def test_the_mode_of_a_conversation_a_project_and_an_automation(client, se
     assert (await client.put(f"/v1/automations/{trigger.id}/mode", json={"mode": "Mail work"})).status_code == 200
     assert (await client.get(f"/v1/automations/{trigger.id}")).json()["mode"] == "Mail work"
     made = await client.post("/v1/conversations", json={"mode": "Mail work"})
-    assert made.status_code == 201 and made.json()["mode"] == "Mail work" and "mail" in made.json()["packs"]
+    assert made.status_code == 201 and made.json()["mode"] == "Mail work" and "mail" not in made.json()["packs"]  # a chat: Clara may load it
 
 
 async def test_the_tester_says_what_would_decide_a_call(client, services):
@@ -847,7 +850,7 @@ def test_the_console_reads_and_sets_modes(services):
     chat = services.conversations.create("web")
     assert run_command(services, ["conversation", chat.id, "Mail work"], admin) == f"conversation {chat.id}: mode Mail work"
     assert run_command(services, ["conversation", chat.id], admin) == "Mode Mail work (from own)"
-    assert "mail" in services.conversations.get(chat.id).active_packs()
+    assert "mail" not in services.conversations.get(chat.id).active_packs()  # a chat: Clara may load it (2026-12-01)
     assert run_command(services, ["conversation", chat.id, "follow"], admin) == f"conversation {chat.id}: follows"
     assert run_command(services, ["conversation", chat.id, "Nothing"], admin).startswith("Error: No mode")
     assert run_command(services, ["unverdict", "Mail work", "tool=mail_read"], admin).count("→") == 1

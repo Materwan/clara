@@ -6,6 +6,8 @@ A pack is a name for a group of tools. The tools of a pack that is not switched 
 * In a chat, the "+" menu of the web site (or `/tools` on Discord and in the terminal) switches packs on or off for the
   conversation; the choice is saved with it, so it follows the conversation to every client.
 * An automation lists the packs its runs get (or the tools, which switch the packs they need on); the conversation of a run starts with them.
+* In a chat, Clara loads a pack her mode lists herself, and removes one (packs/loader.py); a mode's packs are switched on by
+  themselves only in an automation's conversation and a sub agent's (`with_mode`).
 
 Two packs are the familiar switches: `web` (web search and fetch, on by default) and `second_brain` (the vault open, its
 tools offered), which are stored where they always were. A pack for automations only (`where="automation"`) is offered in
@@ -276,11 +278,23 @@ class Packs:
             )
         ]
 
-    def with_mode(self, conversation: Conversation) -> Conversation:
-        """The conversation with the packs of its mode switched on: added to the ones already on, never taking one away (so a
-        change of mode keeps what the old one switched on). Done at each turn and when a mode is set (api/modes.py)."""
+    def mode_packs(self, conversation: Conversation) -> tuple[str, ...]:
+        """The packs of the mode the conversation runs in (its own, its automation's, its project's or the default)."""
         wanted = self.s.modes.get(self.s.modes.resolve(conversation.id))
-        missing = [pack for pack in (wanted.packs if wanted else ()) if pack not in conversation.active_packs()]
+        return wanted.packs if wanted else ()
+
+    def by_mode(self, conversation: Conversation) -> bool:
+        """Whether the packs of its mode are switched on by themselves: in an automation's conversation or a sub agent's, which
+        have no `load_pack`. In a chat they are the packs Clara may load (packs/loader.py, 2026-12-01)."""
+        return conversation.parent_id is not None or "automation" in self.s.conversations.memory_scopes(conversation.id)
+
+    def with_mode(self, conversation: Conversation) -> Conversation:
+        """The conversation with the packs of its mode switched on, when `by_mode`: added to the ones already on, never taking
+        one away (so a change of mode keeps what the old one switched on). Done at each turn and when a mode is set
+        (api/modes.py). A chat is returned as it is."""
+        if not self.by_mode(conversation):
+            return conversation
+        missing = [pack for pack in self.mode_packs(conversation) if pack not in conversation.active_packs()]
         if not missing:
             return conversation
         return self.s.conversations.update(conversation.id, packs=[*conversation.active_packs(), *missing])

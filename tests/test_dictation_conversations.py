@@ -198,7 +198,7 @@ async def test_a_new_dictation_conversation_leaves_the_previous_one_and_takes_th
     new = made.json()["conversation"]
     assert new != before and TITLE.match(made.json()["title"])
     found = services.conversations.get(new)
-    assert found.mode == "Loose" and set(found.active_packs()) == {"mail", "github"}
+    assert found.mode == "Loose" and set(found.active_packs()) == {"mail"}  # a chat: the mode's packs are what Clara may load (2026-12-01)
     assert services.conversations.is_dictation(new) and found.project_id is None
     mode = (await client.get(f"/v1/conversations/{new}/mode")).json()
     assert mode["mode"] == "Loose" and mode["source"] == "own"

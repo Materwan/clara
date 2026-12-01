@@ -78,7 +78,7 @@ class Clients:
             mode=settings["mode"],
         )
         if self.s.packs is not None and settings["mode"]:
-            made = self.s.packs.with_mode(made)  # as `PUT /v1/conversations/{id}/mode` does
+            made = self.s.packs.with_mode(made)  # as `PUT /v1/conversations/{id}/mode` does (a chat: no pack added)
         self.s.conversations.taint(made.id, SOURCE)
         self.s.db.execute(
             "INSERT INTO dictation_clients (client, conversation_id, updated_at) VALUES (?, ?, ?)"

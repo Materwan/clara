@@ -54,6 +54,8 @@ LABELS: dict[str, str] = {
     "drive_delete": "Moved a Drive file to the trash",
     "drive_restore": "Restored a Drive file from the trash",
     "open_second_brain": "Opened the vault",
+    "load_pack": "Loaded a tool pack",
+    "unload_pack": "Removed a tool pack",
     "vault_search": "Searched the vault",
     "vault_read": "Read the note",
     "vault_list": "Listed the notes",

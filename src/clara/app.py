@@ -102,6 +102,8 @@ from .packs.automations import automation_tools
 from .packs.daily_note import seed as seed_daily_note
 from .packs.deferred import deferred_tools
 from .packs.feeds import feed_tools
+from .packs.loader import install as loader_install
+from .packs.loader import loader_tools
 from .packs.plan import Plans, plan_tools
 from .packs.tools import pack_tools
 from .runtime import RuntimeSettings
@@ -166,6 +168,7 @@ def static_tools() -> list[Tool]:
         *school_tools(),
         *vault_tools(),
         *pack_tools(True),
+        *loader_tools(),
         *automation_tools(),
         *feed_tools(),
         *deferred_tools(),
@@ -642,6 +645,7 @@ def extend(s: Services) -> None:
     connectors_setup.install(s)
     vault_setup.install(s)
     packs_install(s)
+    loader_install(s)
     automations_install(s)
     dictation_setup.install(s)
     ops_setup.install(s)

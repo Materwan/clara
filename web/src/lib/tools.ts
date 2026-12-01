@@ -60,6 +60,8 @@ const NOTES: Record<string, [string, string, string?]> = {
   automation_update: ['play', 'Changed an automation', 'name'],
   automation_delete: ['play', 'Deleted an automation'],
   feed_follow: ['link', 'Followed a feed', 'url'],
+  load_pack: ['plug', 'Loaded the tool pack', 'pack'],
+  unload_pack: ['plug', 'Removed the tool pack', 'pack'],
   skill_run: ['play', 'Ran the skill', 'name'], // her arguments are on the opened call (« Given »)
   plan_set: ['check', 'Set the plan', 'title'],
   plan_update: ['check', 'Updated the plan'],
