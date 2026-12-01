@@ -219,7 +219,7 @@ def decode_header_value(value: str) -> str:
     """A header with its RFC 2047 encoded words (=?UTF-8?B?…?=) read."""
     try:
         return str(make_header(decode_header(value)))
-    except (ValueError, LookupError):
+    except Exception:  # HeaderParseError (bad base64) is not a ValueError; an outsider writes these headers
         return value
 
 

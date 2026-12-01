@@ -243,7 +243,11 @@ class Gmail(MailClient):
                     if "cannot find" in str(error):
                         return None
                     raise
-            return summary_of(raw)
+            try:
+                return summary_of(raw)
+            except Exception:  # one unparsable message must not hide the others (or stall the poll)
+                log.warning("gmail: message %s could not be read and was left out", message)
+                return None
 
         async with self.session() as http:
             found = await asyncio.gather(*(one(http, message) for message in ids))

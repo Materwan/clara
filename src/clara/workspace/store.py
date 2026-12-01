@@ -97,7 +97,8 @@ class Workspace:
         """The git command line. Scripts write into this tree, so a repository they plant inside it must not be able
         to make git run a command: `core.fsmonitor` in a nested `.git/config` is run by the outer `add` and `status`,
         and git descends into a committed nested repository (a gitlink: `add`, `status`, `diff`) and runs its filter
-        drivers. `_untrack_repos` keeps gitlinks out of the index; the submodule flags are a second guard."""
+        drivers. `_untrack_repos` keeps gitlinks out of the index; the submodule flags are a second guard.
+        A path is a path, never a pattern (`*`, `:(glob)`): it can come from the model."""
         return [
             self.git_bin,
             "-C",
@@ -108,6 +109,7 @@ class Workspace:
             "diff.ignoreSubmodules=all",
             "-c",
             "status.submoduleSummary=false",
+            "--literal-pathspecs",
             *args,
         ]
 

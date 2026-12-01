@@ -19,8 +19,9 @@ from typing import TYPE_CHECKING
 from ..knowledge.ingest import IngestError
 from ..knowledge.ingest import extract as extract_document
 from ..knowledge.projects import read_lines
+from ..knowledge.vault.vault import VaultError
 from ..timeutil import iso, parse_iso, zone
-from ..workspace.paths import PathError, clean
+from ..workspace.paths import PathError, clean, resolve
 from ..workspace.store import WorkspaceError, human_size, looks_binary
 from .history import HistoryReader, day_bounds, french_date
 
@@ -292,16 +293,13 @@ class FilesReader:
             path = clean(path)
             if mode == "diff":
                 start, end = day_bounds(day, tz_name)
-                diff = await workspace.git(
-                    "log",
-                    f"--since={iso(start)}",
-                    f"--until={iso(end)}",
-                    "--no-merges",
-                    "-p",
-                    "--format=--- %h %s",
-                    "--",
-                    path,
-                )
+                span = (f"--since={iso(start)}", f"--until={iso(end)}", "--no-merges")
+                # one file, which may be deleted since: a folder (now or that day) or a link would show other files' diffs
+                here = resolve(workspace.root, path)  # a link on the way is refused
+                touched = await workspace.git("log", *span, "--format=", "--name-only", "-z", "--", path)
+                if not path or (here.exists() and not here.is_file()) or set(touched.split("\0")) - {"", path}:
+                    raise PathError(f"{path or 'the workspace'} is not one file: give the path of a file.")
+                diff = await workspace.git("log", *span, "-p", "--format=--- %h %s", "--", path)
                 return (
                     read_lines(f"{path} (diff of {day})", diff, from_line, None, max_chars)
                     if diff.strip()
@@ -317,8 +315,9 @@ class FilesReader:
             raise ValueError("There is no vault.")
         try:
             note = vault.find(path)
-        except Exception:
-            note = path  # a deleted note: its diff is still in git
+        except VaultError:
+            # a deleted note: its diff is still in git; clean() still refuses hidden folders and links
+            note = vault.clean(path, must_be_note=False)
         if mode == "diff":
             since, until = vault.day_span(day)
             diff = await asyncio.to_thread(vault.git.diff, note, since, until)

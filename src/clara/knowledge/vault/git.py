@@ -110,6 +110,8 @@ class GitSync:
     def git(self, *args: str, check: bool = True, timeout: float = TIMEOUT) -> str:
         identity = ["-c", f"user.name={self.author}", "-c", f"user.email={self.email}", "-c", "core.quotepath=off"]
         identity += ["-c", "core.fsmonitor=false"]  # a repository nested in the vault must not make git run a command
+        # a path is a path, never a pattern (`*`, `:(glob)`): it can come from the model
+        identity += ["--literal-pathspecs"]
         try:
             done = self._run(
                 ["git", *identity, *args],

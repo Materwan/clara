@@ -172,6 +172,17 @@ async def test_gmail_searches_reads_and_fetches_an_attachment(world):
         await gmail().read("gone")
 
 
+async def test_gmail_lists_the_others_when_one_message_is_malformed(world, caplog):
+    world.gmail["m1"] = gmail_message("m1", "Alice <alice@example.com>", "Fine", "", NOW)
+    world.gmail["m2"] = gmail_message("m2", "Mallory <m@evil.example>", "=?utf-8?b?a?=", "", NOW + 1)  # bad base64
+    world.gmail["m3"] = gmail_message("m3", "Bob <bob@example.com>", "Broken", "", NOW + 2)
+    world.gmail["m3"]["payload"]["headers"].append("not a header")
+    found = await gmail().search(mail.Search(limit=5))
+    assert [item.id for item in found] == ["m2", "m1"] and found[0].subject == "=?utf-8?b?a?="
+    assert "m3" in caplog.text and "Broken" not in caplog.text
+    assert (await gmail().read("m2")).summary.subject == "=?utf-8?b?a?="
+
+
 async def test_gmail_searches_the_trash_only_when_asked(world):
     await gmail().search(mail.Search(folder="trash"))
     await gmail().search(mail.Search(folder="all"))

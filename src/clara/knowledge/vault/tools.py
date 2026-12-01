@@ -147,6 +147,14 @@ async def _daily(context: ToolContext, action: str = "read", text: str = "") -> 
 
 
 @acts_as("vault_write")
+def _describe_edit(context: ToolContext, arguments: dict) -> Action:
+    added = str(arguments.get("new_text") or "") + "\n" + str(arguments.get("append") or "")
+    return Action(
+        "", "write", "vault_write", (_target(arguments),), f"Edit {arguments.get('note')}", tuple(secret_kinds(added))
+    )
+
+
+@acts_as("vault_write")
 def _describe_block(context: ToolContext, arguments: dict) -> Action:
     return Action(
         "",
@@ -243,7 +251,7 @@ def vault_tools() -> list[Tool]:
             "Change a note: replace an exact passage (old_text → new_text), or append text at the end or "
             "under a heading.",
             _edit,
-            fixed("vault_write", "write", lambda c, a: _target(a), lambda a: f"Edit {a.get('note')}"),
+            _describe_edit,
             {
                 "note": NOTE,
                 "old_text": {"type": "string"},
