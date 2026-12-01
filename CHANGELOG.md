@@ -3,6 +3,10 @@
 Every release has a section here, under its tag; the release workflow publishes that section as the release notes
 (what changed, migrations, new settings). Dates are in UTC.
 
+## Unreleased
+
+**Permission tags follow the answer.** A tool call held for your permission no longer keeps its « asked permission » tag after the answer: it shows how the request ended (no tag and the tool's real result when it was done, `failed`, `refused`, or `not run` when nobody answered in time), in the main chat and in a sub agent's conversation, and changes without a reload. The stored result Clara reads is not rewritten. Interface change: `settled` on `GET /v1/conversations/{id}` (how the requests named by its stored results ended), and a refused request's `result` is now its refusal text instead of an empty one. No migration. **Not tried** in a browser.
+
 ## v1.8.1 — 27/11/2026
 
 **Sub agents follow their mode after outside content, Clara answers during a wait, and the side panel folds.**

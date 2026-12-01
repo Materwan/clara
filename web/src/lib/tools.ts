@@ -85,7 +85,8 @@ const NOTES: Record<string, [string, string, string?]> = {
   moodle_file_save: ['download', 'Saved a Moodle document', 'path'],
 };
 
-export type Call = { name: string; arguments: any; result?: string; running?: boolean; granted?: number }; // granted: the Approve all next that allowed it
+// granted: the Approve all next that allowed it; ended: how the request it waited for ended (settle), null when it was done
+export type Call = { name: string; arguments: any; result?: string; running?: boolean; granted?: number; ended?: Outcome | null };
 
 /** How a call that is over did not go: read from the words of its result, which the server writes (tools/base.py, gate/approvals.py). */
 export type Outcome = 'failed' | 'refused' | 'asked' | 'skipped';
@@ -93,12 +94,25 @@ export const OUTCOME_TAGS: Record<Outcome, string> = { failed: 'failed', refused
 
 export function outcome(call: Call): Outcome | undefined {
   if (call.running || call.result === undefined) return undefined;
+  if (call.ended !== undefined) return call.ended ?? undefined;
   const text = call.result.trimStart();
   if (/^(Refused: |The person refused this )/.test(text)) return 'refused';
   if (text.startsWith('Waiting for permission')) return 'asked';
   if (text.startsWith('[not run')) return 'skipped';
   if (/^(Error: |Unknown tool: )/.test(text) || text.startsWith('{"error"')) return 'failed';
   return undefined;
+}
+
+/** How requests ended, by number: GET /v1/conversations/{id} `settled`, then the live `approval_resolved` events. */
+export type Settled = Record<string, { status: string; result: string }>;
+const ENDED: Record<string, Outcome | null> = { done: null, failed: 'failed', denied: 'refused', expired: 'skipped' };
+
+/** A call whose stored words still say it waits for permission, shown as its request ended. The stored words stay: Clara reads them. */
+export function settle(call: Call, settled: Settled): Call {
+  const asked = call.result?.trimStart().match(/^Waiting for permission \(request #(\d+)\)/);
+  const ended = asked ? settled[asked[1]] : undefined;
+  if (!ended || !(ended.status in ENDED)) return call; // still waiting (or approved and not run yet)
+  return { ...call, result: ended.result || call.result, ended: ENDED[ended.status] }; // an old refusal or an expiry kept no words
 }
 
 const words = (name: string): string => name.replaceAll('_', ' ');

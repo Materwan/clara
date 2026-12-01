@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING
 
 from ..connectors import asks
 from ..connectors.forms import CLIENTS as FORM_CLIENTS
+from ..gate.approvals import DENIED
 from ..gate.outside import one_line
 from ..knowledge.attachments import Attached, Image, without_documents
 from ..knowledge.projects import READ_CHARS_LIMIT
@@ -1191,8 +1192,8 @@ class Agent:
                         for extra in context.events:
                             yield extra
                     else:
-                        text = f"The person refused this (request #{approval.id}): it was NOT done. Do not try another way round it."
-                        self.s.approvals.finish(approval.id, "denied", "", told=True)
+                        text = DENIED.format(id=approval.id)
+                        self.s.approvals.finish(approval.id, "denied", text, told=True)
                     results[call_id] = text
                     yield self._tool_event(call, text, outcome)
         if not remote and not sent:

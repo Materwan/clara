@@ -419,7 +419,7 @@ class Approvals:
         if allow:
             await self._execute(approval_id)
         else:
-            self.finish(approval_id, "denied", "", told=False)
+            self.finish(approval_id, "denied", DENIED.format(id=approval_id), told=False)
 
     async def _announce(self, approval_id: int, *, handed_over: bool) -> Approval:
         settled = self.get(approval_id)
@@ -501,6 +501,17 @@ class Approvals:
             "SELECT * FROM approvals WHERE conversation_id = ? AND status = 'pending' ORDER BY id", (conversation_id,)
         )
         return [_approval(row) for row in rows]
+
+    def settled_in(self, conversation_id: str) -> dict[str, dict]:
+        """How the requests ended whose waiting words a stored tool result of this conversation still shows: the page tags
+        those calls with the outcome, and the stored words, which Clara reads, stay as they were (DECISIONS)."""
+        rows = self.db.all(
+            "SELECT id, status, result FROM approvals a WHERE conversation_id = ? AND status IN ('done', 'failed', 'denied',"
+            " 'expired') AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = a.conversation_id AND m.role = 'tool'"
+            " AND ltrim(m.content) LIKE 'Waiting for permission (request #' || a.id || ')%')",
+            (conversation_id,),
+        )
+        return {str(row["id"]): {"status": row["status"], "result": row["result"][:2000]} for row in rows}
 
     def mark_told(self, ids: list[int], told: bool = True) -> None:
         self.db.executemany("UPDATE approvals SET told = ? WHERE id = ?", [(int(told), i) for i in ids])

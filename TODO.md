@@ -336,45 +336,6 @@ The server and the web page are done (`docs/DECISIONS.md`, « `/goal` »). Left:
   On the web page a paused goal that has reached its turn or time limit shows no **Resume** (the server would answer 409), only **+5 turns** or **+10 min**.
 - **Not tried with a real model:** the web page was checked in a browser against a scripted model and judge only.
 
-## Permission tags stay on a tool call after the answer
-
-A tool call that waits for your permission shows an « asked permission » tag on its line, and the sub-agent card shows the same
-state. The tag is read from the text stored in the call's result (`web/src/lib/tools.ts`, `outcome()`), which the server writes
-when the call is held (`gate/approvals.py`, `WAITING`). When the request is settled, `finish()` updates only the approvals table:
-the stored message is never rewritten, so the tag stays after you approve or refuse. A refused request also stores an empty result,
-so it stays on « asked permission » instead of saying « refused ».
-
-What the owner decided:
-
-- **After the answer:** the tag shows the real outcome. After a yes, the tool's real result (done or failed). After a no, « refused »
-  on the tool's name. « asked permission » goes away once the request is answered.
-- **Scope:** every conversation, the main chat and the sub-agent conversations, since they share the same card.
-- **Expired request:** a request that ends with no answer shows « not run ».
-
-What I corrected or added to the owner's plan:
-
-- **Refusal:** a refused call must say « refused », not « asked permission ». The text the server writes for a refusal is not stored
-  with the call, so the card cannot read it today.
-- **The stored result stays as it is:** it is also what Clara reads on her next turn, so rewriting it at the answer would change her
-  context. The fix shows the answer without rewriting history.
-
-Not decided:
-
-- Nothing for the owner to decide here.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- Where the card gets the answer: a lookup of the request's status in the approvals table, using the request number in the stored
-  text (the suggested way), or the live approval events in the page. Plus a test.
-
-What the current design already sets:
-
-- `docs/DECISIONS.md` (the row on the « refused, failed, not run or waits for permission » tag) reads the state from the stored words,
-  « which are what is stored ». The fix keeps that for old conversations, or changes that row.
-- The approvals table keeps each request's outcome (`done`, `failed`, `denied`, `expired`) and its result.
-- Code: `web/src/lib/tools.ts` (`outcome()`), `src/clara/gate/approvals.py` (`WAITING`, `DENIED`, `finish()`).
-- Read in the code only; the bug was not reproduced in a browser.
-
 ## The code's structure: what to change
 
 The owner asked to keep the changes proposed by the structure review of 2026-11-28
@@ -683,8 +644,9 @@ What I corrected or added to the owner's plan:
 - **One resume for two sources.** Sub agents and approvals share one way to resume, not two.
 - **Hidden does not mean clean.** A hidden report still taints its parent, as a shown one does (`taints=True`). Hiding it from the
   conversation does not lift the rule.
-- **Same stored result as the approval tags.** This item and « Permission tags stay on a tool call after the answer » both change what
-  is stored for a held call. The tag fix comes first, or the two are done together.
+- **Same stored result as the approval tags.** The tag fix is built (2026-12-01): the web tag reads the request's state (`settled` on
+  `GET /v1/conversations/{id}`) and the stored « Waiting for permission » words are not rewritten. A change to what is stored for a held
+  call must keep the words `Waiting for permission (request #N)` at its start, or change that lookup too.
 - **« Hidden » needs a marker in storage.** The stored entry must say it is not shown. This may need a migration; its number is taken at
   merge (`main/CLAUDE.md`).
 

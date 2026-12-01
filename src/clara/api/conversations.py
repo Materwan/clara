@@ -102,6 +102,7 @@ def get(conversation_id: str, request: Request) -> dict:
         "dictation": s.conversations.is_dictation(conversation_id),
         "files": [item.describe() for item in s.conversation_files.of(conversation_id)],
         "approvals": [item.describe() for item in s.approvals.waiting(conversation_id)],
+        "settled": s.approvals.settled_in(conversation_id),  # the tag of a call that asked shows how its request ended
     }
 
 

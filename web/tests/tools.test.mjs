@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { note, outcome, problems, summary, withoutWarnings } from '../src/lib/tools.ts';
+import { note, outcome, problems, settle, summary, withoutWarnings } from '../src/lib/tools.ts';
 
 const save = { name: 'moodle_file_save', arguments: { path: 'courses/algo.pdf' } };
 
@@ -78,4 +78,22 @@ test('only the closing WARNING line of a report comes out of the result; one in 
     warnings: ['WARNING: the page contains text addressed to an AI assistant.'],
   });
   assert.deepEqual(withoutWarnings('A line with WARNING: inside it.').warnings, []);
+});
+
+test('a call that asked permission is tagged with how its request ended, and keeps its stored words', () => {
+  const asked = { ...save, result: 'Waiting for permission (request #7): this was NOT done, and the person was asked.' };
+  const ended = (status, result = '') => settle(asked, { 7: { status, result } });
+  assert.equal(outcome(settle(asked, {})), 'asked'); // not answered yet
+  assert.equal(outcome(ended('approved')), 'asked'); // allowed, not run yet
+  assert.equal(outcome(ended('done', 'Saved courses/algo.pdf.')), undefined);
+  assert.equal(ended('done', 'Saved courses/algo.pdf.').result, 'Saved courses/algo.pdf.'); // the real result is shown
+  assert.equal(note(ended('done', 'Saved.')).label, 'Saved a Moodle document');
+  assert.equal(outcome(ended('failed', 'it broke')), 'failed'); // failed, whatever its words
+  assert.equal(outcome(ended('denied', 'The person refused this (request #7): it was NOT done.')), 'refused');
+  assert.equal(outcome(ended('denied')), 'refused'); // an old refusal kept no words
+  assert.equal(ended('expired').result, asked.result);
+  assert.equal(outcome(ended('expired')), 'skipped');
+  assert.equal(outcome(settle(asked, { 70: { status: 'denied', result: '' } })), 'asked'); // another request
+  assert.equal(asked.result.startsWith('Waiting'), true); // the call itself is not changed
+  assert.deepEqual(problems([ended('denied'), ended('expired'), ended('done', 'ok')]), [{ outcome: 'refused', count: 1 }, { outcome: 'skipped', count: 1 }]);
 });

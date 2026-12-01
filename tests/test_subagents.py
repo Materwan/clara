@@ -12,6 +12,7 @@ from clara.agent.subagents import MAX_DEPTH, REPORT_LIMIT
 from clara.agent.turn import ChatRequest
 from clara.app import create_app
 from clara.gate import Situation
+from clara.gate.approvals import DENIED
 from clara.llm.types import LlmChunk, ToolCall
 from clara.packs.deferred import BOOKED_NEVER
 from clara.runtime import KNOBS
@@ -566,7 +567,7 @@ def test_the_gate_decides_a_sub_agent_by_its_mode_and_the_secret_check_still_rai
 # ----------------------------------------------------------------------
 # Approvals, and the history
 # ----------------------------------------------------------------------
-async def test_an_approval_in_a_sub_agent_does_not_block_the_parent_and_the_parent_is_told(services, llm, cid, probes):
+async def test_an_approval_in_a_sub_agent_does_not_block_the_parent_and_the_parent_is_told(services, llm, cid, probes, client):
     asked = lambda m, t: calls(("probe_drive", {})) if not after_question(m) else "I asked to create it."  # noqa: E731
     script(llm, delegating(TASK), asked)
     events = await asyncio.wait_for(say(services, cid), 1.5)  # a held request would keep the turn for CLARA_APPROVAL_WAIT (2 s)
@@ -578,6 +579,10 @@ async def test_an_approval_in_a_sub_agent_does_not_block_the_parent_and_the_pare
     (result,) = tool_results(events)
     assert "I asked to create it." in result and f"#{request.id}" in result and "These were NOT done" in result
     assert "Waiting for permission" in services.conversations.read_back(sub_id, calls=True)[-2]["content"]  # the sub agent was told too
+    services.approvals.followup = None  # no follow-up turn: the page's tag is what is looked at
+    await services.approvals.decide(request.id, "refuse_once", services.tokens.create("answerer", "cli")[0])
+    settled = {str(request.id): {"status": "denied", "result": DENIED.format(id=request.id)}}
+    assert (await client.get(f"/v1/conversations/{sub_id}")).json()["settled"] == settled  # its page tags the call « refused »
     await services.agent.drain_background()
 
 

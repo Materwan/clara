@@ -27,7 +27,7 @@
   import { type SubAgent } from '../lib/subagents';
   import { type Chip, type Command, chipsFor, commandOf, drawn, filterSkills, insertSkill, isCommand, menuKey, mirrorOf, optionId, resendOf, slashWord, typedCommand } from '../lib/skills';
   import { conversations, go, live, narrow, route, toast, ui } from '../lib/state.svelte';
-  import { type Call, type Outcome, OUTCOME_TAGS, note, problems, summary, withoutWarnings } from '../lib/tools';
+  import { type Call, type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
   import { isKeptQuestion, splitTurns } from '../lib/turns';
 
   type Shown = Call & { open?: boolean };
@@ -213,6 +213,8 @@
       : 'This conversation read outside content (a page, a mail, a file from outside). ') +
     'Its mode gives each tool the verdict « if tainted »: a tool the mode lets run may still ask or be refused.',
   );
+  // how the requests of this conversation's calls ended: as it was opened, then as the event stream tells (docs/DECISIONS.md)
+  const settled = $derived<Settled>({ ...(conversation?.settled ?? {}), ...live.settled });
   const tagOf = (bad: Outcome): string => (bad === 'asked' ? 'tag warn' : 'tag danger');
 
   let loads = 0; // the latest load: an older one that ends late draws nothing
@@ -1343,7 +1345,8 @@
 <!-- Escape closes the panel when it is a drawer over the page (a phone) and the keys are in it -->
 <svelte:window onfocus={loadCommands} onkeydown={(event) => { if (event.key === 'Escape' && showPanel && narrow.rail && event.target instanceof Element && event.target.closest('.side-panel')) closePanel(); }} />
 
-{#snippet callDetail(call: Shown)}
+{#snippet callDetail(asked: Shown)}
+  {@const call = settle(asked, settled)}
   {@const read = call.result === undefined ? null : withoutWarnings(call.result)}
   <div class="call-detail">
     <!-- a reader's WARNING line is shown under the result, not in it: the result is clipped when it is long, and the warning must never be -->
@@ -1359,7 +1362,7 @@
 {/snippet}
 
 {#snippet callLine(call: Shown)}
-  {@const said = note(call)}
+  {@const said = note(settle(call, settled))}
   <span class="run-summary"><b>{said.label}</b>{said.detail ? ` ${said.detail}` : ''}</span>
   {#if said.outcome}<span class={tagOf(said.outcome)}>{OUTCOME_TAGS[said.outcome]}</span>{/if}
   {#if call.granted}<span class="tag warn" title="Allowed by Approve all next">auto-approved</span>{/if}
@@ -1500,8 +1503,9 @@
                         {#if part.calls.length === 1}
                           {@render callLine(part.calls[0])}
                         {:else}
-                          <span class="run-summary">{summary(part.calls)}</span>
-                          {#each problems(part.calls) as bad (bad.outcome)}<span class={tagOf(bad.outcome)}>{bad.count} {OUTCOME_TAGS[bad.outcome]}</span>{/each}
+                          {@const shown = part.calls.map((call) => settle(call, settled))}
+                          <span class="run-summary">{summary(shown)}</span>
+                          {#each problems(shown) as bad (bad.outcome)}<span class={tagOf(bad.outcome)}>{bad.count} {OUTCOME_TAGS[bad.outcome]}</span>{/each}
                           {#if part.calls.some((call) => call.running)}<span class="spin" aria-hidden="true"></span>{/if}
                         {/if}
                       </button>

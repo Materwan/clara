@@ -9,6 +9,7 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.gate import Action, ApprovalError, Situation
+from clara.gate.approvals import DENIED
 from clara.tools.base import Tool, fixed
 from conftest import parse_sse
 from fakes import calls
@@ -213,9 +214,48 @@ async def test_there_is_no_always_answer_and_no_answer_writes_a_rule(services, c
         assert refused.status_code == 422
     assert services.approvals.get(first.approval.id).status == "pending"
     settled = await services.approvals.decide(first.approval.id, "refuse_once", tester)
-    assert settled.status == "denied"
+    assert settled.status == "denied" and settled.result == DENIED.format(id=first.approval.id)  # the card can say « refused »
     again = await services.toolbox.call("ws_delete", context, {"path": "x.txt"}, services.toolbox.names)
     assert again.approval is not None and services.workspace.exists("x.txt")  # asked again: nothing was remembered
+
+
+async def test_a_refusal_the_turn_takes_stores_its_words_as_the_result(services, llm):
+    ran = _counting_tool(services)
+    tester = services.tokens.create("answerer", "cli")[0]
+    llm.replies = [calls(("fake_send", {"text": "hello"})), "Not sent."]
+    events = []
+    async with contextlib.aclosing(services.agent.turn(ChatRequest(message="send it", client="cli"))) as stream:
+        async for event in stream:
+            events.append(event)
+            if event["type"] == "approval":
+                approval_id = event["approval"]["id"]
+                await services.approvals.decide(approval_id, "refuse_once", tester)
+    assert ran == [] and services.approvals.get(approval_id).result == DENIED.format(id=approval_id)
+    assert next(e for e in events if e["type"] == "tool")["result"] == DENIED.format(id=approval_id)
+
+
+async def test_a_conversation_tells_how_its_requests_ended_without_rewriting_its_history(services, client, llm):
+    _counting_tool(services)
+    tester = services.tokens.create("answerer", "cli")[0]
+    cid = services.conversations.create("web").id
+    llm.replies = [calls(*(("fake_send", {"text": text}) for text in "abcd")), "Asked."]
+    await services.agent.answer(ChatRequest(message="send", client="web", conversation=cid, wait_for_approvals=False))
+    done, refused, expired, waiting = (item.id for item in services.approvals.waiting(cid))
+    await services.approvals.decide(done, "allow_once", tester)
+    await services.approvals.decide(refused, "refuse_once", tester)
+    services.db.execute("UPDATE approvals SET expires_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (expired,))
+    services.approvals.sweep()
+    found = (await client.get(f"/v1/conversations/{cid}")).json()
+    assert found["settled"] == {
+        str(done): {"status": "done", "result": "sent"},
+        str(refused): {"status": "denied", "result": DENIED.format(id=refused)},
+        str(expired): {"status": "expired", "result": ""},
+    }  # the one still waiting is not there: its card is in `approvals`
+    assert [item["id"] for item in found["approvals"]] == [waiting]
+    stored = [m["content"] for m in services.conversations.read_back(cid, calls=True) if m["role"] == "tool"]
+    assert len(stored) == 4 and all(text.startswith("Waiting for permission (request #") for text in stored)
+    other = services.conversations.create("web").id  # a request is only told in the conversation whose words name it
+    assert (await client.get(f"/v1/conversations/{other}")).json()["settled"] == {}
 
 
 async def test_a_chat_that_gets_no_answer_does_not_run_it(client, services, llm):
