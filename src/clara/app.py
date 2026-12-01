@@ -423,6 +423,7 @@ def create_app(s: Services) -> FastAPI:
                         result = stopper()
                         if asyncio.iscoroutine(result):
                             await result
+            await s.subagents.close()  # no follow-up of a sub agent's report starts now
             await s.agent.runs.cancel_all("the server stopped")  # saved as interrupted, before the database closes
             await s.deferred.close()
             await s.approvals.close()

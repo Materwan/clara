@@ -133,7 +133,6 @@ class Tool:
     parameters: dict[str, dict] = field(default_factory=dict)
     required: tuple[str, ...] = ()
     parallel: bool = False  # only reads: several calls of such tools in one round run at the same time
-    waits: bool = False  # it waits for something long (a sub agent's report): the person's message breaks into the wait
     taints: bool = False  # it brings untrusted content into the turn (a web page, an issue, a fetched file)
     public: bool = False  # what it returns is public (the web): a search query may repeat it; the rest is private text
     remote: Remote | None = None  # run by the person's browser, not here (`function` is then never called)
@@ -240,10 +239,6 @@ class Toolbox:
     def parallel(self, name: str) -> bool:
         tool = self._tools.get(name)
         return tool is not None and tool.parallel
-
-    def waits(self, name: str) -> bool:
-        tool = self._tools.get(name)
-        return tool is not None and tool.waits
 
     def is_remote(self, name: str) -> bool:
         tool = self._tools.get(name)

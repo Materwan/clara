@@ -67,6 +67,11 @@ def wrote(message: dict) -> bool:
     return message["role"] == "user" and "wrote this while you wait" in message["content"]
 
 
+def resumed(message: dict) -> bool:
+    """Is this the hidden resume a sub agent's report (or an answered card) gave her?"""
+    return message["role"] == "user" and "[Background update]" in message["content"]
+
+
 def has_tool_result(messages: list[dict], name: str | None = None) -> bool:
     return any(m["role"] == "tool" and (name is None or m.get("tool_name") == name) for m in messages)
 
@@ -89,14 +94,16 @@ def url(cid: str) -> str:
 
 
 async def waiting_for_a_sub_agent(services, llm, cid, parent=None):
-    """A parent that delegates, and a sub agent held in a tool: the parent waits for its report."""
+    """A parent that delegates, and a sub agent held in a tool: her answer ended, and the turn waits for the report."""
     let_go = _hold(services)
 
     def default(messages, tools):
         last = messages[-1]
         if wrote(last):
             return "I am waiting for the library sub agent."
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+        if resumed(last):
+            return "The library opens at nine."
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     script(llm, parent or default, sub_hangs)
     run = _start(services, "check the library", conversation=cid)
@@ -111,7 +118,9 @@ async def test_a_message_during_a_sub_agents_wait_is_read_answered_and_the_same_
         if wrote(messages[-1]):
             seen.append(messages)
             return "I am waiting for the library sub agent."
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+        if resumed(messages[-1]):
+            return "It opens at nine."
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     run, let_go = await waiting_for_a_sub_agent(services, llm, cid, parent)
     names = {tool["function"]["name"] for tool in llm.seen[0]["tools"]}
@@ -123,22 +132,21 @@ async def test_a_message_during_a_sub_agents_wait_is_read_answered_and_the_same_
     assert not run.task.done() and services.subagents.running(cid) == 1  # the wait goes on: the sub agent was not touched
     prompt = seen[0]
     assert "where are you?" in prompt[-1]["content"] and "Sub agents working now" in prompt[-1]["content"]
-    assert any(m["role"] == "tool" and "has not ended" in m["content"] for m in prompt)  # the call that waits stands in
+    assert any(m["role"] == "tool" and "works in the background" in m["content"] for m in prompt)  # delegate returned at once
     let_go.set()
     await run.task
     events = run.events()
     order = [e["type"] for e in events if e["type"] in ("tool_start", "wait", "interjection", "tool", "done")]
-    assert order == ["tool_start", "wait", "interjection", "wait", "tool", "done"]
+    assert order == ["tool_start", "tool", "wait", "interjection", "wait", "done"]
     assert [e["on"] for e in events if e["type"] == "wait"] == [True, False]
     assert next(e for e in events if e["type"] == "interjection") == {
         "type": "interjection", "ref": "m1", "message": "where are you?"}
-    assert "The library opens at nine." in next(e["result"] for e in events if e["type"] == "tool")  # the report still arrived
-    assert events[-1]["type"] == "done" and events[-1]["reply"] == "Done."  # the answer to the message is not the reply
+    assert "The library opens at nine." in llm.seen[-1]["messages"][-1]["content"]  # the report still arrived, in the resume
+    assert events[-1]["type"] == "done" and events[-1]["reply"] == "Started it.\n\nIt opens at nine."  # not the answer to the message
     stored = services.conversations.read_back(cid, calls=True)
-    assert [(m["role"], m["content"][:10]) for m in stored if m["role"] != "tool"] == [
-        ("user", "check the "), ("assistant", ""), ("user", "where are "),
-        ("assistant", "I am waiti"), ("assistant", "Done.")]
-    assert [m["role"] for m in stored] == ["user", "assistant", "tool", "user", "assistant", "assistant"]
+    assert [(m["role"], m["content"][:10]) for m in stored] == [
+        ("user", "check the "), ("assistant", ""), ("tool", "Sub agent "), ("assistant", "Started it"),
+        ("user", "where are "), ("assistant", "I am waiti"), ("assistant", "It opens a")]  # the resume is hidden
     assert services.conversations.get(cid) and not services.agent.runs.active
     await services.agent.drain_background()
 
@@ -233,8 +241,11 @@ async def test_stop_asks_a_card_and_approving_it_stops_the_sub_agent(services, l
             assert sub[0] in last["content"]
             return calls(("stop", {"sub_agent": sub[0]}))
         if last["role"] == "tool" and last.get("tool_name") == "stop":
-            return "Stopped it."
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+            assert last["content"].startswith("Waiting for permission")  # the card returns at once, as any other
+            return "I asked you."
+        if resumed(last):
+            return "It was stopped."
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     run, _ = await waiting_for_a_sub_agent(services, llm, cid, parent)
     (sub,) = [row["id"] for row in services.db.all("SELECT id FROM conversations WHERE parent_id = ?", (cid,))]
@@ -247,17 +258,17 @@ async def test_stop_asks_a_card_and_approving_it_stops_the_sub_agent(services, l
     owner = services.tokens.create("owner", "web")[0]
     with pytest.raises(GrantError):
         services.grants.arm(card, owner)  # « Approve all next » never covers it
-    await services.approvals.decide(card.id, "allow_once", owner)
-    await run.task
+    await asyncio.wait_for(services.approvals.decide(card.id, "allow_once", owner), 1)
+    await asyncio.wait_for(run.task, 1.5)  # the card's answer resumes the turn at once: it does not wait for the sub agent first
     events = run.events()
-    assert [e["name"] for e in events if e["type"] == "tool"] == ["stop", "delegate"]  # her answer ends before the wait does
-    delegate = next(e["result"] for e in events if e["type"] == "tool" and e["name"] == "delegate")
-    assert "could not finish its task" in delegate and "stopped" in delegate  # the parent is told, as for the page's Stop
-    assert "was stopped" in next(e["result"] for e in events if e["type"] == "tool" and e["name"] == "stop")
+    assert [e["name"] for e in events if e["type"] == "tool"] == ["delegate", "stop"]
+    told = " ".join(row["content"] for row in services.db.all("SELECT content FROM messages WHERE conversation_id = ? AND hidden = 1", (cid,)))
+    assert "was stopped" in told  # the card's outcome
+    assert "could not finish its task" in told and "stopped" in told  # the parent is told, as for the page's Stop
     row = services.db.one("SELECT state FROM sub_agents WHERE conversation_id = ?", (sub,))
     assert row["state"] == "failed" and not services.subagents.busy(sub) and services.agent.runs.of(sub) is None
     assert "[This answer was interrupted: you asked Clara to stop it.]" in services.conversations.read_back(sub)[-1]["content"]
-    assert events[-1]["reply"] == "Done." and "Stopped it." in said(run)
+    assert events[-1]["reply"].endswith("It was stopped.") and "I asked you." in said(run)
     await services.agent.drain_background()
 
 
@@ -267,9 +278,10 @@ async def test_a_refused_stop_leaves_the_sub_agent_working(services, llm, cid, w
         if wrote(last):
             return calls(("stop", {"sub_agent": services.subagents.working(cid)[0][0]}))
         if last["role"] == "tool" and last.get("tool_name") == "stop":
-            assert "refused" in last["content"]
-            return "I did not stop it."
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+            return "I asked you."
+        if resumed(last):
+            return "I did not stop it." if "refused" in last["content"] else "Report read."
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     run, let_go = await waiting_for_a_sub_agent(services, llm, cid, parent)
     await web.post(url(cid), json={"message": "stop it"})
@@ -283,6 +295,7 @@ async def test_a_refused_stop_leaves_the_sub_agent_working(services, llm, cid, w
     await run.task
     (sub,) = [row["id"] for row in services.db.all("SELECT id FROM conversations WHERE parent_id = ?", (cid,))]
     assert services.db.one("SELECT state FROM sub_agents WHERE conversation_id = ?", (sub,))["state"] == "done"
+    assert run.events()[-1]["reply"].endswith("I did not stop it.\n\nReport read.")
     await services.agent.drain_background()
 
 
@@ -311,7 +324,7 @@ async def test_a_message_nobody_read_when_the_answer_is_stopped_is_stored(servic
     def parent(messages, tools):
         if wrote(messages[-1]):
             return Hang(30)  # the answer to the first message takes its time: the second is not read
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     run, _ = await waiting_for_a_sub_agent(services, llm, cid, parent)
     await web.post(url(cid), json={"message": "first"})
@@ -321,7 +334,7 @@ async def test_a_message_nobody_read_when_the_answer_is_stopped_is_stored(servic
     await services.agent.runs.stop(run, "you stopped it")
     stored = services.conversations.read_back(cid, calls=True)
     assert [(m["role"], m["content"][:10]) for m in stored] == [
-        ("user", "check the "), ("assistant", ""), ("tool", "[not run: "),
+        ("user", "check the "), ("assistant", ""), ("tool", "Sub agent "), ("assistant", "Started it"),
         ("user", "first"), ("assistant", "[This answ"), ("user", "second")]
     assert not services.subagents.running(cid) and not services.agent.runs.active
     await services.agent.drain_background()
@@ -331,7 +344,9 @@ async def test_a_wait_the_answer_cannot_be_given_in_keeps_the_message_and_the_wa
     def parent(messages, tools):
         if wrote(messages[-1]):
             raise RuntimeError("the model is down")
-        return "Done." if has_tool_result(messages) else calls(("delegate", TASK))
+        if resumed(messages[-1]):
+            return "Done."
+        return "Started it." if has_tool_result(messages) else calls(("delegate", TASK))
 
     run, let_go = await waiting_for_a_sub_agent(services, llm, cid, parent)
     await web.post(url(cid), json={"message": "hello?"})
@@ -340,7 +355,7 @@ async def test_a_wait_the_answer_cannot_be_given_in_keeps_the_message_and_the_wa
     let_go.set()
     await run.task
     assert [m["content"] for m in services.conversations.read_back(cid) if m["role"] == "user"] == ["check the library", "hello?"]
-    assert run.events()[-1]["reply"] == "Done."
+    assert run.events()[-1]["reply"] == "Started it.\n\nDone."
     await services.agent.drain_background()
 
 

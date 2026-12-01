@@ -17,8 +17,9 @@ the turn emits `tool_requests` and waits for the client to post the results (onl
 permission »). In a chat the turn holds the request as background work (`tools/background.py`): an answer that comes while the
 model is busy is given to her in one resume before her next model call, and when her answer ends with a request still open the
 turn waits for it (CLARA_APPROVAL_WAIT, `waiting` says what for) and resumes her as soon as it is answered. The resume is a hidden
-row: she reads it, no client shows it. Unattended a turn never waits. Either way, what was not allowed was not done, and the model
-is told so.
+row: she reads it, no client shows it. Unattended a turn never waits for a card. Either way, what was not allowed was not done, and
+the model is told so. A sub agent's task (`delegate`) is background work the same way, in every turn, with no deadline: its report
+resumes her (`agent/subagents.py`).
 
 **A message during a wait.** A kept answer (`Runs`) that waits for a sub agent's report, an approval or the answers to
 `ask_questions` takes the person's message (`wait` says when it is waiting). The turn reads it at the wait point, never in the
@@ -1021,6 +1022,8 @@ class Agent:
             finally:
                 self.s.approvals.release(state.turn_id)  # requests this turn held and did not take the answer of
                 self.s.questions.release(state.turn_id)  # questions it was still waiting for you to answer
+                # sub agents stop with a turn that was stopped; a report that ends after a finished one is a follow-up
+                await self.s.subagents.let_go(state.conversation_id, state.background.items, stopped=not finished)
                 if not finished and stored:
                     if self._keep_interrupted(
                         request,
@@ -1182,14 +1185,12 @@ class Agent:
         request: ChatRequest,
         offered: frozenset[str],
         aside: Aside | None = None,
-        in_place: bool = False,
     ) -> AsyncIterator[dict]:
         """Run a round's calls: server tools here (consecutive read-only ones together), through the gate; client tools
         and the folder tools (the person's browser runs them) in one `tool_requests` event, settled when it is answered.
-        `aside`: how the person's messages are answered while the turn waits (a `delegate` call, a card, questions).
-        A call held for the person's permission returns at once and becomes background work of the turn; `in_place` (the answer to
-        a message sent during a wait, whose `stop` card is answered while the turn waits for the sub agent it stops): its answer is
-        waited for here, and what it ended with is the call's result."""
+        `aside`: how the person's messages are answered while the turn waits for the answers to `ask_questions`.
+        A call held for the person's permission, and a sub agent's task (`delegate`), return at once and become background work
+        of the turn."""
         remote = [(call_id, call) for call_id, call in calls if call.name in client_tools]
         local = [(call_id, call) for call_id, call in calls if call.name not in client_tools]
         toolbox = self.s.toolbox
@@ -1204,11 +1205,7 @@ class Agent:
                     for (_, call), context in zip(batch, contexts)
                 )
             )
-            waits = any(toolbox.waits(call.name) for _, call in batch)
-            async with contextlib.aclosing(self._wait(state, work, aside if waits else None)) as waited:
-                async for event in waited:
-                    yield event
-            outcomes: list[CallResult] = work.result()
+            outcomes: list[CallResult] = await work
             asked: list[tuple[str, ToolCall, CallResult, ToolContext]] = []
             for (call_id, call), outcome, context in zip(batch, outcomes, contexts):
                 if context.asks:  # ask_questions: the questions replace the box you write in, and the turn waits
@@ -1240,18 +1237,10 @@ class Agent:
             ]
             for _, _, outcome, _ in asked:
                 yield {"type": "approval", "approval": outcome.approval.describe()}
-            if in_place and held:
-                await asyncio.wait({item.future for item in held}, timeout=self.settings.approval_wait)
             for (call_id, call, outcome, _), item in zip(asked, held):
                 # « Waiting for permission (request #N) »: the stored words stay (settled_in)
                 results[call_id] = outcome.text
-                if in_place and item.future.done() and not item.future.cancelled():
-                    async with contextlib.aclosing(item.settle(item.future.result(), [])) as settled:
-                        async for event in settled:
-                            yield event
-                    results[call_id] = self.s.approvals.get(int(item.id)).result
-                else:
-                    state.background.add(item)  # she goes on; the turn resumes her when it is answered
+                state.background.add(item)  # she goes on; the turn resumes her when it is answered
                 yield self._tool_event(call, results[call_id], outcome)
         if not remote and not sent:
             return
@@ -1291,7 +1280,7 @@ class Agent:
         """Her answer ended and the turn waits for its background work: until one item ends, or the deadlines of all pass. A message
         the person writes meanwhile is read and answered, and the open cards are asked again after it."""
         approvals = [int(item.id) for item in state.background.watched() if item.kind == "approval"]
-        work = asyncio.ensure_future(state.background.next_end())
+        work = asyncio.ensure_future(state.background.next_end())  # a `stop` card asked in an answer is waited for too
         async with contextlib.aclosing(self._wait(state, work, aside, partial(self._reasked, approvals))) as waited:
             async for event in waited:
                 yield event
@@ -1562,9 +1551,7 @@ class Agent:
             )
             results: dict[str, str] = {}
             async with contextlib.aclosing(
-                self._run_tools(
-                    list(zip(ids, current.calls)), state, set(), results, request, frozenset({STOP}), in_place=True
-                )
+                self._run_tools(list(zip(ids, current.calls)), state, set(), results, request, frozenset({STOP}))
             ) as events:
                 async for event in events:
                     yield event

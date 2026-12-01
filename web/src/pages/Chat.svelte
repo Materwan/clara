@@ -798,6 +798,7 @@
             break;
           case 'waiting':
             waitsFor = event.items ?? [];
+            if (subs.length) scheduleSubs(id); // a sub agent that ended leaves the list: its card says done, asked or failed
             break;
           case 'interjection': {
             // her answer to a message written during a wait: it comes after that message, as a message of its own
@@ -824,7 +825,6 @@
             if (call) Object.assign(call, { running: false, result: event.result, granted: event.grant });
             else addCall(current, { name: event.name, arguments: event.arguments, result: event.result, granted: event.grant });
             if (WRITES.has(event.name)) schedulePanel(id);
-            if (event.name === 'delegate') void loadSubs(id); // its report is in: the card says done, asked or failed
             break;
           }
           case 'approval':
