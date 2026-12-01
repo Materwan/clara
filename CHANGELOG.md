@@ -7,6 +7,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 **Permission tags follow the answer.** A tool call held for your permission no longer keeps its « asked permission » tag after the answer: it shows how the request ended (no tag and the tool's real result when it was done, `failed`, `refused`, or `not run` when nobody answered in time), in the main chat and in a sub agent's conversation, and changes without a reload. The stored result Clara reads is not rewritten. Interface change: `settled` on `GET /v1/conversations/{id}` (how the requests named by its stored results ended), and a refused request's `result` is now its refusal text instead of an empty one. No migration. **Not tried** in a browser.
 
+**A script can no longer make the host's git run a command (audit SEC-1, critical).** A git repository a script left in the workspace (its `.git` with a filter driver in its config) made the server's `git status` and `git add` run that command as the `clara` user, outside the sandbox. Before each workspace commit every nested `.git` is now removed, so a cloned repository is committed as plain files and loses its history; gitlinks are kept out of the index, git runs with submodules ignored, and a run's commit takes the workspace lock. No migration, no new setting.
+
 ## v1.8.1 — 27/11/2026
 
 **Sub agents follow their mode after outside content, Clara answers during a wait, and the side panel folds.**

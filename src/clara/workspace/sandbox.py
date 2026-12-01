@@ -322,7 +322,10 @@ class Sandbox:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_path.write_bytes(header.encode() + captured)
         summary = command.strip().splitlines()[0][:100]
-        commit = await self.workspace.commit(self.workspace.message("ws_run", summary, turn_id, conversation_id or ""))
+        async with self.workspace._lock:  # two commits interleaved would let one `add -A` see the other's gitlink
+            commit = await self.workspace.commit(
+                self.workspace.message("ws_run", summary, turn_id, conversation_id or "")
+            )
         status = "done" if exit_code == 0 and not timed_out else "failed"
         self.db.execute(
             "UPDATE ws_runs SET finished_at = ?, exit_code = ?, timed_out = ?, duration_ms = ?, log_path = ?,"

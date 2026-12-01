@@ -1217,8 +1217,9 @@ script makes are one commit after the run, and any commit can be undone (`/undo`
 - **Limits:** `CLARA_WORKSPACE_MAX_SIZE` (5 GB) and `CLARA_WORKSPACE_MAX_FILE` (100 MB); a file bigger than that
   (a script can write one) is not read. `ws_edit` leaves bytes that are not UTF-8 as they were; the web editor does not
   open such a file (download only).
-- **Git:** every git command on the workspace runs with `core.fsmonitor=false`, so a repository a script plants inside
-  it cannot make the host's git run a command.
+- **Git:** every git command on the workspace runs with `core.fsmonitor=false` and submodules ignored, and before each
+  commit every nested `.git` is removed and no gitlink is kept in the index, so a repository a script plants inside it
+  cannot make the host's git run a command (a cloned repository is committed as plain files, without its history).
 - **Scripts (`ws_run`):** one rootless Podman container per run, removed afterwards: no network (`--network=none`;
   with `network=true`, Podman's user-mode network, and the gate asks), read-only root, all capabilities dropped,
   `no-new-privileges`, your user mapped in (`keep-id`), `--pids-limit`, memory and CPU limits, a wall-clock timeout,

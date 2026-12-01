@@ -94,8 +94,58 @@ class Workspace:
 
     def _argv(self, *args: str) -> list[str]:
         """The git command line. Scripts write into this tree, so a repository they plant inside it must not be able
-        to make git run a command: `core.fsmonitor` in a nested `.git/config` is run by the outer `add` and `status`."""
-        return [self.git_bin, "-C", str(self.root), "-c", "core.fsmonitor=false", *args]
+        to make git run a command: `core.fsmonitor` in a nested `.git/config` is run by the outer `add` and `status`,
+        and git descends into a committed nested repository (a gitlink: `add`, `status`, `diff`) and runs its filter
+        drivers. `_untrack_repos` keeps gitlinks out of the index; the submodule flags are a second guard."""
+        return [
+            self.git_bin,
+            "-C",
+            str(self.root),
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "diff.ignoreSubmodules=all",
+            "-c",
+            "status.submoduleSummary=false",
+            *args,
+        ]
+
+    def _drop_gitlinks(self) -> None:
+        """Take every gitlink out of the index. `add -A` descends into the repository behind one whatever the config
+        says, and a worktree `.gitmodules` (script-written) overrides `diff.ignoreSubmodules`."""
+        listing = subprocess.run(self._argv("ls-files", "-s", "-z"), capture_output=True, env=self._env(), timeout=120)
+        links = [entry.split(b"\t", 1)[1] for entry in listing.stdout.split(b"\0") if entry.startswith(b"160000 ")]
+        if links:
+            result = subprocess.run(
+                self._argv("update-index", "--force-remove", "-z", "--stdin"),
+                input=b"\0".join(links) + b"\0",
+                capture_output=True,
+                env=self._env(),
+                timeout=120,
+            )
+            if result.returncode != 0:
+                raise WorkspaceError(f"git update-index failed: {result.stderr.decode(errors='replace').strip()[:500]}")
+
+    def _untrack_repos(self) -> None:
+        """Remove every `.git` below the root (a repository a script cloned or made) and every gitlink from the
+        index, so the tree is committed as plain files. A nested `.git` is never legitimate (`paths.clean` refuses
+        it); what cannot be removed is left to `_drop_gitlinks` after `add -A`."""
+        for folder, dirs, files in os.walk(self.root):
+            if folder == str(self.root):
+                dirs[:] = [name for name in dirs if name != ".git"]
+                continue
+            for name in [name for name in [*dirs, *files] if name == ".git"]:
+                path = os.path.join(folder, name)
+                try:
+                    if name in dirs and not os.path.islink(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.unlink(path)
+                except OSError as error:
+                    log.warning("workspace: could not remove a nested .git (%s)", type(error).__name__)
+                if name in dirs:
+                    dirs.remove(name)
+        self._drop_gitlinks()
 
     def git_sync(self, *args: str, check: bool = True) -> str:
         result = subprocess.run(self._argv(*args), capture_output=True, text=True, env=self._env(), timeout=120)
@@ -135,8 +185,10 @@ class Workspace:
     def recover(self) -> None:
         """At start: changes left uncommitted by a crash are committed, so the history stays whole."""
         try:
-            if self.git_sync("status", "--porcelain").strip():
+            self._untrack_repos()
+            if self.git_sync("status", "--porcelain", "--ignore-submodules=all").strip():
                 self.git_sync("add", "-A")
+                self._drop_gitlinks()
                 self.git_sync("commit", "--quiet", "-m", "Changes found at start (the server had stopped mid-change)")
                 log.warning("workspace: committed changes left by an unclean stop")
         except WorkspaceError:
@@ -144,8 +196,11 @@ class Workspace:
 
     async def commit(self, message: str) -> str:
         """Commit everything changed; the new commit's id ('' when nothing changed)."""
+        await asyncio.to_thread(self._untrack_repos)
         await self.git("add", "-A")
-        if not (await self.git("status", "--porcelain")).strip():
+        await asyncio.to_thread(self._drop_gitlinks)  # a repository planted after the walk (a script in the other slot)
+        # -uno: after `add -A` only a repository just taken out of the index (or a file written since) is untracked
+        if not (await self.git("status", "--porcelain", "--ignore-submodules=all", "--untracked-files=no")).strip():
             return ""
         await self.git("commit", "--quiet", "--no-verify", "-m", message)
         self._size = None
@@ -484,7 +539,8 @@ class Workspace:
             if len(parents) < 2:
                 raise ValueError("The first commit of the workspace cannot be undone.")
             out = await self.git("revert", "--no-edit", target, check=False)
-            if "CONFLICT" in out or not (await self.git("status", "--porcelain")).strip() == "":
+            clean_tree = not (await self.git("status", "--porcelain", "--ignore-submodules=all")).strip()
+            if "CONFLICT" in out or not clean_tree:
                 await self.git("revert", "--abort", check=False)
                 raise ValueError(f"{target} cannot be undone cleanly: later changes touch the same lines.")
             self._size = None

@@ -87,6 +87,73 @@ async def test_a_planted_repository_cannot_make_the_hosts_git_run_a_command(serv
     assert not marker.exists()
 
 
+def _plant_filter(root, tmp_path):
+    """Audit SEC-1: a committed repository inside the workspace whose `filter.x.clean` (applied to every file by its
+    `.gitattributes`) is a command that touches a marker file; the outer `git status` used to run it."""
+    marker = tmp_path / "filter-ran"
+    nested = root / "n"
+    nested.mkdir()
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q", str(nested)], check=True)
+    subprocess.run(["git", "-C", str(nested), "config", "filter.x.clean", f"touch {marker}; cat"], check=True)
+    (nested / ".gitattributes").write_text("* filter=x\n", encoding="utf-8")
+    (nested / "a.txt").write_text("x", encoding="utf-8")
+    subprocess.run(["git", "-C", str(nested), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(nested), *identity, "commit", "-q", "-m", "x"], check=True)
+    marker.unlink(missing_ok=True)  # the nested commit ran it; only the host's git matters
+    os.utime(nested / "a.txt", (0, 0))  # stat no longer matches the nested index: its filter runs on a re-check
+    return marker
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+async def test_a_planted_repository_with_a_filter_driver_is_committed_as_plain_files(services, tmp_path):
+    """Audit SEC-1: a script's nested repository is removed before `add -A`, so no gitlink is made and git never
+    descends into it; its files are committed like any other."""
+    ws = services.workspace
+    marker = _plant_filter(ws.root, tmp_path)
+
+    commit = await ws.commit("after a script run")
+    assert commit and not marker.exists()
+    assert not (ws.root / "n" / ".git").exists()
+    assert ws.git_sync("ls-files", "-s", "n").split("\n")[0].startswith("100644")  # a file, not a 160000 gitlink
+    assert (ws.root / "n" / "a.txt").read_text(encoding="utf-8") == "x"
+
+    os.utime(ws.root / "n" / "a.txt", (0, 0))
+    (ws.root / "b.txt").write_text("y", encoding="utf-8")
+    ws.recover()
+    assert not marker.exists()
+
+
+def _stage_gitlink(ws, name):
+    """Put `name` in the index as a gitlink, as `add -A` did before the fix (or after a repository planted in a race)."""
+    head = subprocess.run(["git", "-C", str(ws.root / name), "rev-parse", "HEAD"], capture_output=True, text=True)
+    ws.git_sync("update-index", "--add", "--cacheinfo", f"160000,{head.stdout.strip()},{name}")
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+async def test_a_gitlink_in_the_index_and_a_planted_gitmodules_do_not_make_git_descend(services, tmp_path, monkeypatch):
+    """Audit SEC-1: a gitlink already in the index (a workspace from before the fix) makes `add -A` descend whatever the
+    config says, and a script-written `.gitmodules` with `ignore = none` overrides `diff.ignoreSubmodules`; a repository
+    planted after the walk (a script in the other slot) is not removed. None of these may run the nested filter."""
+    ws = services.workspace
+    marker = _plant_filter(ws.root, tmp_path)
+    _stage_gitlink(ws, "n")
+    (ws.root / ".gitmodules").write_text('[submodule "n"]\n\tpath = n\n\tignore = none\n', encoding="utf-8")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("clara.workspace.store.os.walk", lambda *a, **k: iter(()))  # the walk misses the repository
+        assert await ws.commit("after a script run")
+    assert not marker.exists()
+    assert "160000" not in ws.git_sync("ls-tree", "-r", "HEAD")
+
+    os.utime(ws.root / "n" / "a.txt", (1, 1))
+    assert await ws.commit("the next one")  # the walk removes it now: its files are committed
+    assert not marker.exists() and not (ws.root / "n" / ".git").exists()
+    assert "n/a.txt" in ws.git_sync("ls-files", "n")
+    await ws.undo()
+    assert not marker.exists()
+
+
 def _finishes(function, *args, seconds: float = 5.0):
     """What `function` returns or raises; the test fails, instead of hanging, if it is still blocked after `seconds`."""
     box: dict = {}
