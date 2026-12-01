@@ -22,7 +22,7 @@ from ..auth import COOKIE, Blocked, client_address
 from ..auth.web import HEADER
 from ..automations.sources import BODY_LIMIT as EVENT_BODY_LIMIT
 from ..automations.sources import ID_PATTERN
-from .common import Caller, client_label, error_body
+from .common import Caller, error_body
 
 if TYPE_CHECKING:
     from ..services import Services
@@ -119,9 +119,7 @@ class AuthMiddleware:
             )
             return
         token, session_id = found
-        scope.setdefault("state", {})["caller"] = Caller(
-            token, client_label(headers.get("x-clara-client"), token), session_id
-        )
+        scope.setdefault("state", {})["caller"] = Caller(token, session_id)
         await self.app(scope, receive, send)
 
     def authenticate(self, headers: dict[str, str]):

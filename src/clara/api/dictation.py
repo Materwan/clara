@@ -4,7 +4,8 @@ POST /v1/dictation/transcribe   The body is the audio itself, any format the dec
                                 sent as `audio/*` or `application/octet-stream`. `?language=fr` overrides the setting (`auto`
                                 detects it). The answer is `{"text": "...", "seconds": 13.7}`. Nothing goes into a conversation
                                 and the audio is never kept. One dictation at a time: a second one gets a 429 at once.
-POST /v1/dictation              The same audio and options, plus `?client=<web|island|phone|cli|discord>` (anything else: 422) and
+POST /v1/dictation              The same audio and options, plus `?client=<web|island|phone|cli|discord>` (anything else: 422;
+                                a name the token's kind may not claim, see DICTATES: 403) and
                                 `&conversation=<id>`. The text goes into the conversation: that one, else the client's current
                                 dictation conversation, else a new one made for the client. The conversation is tainted from then
                                 on. With the client's automatic sending ON the text is sent as a message at once, in a Run that goes
@@ -38,6 +39,15 @@ from .modes import settled_by_you
 router = APIRouter(prefix="/v1/dictation", tags=["dictation"])
 
 BUSY = "Clara is already answering in this conversation: follow it, or stop it."
+# the dictation clients each token kind may dictate as (audit API-2): `web` and `discord` are the web's and the bot's alone,
+# the island and the phone are `script` tokens, and a laptop's `cli` token may dictate for the terminal and for a script
+DICTATES = {
+    "web": ("web",),
+    "discord": ("discord",),
+    "cli": ("cli", "island", "phone"),
+    "script": ("island", "phone"),
+    "console": (),
+}
 
 
 async def _gone(request: Request) -> None:
@@ -80,6 +90,9 @@ async def dictate(
     language: str | None = Query(default=None, max_length=8),
 ) -> dict:
     refuse_when_stopping(request)
+    kind = caller(request).client
+    if client not in DICTATES.get(kind, ()):
+        raise ApiError(403, f"A {kind} token may not dictate as {client}.", "wrong_client")
     s = services(request)
     settings = s.dictation.clients.get(client)
     target = conversation

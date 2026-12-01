@@ -177,6 +177,17 @@ async def test_only_the_discord_client_reports_about_discord(client, services, b
     assert (await client.get("/v1/admin/discord")).json()["bot"]["name"] == ""
 
 
+async def test_a_token_is_its_own_kind_whatever_x_clara_client_says(client, services):
+    """Audit API-2: the header was believed, so a script that may answer nothing claimed `web` or `discord`."""
+    secret = services.tokens.create("quiet", "script")[1]  # approvals: none
+    as_web = {"Authorization": f"Bearer {secret}", "X-Clara-Client": "web"}
+    as_bot = {"Authorization": f"Bearer {secret}", "X-Clara-Client": "discord"}
+    assert (await client.get("/v1/questions", headers=as_web)).status_code == 403  # the web's question card
+    assert (await client.get("/v1/discord/sync", headers=as_bot)).status_code == 403  # the bot's mirror
+    services.events.publish("notification", "For the bot", "only", targets=("discord",))
+    assert (await client.get("/v1/events", headers=as_bot)).json()["events"] == []  # the bot's events
+
+
 async def test_goodbye_forgets_what_was_reported(client, services, bot):
     await beat(client, bot, bot="Clara#1234", channels={"general": {"name": "general", "missing": []}},
                test={"event": 3, "ok": True})

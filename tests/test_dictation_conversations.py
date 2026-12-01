@@ -246,8 +246,21 @@ async def test_a_script_or_the_bot_cannot_change_settings_but_can_dictate(servic
         assert refused.status_code == 403 and "answer given in advance" in refused.json()["error"]["message"]
         assert (await settings(weak, mode="x")).status_code == 403
         assert (await weak.get("/v1/dictation/clients")).status_code == 200
-        assert (await dictate(weak)).status_code == 200
+        assert (await dictate(weak, "phone" if kind == "script" else "discord")).status_code == 200
     assert services.dictation.clients.get("phone")["auto_send"] is False
+
+
+@pytest.mark.parametrize(("kind", "allowed"), [("script", {"island", "phone"}), ("cli", {"cli", "island", "phone"}),
+                                               ("web", {"web"}), ("discord", {"discord"}), ("console", set())])
+async def test_a_token_dictates_only_as_the_clients_its_kind_may_claim(services, transcriber, kind, allowed):
+    """Audit API-2: `?client=` became the turn's client, so a script claiming `web` chatted as the web site."""
+    async with as_token(services, "who", kind) as who:
+        for name in ("web", "island", "phone", "cli", "discord"):
+            answer = await dictate(who, name)
+            assert answer.status_code == (200 if name in allowed else 403), (kind, name)
+            if name not in allowed:
+                assert answer.json()["error"]["code"] == "wrong_client"
+    assert len(transcriber.calls) == len(allowed)  # refused before the audio is read
 
 
 async def test_an_unknown_client_is_a_422(client, transcriber):

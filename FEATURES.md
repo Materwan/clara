@@ -322,7 +322,7 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
 ## 3. Conversations
 
 - **One shared list:** a conversation started on Discord can be continued on the web or in the terminal. Each message
-  records the client it came from (`X-Clara-Client`), which the prompt mentions.
+  records the client it came from (the kind of its token; a dictation's, the dictation client), which the prompt mentions.
 - **Streaming:** `POST /v1/chat/stream` answers with server-sent events: `turn`, `thinking`, `token`, `retrying`,
   `tool_start`, `tool`, `present` (a card for a presented file: `path`, `size`, `origin`), `approval`, `tool_requests`, `usage`, `wait` (`on`: true or false, while a kept answer waits for a sub agent's report, an approval or the answers to `ask_questions`) and `interjection` (`ref`, `message`: a message of yours that Clara read during such a wait, see *A message while she waits* below), `compacting`, `compacted`, `discarded`, `warning`, `done` (with `seconds`, the model time of the turn), or `error`
   (status, code and message) when the turn fails. A `tool` event carries `grant` (the number of the Approve all next
@@ -1948,7 +1948,9 @@ works (webm or ogg with opus, m4a, wav: the decoder is PyAV, which carries FFmpe
 
 `POST /v1/dictation?client=<name>` takes the same audio (same limits, content types, 429 and errors as `/transcribe`, and the same
 `?language=`) and puts the text into a conversation. `client` is one of a fixed list, `web`, `island`, `phone`, `cli` and `discord`;
-anything else, or none, is a 422. Clara still answers in text.
+anything else, or none, is a 422. A token dictates only as the clients its kind may claim, else a 403 `wrong_client` before the
+audio is read: a `web` token as `web`, a `discord` token as `discord`, a `script` token (the island, the phone) as `island` or `phone`,
+a `cli` token as `cli`, `island` or `phone`, a `console` token as none. Clara still answers in text.
 
 - **Which conversation.** `&conversation=<id>` if given (it must exist, a 404, and not be archived, a 409; both are checked before the
   audio is transcribed), else the client's **current dictation conversation**, else a new one is made for the client (below). Any
@@ -2149,8 +2151,8 @@ The secret of an event source is not in this table: it is made with the source, 
 
 ## 15. HTTP API
 
-Everything is under `/v1`, needs `Authorization: Bearer <token>` (or the web cookie with `X-Clara-Web: 1`), may carry
-`X-Clara-Client`, and answers errors as `{"error": {"code": …, "message": …}}`. Streams are server-sent events with a
+Everything is under `/v1`, needs `Authorization: Bearer <token>` (or the web cookie with `X-Clara-Web: 1`); the token's kind says
+which client is calling (an `X-Clara-Client` header is ignored), and the API answers errors as `{"error": {"code": …, "message": …}}`. Streams are server-sent events with a
 keep-alive every 15 s.
 
 | Route | Does |
@@ -2319,7 +2321,7 @@ keep-alive every 15 s.
 | `POST /v1/workspace/trust` | Trust a marked file (or every marked file of a folder) as it is now (a token that may answer every request) |
 | `DELETE /v1/workspace/trust` | Take your trust back |
 | `GET /v1/retention/preview` | How many conversations the next pass would delete for limits not saved: the runtime settings as given, or with `kind` and `id` one automation's own (`keep_days`, `keep_hours`, `keep_last`; what is left out follows the setting). Nothing is deleted |
-| `POST /v1/dictation` | The audio as the body, with `?client=` (`web`, `island`, `phone`, `cli` or `discord`) and optionally `&conversation=` and `&language=`: the text goes into a conversation and the conversation is tainted; with the client's `auto_send` on it is sent at once in a Run (`{"text", "seconds", "conversation", "sent", "running"}`), else it is only returned (`"sent": false`); see *Dictation into a conversation, per client* |
+| `POST /v1/dictation` | The audio as the body, with `?client=` (`web`, `island`, `phone`, `cli` or `discord`; one the token's kind may not claim is a 403) and optionally `&conversation=` and `&language=`: the text goes into a conversation and the conversation is tainted; with the client's `auto_send` on it is sent at once in a Run (`{"text", "seconds", "conversation", "sent", "running"}`), else it is only returned (`"sent": false`); see *Dictation into a conversation, per client* |
 | `GET /v1/dictation/clients` | The five clients' dictation settings: `{client, conversation, auto_send, mode, packs}` |
 | `GET /v1/dictation/clients/{client}` | One client's dictation settings |
 | `PUT /v1/dictation/clients/{client}` | Change `auto_send`, `mode` and/or `packs` (a token that may answer every request) |

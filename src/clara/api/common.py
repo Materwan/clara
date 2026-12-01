@@ -1,8 +1,8 @@
 """What the routers share: the error shape, who is calling, server-sent events, and the mapping of failures to HTTP.
 
 Every error is `{"error": {"code": "...", "message": "..."}}`. Requests carry no identity fields: the token says which
-client is calling, and the `X-Clara-Client` header may label what the request comes from (web, cli, console,
-discord, script).
+client is calling, by its kind (web, cli, console, discord, script). An `X-Clara-Client` header is ignored: it is a claim,
+and any token could make it (audit API-2).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from ..auth import CLIENTS, TokenInfo
+from ..auth import TokenInfo
 from ..connectors.forms import CLIENTS as FORM_CLIENTS
 
 if TYPE_CHECKING:
@@ -81,15 +81,19 @@ def install_error_handlers(app: FastAPI) -> None:
 
 @dataclass(frozen=True)
 class Caller:
-    """Who sent a request: the token (by its name), the client label, and whether it came through the browser."""
+    """Who sent a request: the token (by its name), and whether it came through the browser."""
 
     token: TokenInfo
-    client: str
     web_session: int | None = None
 
     @property
     def name(self) -> str:
         return self.token.name
+
+    @property
+    def client(self) -> str:
+        """The token's kind: every decision about which client is calling is made from it, never from a header."""
+        return self.token.client
 
     @property
     def may_answer_questions(self) -> bool:
@@ -107,11 +111,6 @@ def caller(request: Request) -> Caller:
 
 def services(request: Request) -> Services:
     return request.app.state.services
-
-
-def client_label(header: str | None, token: TokenInfo) -> str:
-    label = (header or "").strip().lower()
-    return label if label in CLIENTS else token.client
 
 
 def refuse_when_stopping(request: Request) -> None:
