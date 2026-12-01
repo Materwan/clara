@@ -308,6 +308,7 @@ async def test_a_turn_walks_the_folder_and_reads_a_hidden_file_once_allowed(serv
         calls(("folder_list", {"path": ""})),
         calls(("folder_read", {"path": "notes.txt"})),
         calls(("folder_read", {"path": ".env"})),
+        "I asked you.",
         "The key is in .env.",
     ]
     answers = {
@@ -323,8 +324,9 @@ async def test_a_turn_walks_the_folder_and_reads_a_hidden_file_once_allowed(serv
     events = await walk(services, request, answers, approve="allow_conversation")
     tools = [event for event in events if event["type"] == "tool"]
     assert [event["name"] for event in tools] == ["folder_list", "folder_read", "folder_read"]
-    assert "content of .env" in tools[2]["result"]
-    assert events[-1]["type"] == "done"
+    assert tools[2]["result"].startswith("Waiting for permission")  # returned at once; the page ran it once allowed
+    assert "content of .env" in llm.seen[-1]["messages"][-1]["content"]  # in the hidden resume
+    assert events[-1]["type"] == "done" and events[-1]["reply"].endswith("The key is in .env.")
     conversation = next(event["conversation"] for event in events if event["type"] == "turn")
     assert services.allowances.covers(conversation, "folder_read", "folder:.env")
     assert services.folders.budget(conversation, GRANT)[1] > 0

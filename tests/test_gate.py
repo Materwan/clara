@@ -61,7 +61,7 @@ async def test_an_unattended_ask_never_runs_and_never_blocks(services, llm):
 
 async def test_a_chat_waits_for_the_answer(client, services, llm, token):
     await services.workspace.write("old.txt", "x", overwrite=False, message="test")
-    llm.replies = [calls(("ws_delete", {"path": "old.txt"})), "Deleted it."]
+    llm.replies = [calls(("ws_delete", {"path": "old.txt"})), "I asked you.", "Deleted it."]
     tester = services.tokens.find("tester")
 
     async def answer() -> None:
@@ -77,7 +77,7 @@ async def test_a_chat_waits_for_the_answer(client, services, llm, token):
     await answering
     events = parse_sse(response.text)
     assert any(event["type"] == "approval" for event in events)
-    assert events[-1]["reply"] == "Deleted it."
+    assert events[-1]["reply"] == "I asked you.\n\nDeleted it."  # the call returned at once, and the answer resumed her
     assert not services.workspace.exists("old.txt")
     approval = services.approvals.list()[0]
     assert approval.status == "done" and approval.told
@@ -222,7 +222,7 @@ async def test_there_is_no_always_answer_and_no_answer_writes_a_rule(services, c
 async def test_a_refusal_the_turn_takes_stores_its_words_as_the_result(services, llm):
     ran = _counting_tool(services)
     tester = services.tokens.create("answerer", "cli")[0]
-    llm.replies = [calls(("fake_send", {"text": "hello"})), "Not sent."]
+    llm.replies = [calls(("fake_send", {"text": "hello"})), "Asked.", "Not sent."]
     events = []
     async with contextlib.aclosing(services.agent.turn(ChatRequest(message="send it", client="cli"))) as stream:
         async for event in stream:
@@ -231,7 +231,8 @@ async def test_a_refusal_the_turn_takes_stores_its_words_as_the_result(services,
                 approval_id = event["approval"]["id"]
                 await services.approvals.decide(approval_id, "refuse_once", tester)
     assert ran == [] and services.approvals.get(approval_id).result == DENIED.format(id=approval_id)
-    assert next(e for e in events if e["type"] == "tool")["result"] == DENIED.format(id=approval_id)
+    assert next(e for e in events if e["type"] == "tool")["result"].startswith("Waiting for permission")  # returned at once
+    assert f"#{approval_id} refused" in llm.seen[-1]["messages"][-1]["content"]  # Clara is told in the hidden resume
 
 
 async def test_a_conversation_tells_how_its_requests_ended_without_rewriting_its_history(services, client, llm):

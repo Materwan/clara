@@ -29,6 +29,7 @@
   import { conversations, go, live, narrow, route, toast, ui } from '../lib/state.svelte';
   import { type Call, type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
   import { isKeptQuestion, splitTurns } from '../lib/turns';
+  import { type WaitItem, waitingLine } from '../lib/waiting';
 
   type Shown = Call & { open?: boolean };
   // Clara's reply in the order she made it: text, runs of tool calls (calls with no text between them), requests, forms
@@ -109,6 +110,7 @@
   let panelTimer: ReturnType<typeof setTimeout> | undefined;
   let busy = $state(false);
   let waiting = $state(false); // her answer waits (a sub agent's report, a request, her questions): a message you write now interrupts the wait
+  let waitsFor = $state<WaitItem[]>([]); // the background work her answer waits for (the `waiting` event): the line above the box
   const unread = new Map<string, Message>(); // the messages written during a wait that she has not read yet, by the ref sent with them
   let goal = $state<Goal | null>(null); // the conversation's goal (`/goal`): the line above the box
   let goalPending = $state(false); // a /goal command is on its way
@@ -225,6 +227,7 @@
     controller = null;
     busy = false;
     waiting = false;
+    waitsFor = [];
     unread.clear();
   }
 
@@ -793,6 +796,9 @@
           case 'wait':
             waiting = !!event.on;
             break;
+          case 'waiting':
+            waitsFor = event.items ?? [];
+            break;
           case 'interjection': {
             // her answer to a message written during a wait: it comes after that message, as a message of its own
             const written = unread.get(event.ref);
@@ -897,6 +903,7 @@
     for (const bubble of unread.values()) bubble.heard = undefined; // none was read: the server stored them, and the page reads them back
     unread.clear();
     pendingAsk = null; // the answer is over: nobody waits for these questions any more
+    waitsFor = [];
     drain();
     if (!id) return;
     const latest = await api.get(`/v1/conversations/${id}`).catch(() => null);
@@ -1565,6 +1572,9 @@
     ondragover={(event) => { event.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={drop}>
     <div class="composer-frame">
       <GoalLine {goal} pending={goalPending} onStop={stop} onCommand={(text) => runGoal(text)} />
+      {#if waitsFor.length}
+        <p class="composer-hint" role="status" aria-live="polite">{waitingLine(waitsFor)}</p>
+      {/if}
       {#if conversation?.archived}
         <p class="composer-hint" role="status">This conversation is archived: you can read it, but it takes no new message.
           <button type="button" class="link" onclick={unarchive}>Unarchive</button></p>

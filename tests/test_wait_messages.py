@@ -150,7 +150,9 @@ async def test_a_message_during_an_approval_wait_does_not_approve_the_card_and_t
     def parent(messages, tools):
         if wrote(messages[-1]):
             return "Your request is still waiting for you."
-        return "Done." if has_tool_result(messages) else calls(("probe_drive", {}))
+        if "[Background update]" in messages[-1]["content"]:  # the answer resumed her
+            return "It is made."
+        return "Asked." if has_tool_result(messages) else calls(("probe_drive", {}))
 
     script(llm, parent)
     run = _start(services, "make it", conversation=cid)
@@ -166,7 +168,7 @@ async def test_a_message_during_an_approval_wait_does_not_approve_the_card_and_t
     owner = services.tokens.create("owner", "web")[0]
     await services.approvals.decide(card.id, "allow_once", owner)
     await run.task
-    assert sent == [1] and run.events()[-1]["reply"] == "Done."
+    assert sent == [1] and run.events()[-1]["reply"].endswith("It is made.")
     await services.agent.drain_background()
 
 

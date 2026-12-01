@@ -260,7 +260,7 @@ async def test_a_whole_chat_with_the_button(services, llm, browser):
     """A model rewrites a file three times: one card, pressed once, and every call is still printed."""
     await services.workspace.write("a.txt", "0", overwrite=False, message="test")
     rewrite = lambda text: calls(("ws_write", {"path": "a.txt", "content": text, "overwrite": True}))  # noqa: E731
-    llm.replies = [rewrite("1"), rewrite("2"), rewrite("3"), "Done."]
+    llm.replies = [rewrite("1"), "Asked.", rewrite("2"), rewrite("3"), "Done."]  # she resumes on the answer
 
     async def pressing() -> None:
         for _ in range(200):
@@ -278,5 +278,5 @@ async def test_a_whole_chat_with_the_button(services, llm, browser):
     assert sum(event["type"] == "approval" for event in events) == 1
     tools = [event for event in events if event["type"] == "tool"]
     assert len(tools) == 3 and "grant" not in tools[0] and tools[1]["grant"] == tools[2]["grant"]
-    assert events[-1]["reply"] == "Done."
+    assert events[-1]["reply"] == "Asked.\n\nDone."
     assert services.workspace.read_text("a.txt").strip() == "3"

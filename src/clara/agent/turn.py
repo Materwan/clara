@@ -8,14 +8,17 @@
 `warning`.
 
     turn, thinking, token, tool_start, tool, qcm, plan, file, present, tool_requests, approval, retrying, discarded, usage,
-    wait, interjection, done, compacting, compacted, warning
+    wait, waiting, interjection, done, compacting, compacted, warning
 
 **Client tools** are tools a client describes in its request and runs on its own machine: when the model calls one,
 the turn emits `tool_requests` and waits for the client to post the results (only the token that opened the turn may).
 
-**Approvals.** A tool call the gate says to *ask* about is shown as an `approval` event. In a chat the turn waits for
-your answer (CLARA_APPROVAL_WAIT); unattended it never waits. Either way, what was not allowed was not done, and the
-model is told so.
+**Approvals.** A tool call the gate says to *ask* about is shown as an `approval` event, and returns at once (« Waiting for
+permission »). In a chat the turn holds the request as background work (`tools/background.py`): an answer that comes while the
+model is busy is given to her in one resume before her next model call, and when her answer ends with a request still open the
+turn waits for it (CLARA_APPROVAL_WAIT, `waiting` says what for) and resumes her as soon as it is answered. The resume is a hidden
+row: she reads it, no client shows it. Unattended a turn never waits. Either way, what was not allowed was not done, and the model
+is told so.
 
 **A message during a wait.** A kept answer (`Runs`) that waits for a sub agent's report, an approval or the answers to
 `ask_questions` takes the person's message (`wait` says when it is waiting). The turn reads it at the wait point, never in the
@@ -53,7 +56,7 @@ from typing import TYPE_CHECKING
 
 from ..connectors import asks
 from ..connectors.forms import CLIENTS as FORM_CLIENTS
-from ..gate.approvals import DENIED
+from ..gate.approvals import DENIED, resume_message
 from ..gate.outside import one_line
 from ..knowledge.attachments import Attached, Image, without_documents
 from ..knowledge.projects import READ_CHARS_LIMIT
@@ -61,6 +64,7 @@ from ..llm import Choice, NoModel, ToolCall
 from ..memory.conversations import RAN, Conversation, StoredMessage, TurnRow, interrupted
 from ..skills.store import split_summary, with_skills
 from ..timeutil import zone
+from ..tools.background import Waited
 from ..tools.base import CallResult, Dispatch, ToolContext, TurnState
 from ..tools.folder_tools import TOOL_FOLDERS, FolderRequest
 from ..tools.knowledge_tools import ASK, CONVERSATION_FILE_TOOLS, PLAN_TOOLS, PROJECT_TOOLS, QCM
@@ -217,6 +221,7 @@ class ChatRequest:
     folder: FolderRequest | None = None  # a folder on the person's computer, opened in this web chat (folder tools)
     can_answer_questions: bool = False  # not the web site, but a client that shows Clara's questions (island, phone)
     goal: bool = False  # a turn of the conversation's goal (agent/goals.py)
+    hidden: bool = False  # the message is a resume's context (a follow-up turn): stored hidden, shown by no client, not the person's words
 
 
 # (the page's ref for a message, its text) -> the events of Clara's answer
@@ -567,7 +572,7 @@ class Agent:
         questions = [
             index
             for index, message in enumerate(stored)
-            if message.role == "user" and not message.shown.startswith(RAN)
+            if message.role == "user" and not message.shown.startswith(RAN) and not message.hidden
         ]
         whole = set(questions[-(DOCUMENT_TURNS - 1) :]) if DOCUMENT_TURNS > 1 else set()
         messages: list[dict] = []
@@ -577,8 +582,11 @@ class Agent:
                     message.content if index in whole or not readable else without_documents(message.content, readable)
                 )
                 content = f"{message.prefix}\n\n{text}" if message.prefix else text
+                # a resume's results are read whole in their own turn only
+                if message.hidden and len(content) > IN_TURN_RESULT_KEEP:
+                    content = content[:IN_TURN_RESULT_KEEP] + CUT_IN_TURN
                 said = {"role": "user", "content": content}
-                messages.append(Instructions(said) if message.shown.startswith(RAN) else said)
+                messages.append(Instructions(said) if message.shown.startswith(RAN) or message.hidden else said)
             elif message.role == "assistant":
                 entry: dict = {"role": "assistant", "content": message.content}
                 if message.tool_calls:
@@ -699,18 +707,26 @@ class Agent:
         self.stats.active += 1
         self.stats.turns += 1
         started = time.monotonic()
-        watch = self.s.mirror.watch(request.message, request.ref, request.mirror_thread, request.shown)
+        # a resume's follow-up is not followed live (its question is no question): the mirror shows its answer after the one
+        # before, at its next sync
+        watch = (
+            None
+            if request.hidden
+            else self.s.mirror.watch(request.message, request.ref, request.mirror_thread, request.shown)
+        )
         try:
             async with contextlib.aclosing(self._turn(request, plan)) as events:
                 async for event in events:
-                    watch.see(event)  # a turn of a mirrored conversation is shown in Discord while it is written
+                    if watch is not None:
+                        watch.see(event)  # a turn of a mirrored conversation is shown in Discord while it is written
                     if event["type"] == "done":
                         self.stats.prompt_tokens += event["usage"]["prompt_tokens"]
                         self.stats.completion_tokens += event["usage"]["completion_tokens"]
                         self._after_turn(request, plan, event, time.monotonic() - started)
                     yield event
         finally:
-            watch.close()
+            if watch is not None:
+                watch.close()
             self.stats.active -= 1
 
     def _after_turn(self, request: ChatRequest, plan: TurnPlan, done: dict, seconds: float) -> None:
@@ -776,7 +792,7 @@ class Agent:
             plan.hidden -= CONVERSATION_FILE_TOOLS if self.s.conversation_files.of(conversation.id) else set()
         schemas, names = self._offered(request, plan)
         client_tools = {schema["function"]["name"] for schema in request.tools}
-        written = request.message if request.trusted_text is None else request.trusted_text
+        written = "" if request.hidden else request.message if request.trusted_text is None else request.trusted_text
         state.trusted_urls |= urls_in(written)  # addresses you wrote: web_fetch reads them without asking
         state.private.allow(written)  # what you wrote, you may search for (egress.py)
         # what the server said in the conversation of an automation run (the run's message, with its events) is not the person's words
@@ -787,8 +803,8 @@ class Agent:
         if conversation is not None:
             for message in self.s.conversations.history(conversation.id, 30, conversation.summary_upto):
                 if message.role == "user":
-                    if (of_a_run and message.client == "server") or message.shown.startswith(RAN):
-                        continue  # not your words: the server's, or a skill Clara ran with arguments she chose
+                    if (of_a_run and message.client == "server") or message.shown.startswith(RAN) or message.hidden:
+                        continue  # not your words: the server's, a skill Clara ran with arguments she chose, or a resume
                     state.trusted_urls |= urls_in(message.content)
                     state.private.allow(message.content)
                 elif message.role == "tool" and not self._public_tool(message.tool_name):
@@ -849,7 +865,48 @@ class Agent:
                     plan = replace(plan, conversation=self.s.conversations.get(conversation.id))
                 messages, told = self.build_messages(request, plan)
                 fixed_tokens = estimate_prompt_tokens(messages[:1], schemas)
-                for round_number in range(self.settings.max_tool_rounds + 1):
+                round_number = 0  # rounds of calls: what she says with no call, and a resume, take none
+                while True:
+                    ended = state.background.ended()
+                    if ended:  # what ended while the model was busy, or while she waited: one resume
+                        async with contextlib.aclosing(self._resume(ended, messages, rows)) as events:
+                            async for event in events:
+                                yield event
+                    # what the tools of the last round, or the actions a resume ran, changed for the next model call
+                    for ran in state.skills_run:  # skills she ran: their instructions are messages, not tool results
+                        messages.append(Instructions({"role": "user", "content": ran.text}))
+                        rows.append(TurnRow("user", ran.text, shown=ran.shown))
+                    state.skills_run.clear()
+                    if (
+                        state.packs_on and conversation
+                    ):  # a skill or load_pack switched packs on (or unload_pack off): the tools offered change from the next round
+                        state.packs_on.clear()
+                        fresh = self.s.conversations.get(conversation.id)
+                        plan.hidden = self._hidden(request, fresh, state, choice)
+                        schemas, names = self._offered(request, plan)
+                        if self.vault_prompt is not None and fresh is not None and fresh.vault_open:
+                            messages[0]["content"] = messages[0]["content"].replace(
+                                self.vault_closed_block, self.vault_prompt()
+                            )
+                    if state.pictures:
+                        messages.append(self._pictures_message(state.pictures, choice))
+                        state.pictures.clear()
+                    if (  # she opened the vault (in the last round, or in what a resume ran)
+                        self.vault_opener
+                        and conversation
+                        and self.vault_opener not in plan.hidden
+                        and (fresh_conversation := self.s.conversations.get(conversation.id)) is not None
+                        and fresh_conversation.vault_open
+                    ):
+                        plan.hidden = (plan.hidden - self.vault_tools) | {self.vault_opener}
+                        schemas, names = self._offered(request, plan)
+                        if self.vault_prompt is not None:
+                            messages[0]["content"] = messages[0]["content"].replace(
+                                self.vault_closed_block, self.vault_prompt()
+                            )
+                    waiting = state.background.waiting_event()
+                    if waiting is not None:
+                        yield waiting
                     offer = round_number < self.settings.max_tool_rounds
                     tools = schemas if offer and schemas else None
                     if not offer:  # only reached after a round of calls: the answer is cut short, and says so
@@ -887,7 +944,26 @@ class Agent:
                         if text.strip():
                             rows.append(TurnRow("assistant", text))
                         round_open = False
-                        break
+                        background = state.background
+                        if not offer or not (background.watched() or background.ended_any()):
+                            break  # nothing to wait for (or no round left): what is still held ends in a follow-up turn
+                        if not background.ended_any():  # she is idle and waits: she resumes as soon as one item ends
+                            listening = (
+                                self._listening(messages, [], [], {}, said, state, request, plan, choice, budget, names)
+                                if state.hears
+                                else None
+                            )
+                            async with contextlib.aclosing(self._idle(state, listening)) as events:
+                                async for event in events:
+                                    yield event
+                            if said.rows:
+                                messages.extend(said.messages)
+                                rows.extend(said.rows)
+                                spoke = True
+                                said = _Said()
+                            if not background.ended_any():
+                                break  # it waited as long as it may: « still waiting », as the calls' results say
+                        continue
                     calls = current.calls
                     ids = [f"call_{round_number}_{index}" for index in range(len(calls))]
                     call_dicts = [
@@ -931,31 +1007,10 @@ class Agent:
                         rows.extend(said.rows)
                         spoke = True  # what she writes next is a new paragraph after her answer
                         said = _Said()
-                    for ran in state.skills_run:  # skills she ran: their instructions are messages, not tool results
-                        messages.append(Instructions({"role": "user", "content": ran.text}))
-                        rows.append(TurnRow("user", ran.text, shown=ran.shown))
-                    state.skills_run.clear()
-                    if (
-                        state.packs_on and conversation
-                    ):  # a skill or load_pack switched packs on (or unload_pack off): the tools offered change from the next round
-                        state.packs_on.clear()
-                        fresh = self.s.conversations.get(conversation.id)
-                        plan.hidden = self._hidden(request, fresh, state, choice)
-                        schemas, names = self._offered(request, plan)
-                        if self.vault_prompt is not None and fresh is not None and fresh.vault_open:
-                            messages[0]["content"] = messages[0]["content"].replace(
-                                self.vault_closed_block, self.vault_prompt()
-                            )
-                    if state.pictures:
-                        messages.append(self._pictures_message(state.pictures, choice))
-                        state.pictures.clear()
-                    if self.vault_opener and any(call.name == self.vault_opener for call in calls) and conversation:
-                        plan.hidden = (plan.hidden - self.vault_tools) | {self.vault_opener}
-                        schemas, names = self._offered(request, plan)
-                        if self.vault_prompt is not None:
-                            messages[0]["content"] = messages[0]["content"].replace(
-                                self.vault_closed_block, self.vault_prompt()
-                            )
+                    round_number += 1
+                if state.background.shown:  # the turn no longer waits: the line goes
+                    state.background.shown = []
+                    yield {"type": "waiting", "items": []}
                 finished = True
             except BaseException as error:
                 if isinstance(error, (GeneratorExit, asyncio.CancelledError)):
@@ -999,6 +1054,7 @@ class Agent:
                     turn_id=state.turn_id,
                     ref=request.ref,
                     shown=request.shown,
+                    hidden=request.hidden,
                 )
                 detached.clear()
                 kept = True
@@ -1126,10 +1182,14 @@ class Agent:
         request: ChatRequest,
         offered: frozenset[str],
         aside: Aside | None = None,
+        in_place: bool = False,
     ) -> AsyncIterator[dict]:
         """Run a round's calls: server tools here (consecutive read-only ones together), through the gate; client tools
         and the folder tools (the person's browser runs them) in one `tool_requests` event, settled when it is answered.
-        `aside`: how the person's messages are answered while the turn waits (a `delegate` call, a card, questions)."""
+        `aside`: how the person's messages are answered while the turn waits (a `delegate` call, a card, questions).
+        A call held for the person's permission returns at once and becomes background work of the turn; `in_place` (the answer to
+        a message sent during a wait, whose `stop` card is answered while the turn waits for the sub agent it stops): its answer is
+        waited for here, and what it ended with is the call's result."""
         remote = [(call_id, call) for call_id, call in calls if call.name in client_tools]
         local = [(call_id, call) for call_id, call in calls if call.name not in client_tools]
         toolbox = self.s.toolbox
@@ -1167,42 +1227,32 @@ class Agent:
                 yield self._tool_event(call, outcome.text, outcome)
                 for extra in context.events:
                     yield extra
-            if asked:
-                for _, _, outcome, _ in asked:
-                    yield {"type": "approval", "approval": outcome.approval.describe()}
-                work = asyncio.gather(
-                    *(
-                        self.s.approvals.wait(outcome.approval.id, self.settings.approval_wait)
-                        for _, _, outcome, _ in asked
-                    )
+            deadline = asyncio.get_running_loop().time() + self.settings.approval_wait
+            held = [
+                Waited(
+                    "approval",
+                    str(outcome.approval.id),
+                    self.s.approvals.answer_of(outcome.approval.id),
+                    partial(self._settle_approval, call_id, call, context, request, outcome.approval.id),
+                    deadline,
                 )
-                reask = partial(self._reasked, [outcome.approval.id for _, _, outcome, _ in asked])
-                async with contextlib.aclosing(self._wait(state, work, aside, reask)) as waited:
-                    async for event in waited:
-                        yield event
-                answers = work.result()
-                for (call_id, call, outcome, context), answer in zip(asked, answers):
-                    approval = outcome.approval
-                    if answer is None:
-                        text = outcome.text  # still waiting: the request stays, and Clara is told later
-                    elif answer.startswith("allow"):
-                        # the person's browser runs a folder call, once its answer is settled below
-                        if toolbox.is_remote(call.name):
-                            found = toolbox.dispatch_approved(call.name, context, call.arguments, approval.id)
-                            if found.dispatch is not None:
-                                sent.append((call_id, call, found.dispatch, approval.id))
-                                continue
-                            text, ok = found.text, False
-                        else:
-                            text, ok = await toolbox.execute(call.name, context, call.arguments)
-                        self.s.approvals.finish(approval.id, "done" if ok else "failed", text, told=True)
-                        for extra in context.events:
-                            yield extra
-                    else:
-                        text = DENIED.format(id=approval.id)
-                        self.s.approvals.finish(approval.id, "denied", text, told=True)
-                    results[call_id] = text
-                    yield self._tool_event(call, text, outcome)
+                for call_id, call, outcome, context in asked
+            ]
+            for _, _, outcome, _ in asked:
+                yield {"type": "approval", "approval": outcome.approval.describe()}
+            if in_place and held:
+                await asyncio.wait({item.future for item in held}, timeout=self.settings.approval_wait)
+            for (call_id, call, outcome, _), item in zip(asked, held):
+                # « Waiting for permission (request #N) »: the stored words stay (settled_in)
+                results[call_id] = outcome.text
+                if in_place and item.future.done() and not item.future.cancelled():
+                    async with contextlib.aclosing(item.settle(item.future.result(), [])) as settled:
+                        async for event in settled:
+                            yield event
+                    results[call_id] = self.s.approvals.get(int(item.id)).result
+                else:
+                    state.background.add(item)  # she goes on; the turn resumes her when it is answered
+                yield self._tool_event(call, results[call_id], outcome)
         if not remote and not sent:
             return
         browser = [(call_id, call) for call_id, call, _, _ in sent]
@@ -1236,6 +1286,79 @@ class Agent:
             yield self._tool_event(call, text, CallResult(text, ran=True))
             for extra in dispatch.context.events:
                 yield extra
+
+    async def _idle(self, state: TurnState, aside: Aside | None) -> AsyncIterator[dict]:
+        """Her answer ended and the turn waits for its background work: until one item ends, or the deadlines of all pass. A message
+        the person writes meanwhile is read and answered, and the open cards are asked again after it."""
+        approvals = [int(item.id) for item in state.background.watched() if item.kind == "approval"]
+        work = asyncio.ensure_future(state.background.next_end())
+        async with contextlib.aclosing(self._wait(state, work, aside, partial(self._reasked, approvals))) as waited:
+            async for event in waited:
+                yield event
+
+    async def _resume(self, ended: list[Waited], messages: list[dict], rows: list[TurnRow]) -> AsyncIterator[dict]:
+        """Resume Clara on what ended: each source settles its item and says how it ended, and the lines make one hidden message, in
+        her prompt now and in the conversation's next turns, shown by no client."""
+        lines: list[str] = []
+        for item in ended:
+            async with contextlib.aclosing(item.settle(item.future.result(), lines)) as events:
+                async for event in events:
+                    yield event
+        text = resume_message(lines)
+        messages.append(Instructions({"role": "user", "content": text}))
+        rows.append(TurnRow("user", text, hidden=True))
+
+    async def _settle_approval(
+        self,
+        call_id: str,
+        call: ToolCall,
+        context: ToolContext,
+        request: ChatRequest,
+        approval_id: int,
+        answer: str | None,
+        lines: list[str],
+    ) -> AsyncIterator[dict]:
+        """A request the turn held was answered: run the action as it was frozen (allowed), or settle it (refused; None: it expired).
+        The clients hear how it ended (the tag on the call that asked), and Clara reads its whole result in the resume."""
+        approvals = self.s.approvals
+        toolbox = self.s.toolbox
+        approvals.taken(approval_id)  # before any await: the turn's `release` must not run it a second time
+        if answer is None:  # expired while held: the sweep settled it
+            approvals.mark_told([approval_id])
+        elif not answer.startswith("allow"):
+            approvals.finish(approval_id, "denied", DENIED.format(id=approval_id), told=True)
+        elif toolbox.is_remote(call.name):  # the person's browser runs a folder call
+            found = toolbox.dispatch_approved(call.name, context, call.arguments, approval_id)
+            if found.dispatch is None:
+                approvals.finish(approval_id, "failed", found.text, told=True)
+            else:
+                turn_id = context.turn.turn_id
+                self._pending[turn_id] = _Pending(
+                    request.token_id, frozenset({call_id}), asyncio.get_running_loop().create_future()
+                )
+                try:
+                    yield {
+                        "type": "tool_requests",
+                        "turn": turn_id,
+                        "calls": [{"id": call_id, "name": call.name, "arguments": call.arguments}],
+                    }
+                    answered = await self._wait_for_client(turn_id)
+                except Exception:
+                    approvals.finish(approval_id, "failed", "the folder did not answer in time", told=True)
+                    raise
+                finally:
+                    self._pending.pop(turn_id, None)
+                text, ok = toolbox.settle(found.dispatch, answered[call_id])
+                approvals.finish(approval_id, "done" if ok else "failed", text, told=True)
+                for extra in found.dispatch.context.events:
+                    yield extra
+        else:
+            text, ok = await toolbox.execute(call.name, context, call.arguments)
+            approvals.finish(approval_id, "done" if ok else "failed", text, told=True)
+            for extra in context.events:
+                yield extra
+        settled = approvals.announce(approval_id)
+        lines.append(settled.outcome_line(len(settled.result)))
 
     async def _ask(
         self,
@@ -1439,7 +1562,9 @@ class Agent:
             )
             results: dict[str, str] = {}
             async with contextlib.aclosing(
-                self._run_tools(list(zip(ids, current.calls)), state, set(), results, request, frozenset({STOP}))
+                self._run_tools(
+                    list(zip(ids, current.calls)), state, set(), results, request, frozenset({STOP}), in_place=True
+                )
             ) as events:
                 async for event in events:
                     yield event
@@ -1503,6 +1628,7 @@ class Agent:
                     turn_id=state.turn_id,
                     ref=request.ref,
                     shown=request.shown,
+                    hidden=request.hidden,
                 )
         except Exception:
             log.exception("could not store the interrupted turn of %s", conversation_id)
@@ -1749,6 +1875,7 @@ class Agent:
             mode="unattended",
             kind="followup",
             quiet=True,
+            hidden=True,  # the resume of a turn that had ended: Clara reads it, no client shows it
             **limits,
         )
         goal = self.s.goals.get(conversation_id)

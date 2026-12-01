@@ -84,6 +84,8 @@ What is stored where is in [DATA-MAP.md](DATA-MAP.md).
 
 - What runs with no card after outside content is a mode's `(if tainted)` verdict for that tool, never more permissive than its normal one; there is no switch and no level that lifts the raises or the secret check. Only a token with the approval scope `all` makes or sets a mode, and each change is in the audit log (outcome `mode`).
 - Discord may answer approvals except destructive ones; scripts may answer none.
-- An unanswered chat request waits 10 minutes, then the turn goes on without the action; the request stays valid for
-  24 hours and its later answer runs it once.
+- A chat request does not stop the turn: the call returns « Waiting for permission » at once, and after her answer the turn waits
+  up to one hour, then ends without the action; the request stays valid for 24 hours and its answer runs it once (in the turn, or
+  in a follow-up turn). What she is told of it is hidden from the clients but not clean: a result that read outside content keeps
+  the conversation tainted.
 - No answer writes a rule: « Allow always » and « Refuse always » are gone with the rules. « Approve all next » answers « allow once » for one tool in one conversation for 30 minutes and never covers the secret check.

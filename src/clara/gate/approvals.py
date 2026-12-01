@@ -1,8 +1,10 @@
 """Approval requests: what happens when the gate says *ask*.
 
     asked        the action is frozen (tool and exact arguments) and stored as a pending request.
-                 In a chat, the turn shows it and waits for your answer (CLARA_APPROVAL_WAIT, 10 minutes); the web site's
-                 other pages (Waiting list, badge) are told at once, by an `approval` event for the web site alone.
+                 In a chat, the call returns at once (« Waiting for permission ») and the turn holds the request: when
+                 Clara's answer ends it waits for yours (CLARA_APPROVAL_WAIT, one hour), and resumes her as soon as it comes
+                 (tools/background.py); the web site's other pages (Waiting list, badge) are told at once, by an `approval`
+                 event for the web site alone.
                  Unattended, the turn never waits: you are alerted and the run goes on without it.
     pushed       a request still waiting after a minute is pushed to your other clients (Discord's #approval, with buttons…);
                  not a local-only one: Discord is outside the machine, so it goes to the other clients only
@@ -10,8 +12,8 @@
                  computer); the web site's « Approve all next » (grants.py) allows once and the next calls of that tool.
                  No answer writes a rule: what runs without a card is the conversation's mode (modes.py), which only a
                  token that may answer everything changes. An allowed action runs exactly as it was frozen.
-                 If no turn is waiting for it any more, a short follow-up turn tells Clara how it ended (not for a booked
-                 call: its answer starts no turn and Clara is not told).
+                 If no turn is holding it any more, a short follow-up turn tells Clara how it ended, with the same hidden
+                 resume (not for a booked call: its answer starts no turn and Clara is not told).
     expired      after 24 hours nobody answered: it is not done, and Clara is told at her next turn there.
 
 Only a client token can answer (the API, the web, the console, the Discord bot), and only one whose `approvals`
@@ -93,6 +95,16 @@ WAITING = (
     "not depend on it, do not ask again, and do not say it is done: you will be told how it ended."
 )
 DENIED = "The person refused this (request #{id}): it was NOT done. Do not try another way round it."
+# the context of a resume (tools/background.py): what ended, whatever its source, in a turn and in a follow-up turn
+HEADER = (
+    "[Background update] What you were waiting for has ended (this is not the person's message: they do not see it):"
+)
+FOOTER = "Go on with the task using this, and tell the person briefly how it ended."
+
+
+def resume_message(lines: list[str]) -> str:
+    """The context of a resume: what ended, whatever its source. The same words in a turn and in a follow-up turn."""
+    return "\n".join([HEADER, *lines, FOOTER])
 
 
 class ApprovalError(ValueError):
@@ -167,11 +179,12 @@ class Approval:
         calls)."""
         return self.turn_id.startswith(BOOKED_TURN)
 
-    def outcome_line(self) -> str:
+    def outcome_line(self, result_chars: int = RESULT_SHOWN) -> str:
+        """How it ended, as Clara is told. A turn that resumes on it gives the whole result (`result_chars`), as a call's result."""
         if self.status == "done":
-            return f"- #{self.id} approved and done: {self.brief}. Result: {self.result[:RESULT_SHOWN]}"
+            return f"- #{self.id} approved and done: {self.brief}. Result: {self.result[:result_chars]}"
         if self.status == "failed":
-            return f"- #{self.id} approved, but it failed: {self.brief}. {self.result[:RESULT_SHOWN]}"
+            return f"- #{self.id} approved, but it failed: {self.brief}. {self.result[:result_chars]}"
         if self.status == "denied":
             return f"- #{self.id} refused: {self.brief}. Do not do it, nor find another way round."
         return f"- #{self.id} nobody answered in time, so it was not done: {self.brief}."
@@ -180,7 +193,10 @@ class Approval:
     def for_model(self) -> str:
         """The summary as Clara reads it. The subject, the sender or the file name that the request shows you are left out
         (`outside.py`): a mail's subject reaches the conversation only through the quarantined reader."""
-        if self.action_class in ("fetch_trusted", "fetch_other"):  # the whole address is yours to read; hers is cut (CON-3)
+        if self.action_class in (
+            "fetch_trusted",
+            "fetch_other",
+        ):  # the whole address is yours to read; hers is cut (CON-3)
             return plain(self.summary.split("\n", 1)[0])
         return self.summary if self.action_class in FREE_TEXT else plain(self.summary)
 
@@ -365,23 +381,16 @@ class Approvals:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
 
-    async def wait(self, approval_id: int, seconds: float) -> str | None:
-        """A chat waits here for your answer: the answer given, or None if none came in time (still pending)."""
-        future = self._waiters.get(approval_id)
-        if future is None:
-            approval = self.get(approval_id)
-            if approval is None or approval.status != "pending":
-                # answered with nobody holding it: `decide` has already run it (or refused it), so only a refusal is
-                # worth handing back; an allowed answer returned here would make the turn run the action twice
-                return approval.answer if approval and approval.status == "denied" else None
-            future = self._waiters[approval_id] = asyncio.get_running_loop().create_future()
-        try:
-            return await asyncio.wait_for(asyncio.shield(future), seconds)
-        except TimeoutError:
-            return None
-        finally:
-            if self._waiters.get(approval_id) is future:
-                del self._waiters[approval_id]
+    def answer_of(self, approval_id: int) -> asyncio.Future:
+        """The answer a turn holds (`hold`): done with the answer given (None: it expired). It stays held, an answer given while
+        the model is busy included, until the turn takes it (`taken`) or ends (`release`)."""
+        return self._waiters[approval_id]
+
+    def taken(self, approval_id: int) -> None:
+        """The turn took the answer and carries it out itself: `release` must not run it again."""
+        self._waiters.pop(approval_id, None)
+        for held in self._held.values():
+            held.discard(approval_id)
 
     # ------------------------------------------------------------------
     # Answering
@@ -441,11 +450,17 @@ class Approvals:
         else:
             self.finish(approval_id, "denied", DENIED.format(id=approval_id), told=False)
 
-    async def _announce(self, approval_id: int, *, handed_over: bool) -> Approval:
+    def announce(self, approval_id: int) -> Approval:
+        """Tell the clients how a request stands (`approval_resolved`): an open card follows it, and the page's tag on the call
+        that asked shows the real outcome once the turn that held it has run it."""
         settled = self.get(approval_id)
         assert settled is not None
         if settled.action_class not in NOT_PUBLISHED:
             self._publish("approval_resolved", "Request settled", f"{settled.summary}: {settled.status}", settled)
+        return settled
+
+    async def _announce(self, approval_id: int, *, handed_over: bool) -> Approval:
+        settled = self.announce(approval_id)
         # a booked call's answer starts no turn: nobody is in its conversation, and the owner reads the row (DECISIONS)
         if not handed_over and settled.conversation_id and not settled.booked:
             self.followup_soon(settled.conversation_id)
@@ -551,13 +566,8 @@ class Approvals:
         if not ended or self.followup is None:
             return
         self.mark_told([item.id for item in ended])
-        lines = [
-            "[Approval update] The person answered requests you had put on hold:",
-            *(item.outcome_line() for item in ended),
-            "Go on with the task using this, and tell the person briefly how it ended.",
-        ]
-        try:
-            await self.followup(conversation_id, "\n".join(lines))
+        try:  # the same resume as in a turn: Clara reads it, no client shows it (Agent.followup)
+            await self.followup(conversation_id, resume_message([item.outcome_line() for item in ended]))
         except Exception as error:  # the model is down: Clara is told at the next turn instead
             log.warning("follow-up of %s failed: %s", conversation_id, error)
             self.mark_told([item.id for item in ended], told=False)

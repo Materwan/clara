@@ -240,7 +240,8 @@ async def test_a_refusal_says_it_was_not_done_and_leaves_no_instructions(service
     add(services, body="SECRET $ARGUMENTS")
     seen = script(llm, calls(("skill_run", {"name": "review-pr", "arguments": "x"})), "I could not.")
     events = await chat(services, tainted=True, answer="refuse_once")
-    assert "it was NOT done" in seen[1]["messages"][-1]["content"] and seen[1]["messages"][-1]["role"] == "tool"
+    told = seen[1]["messages"][-1]  # the hidden resume: the call itself returned « Waiting for permission » at once
+    assert f"#{services.approvals.list()[0].id} refused" in told["content"] and "Do not do it" in told["content"] and told["role"] == "user"
     assert not [m for m in rows(services, done(events)["conversation"]) if m.get("shown")]
     assert services.approvals.list()[0].status == "denied"
     assert all("SECRET" not in m["content"] for m in seen[1]["messages"])  # the text did not reach the model
@@ -503,7 +504,7 @@ async def test_a_request_answered_with_no_turn_holding_it_still_leaves_the_instr
     assert len(seen) == 2, "the follow-up turn did not run"
     prompt = seen[1]["messages"]
     assert "skill_run" not in seen[1]["tools"]  # a run nobody watches
-    assert prompt[-1]["role"] == "user" and "[Approval update]" in prompt[-1]["content"] and "approved and done" in prompt[-1]["content"]
+    assert prompt[-1]["role"] == "user" and "[Background update]" in prompt[-1]["content"] and "approved and done" in prompt[-1]["content"]
     assert prompt[-2]["role"] == "user" and prompt[-2]["content"].startswith("Review 12 and SAY SO very")  # the whole text, in the conversation
     assert len(prompt[-2]["content"]) > 300
     stored = [m for m in rows(services, conversation) if m.get("shown")]

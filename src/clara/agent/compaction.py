@@ -65,6 +65,9 @@ def _line(message) -> str:
     only her call (`Clara ran /review-pr 12`, told as hers, not as the person's): the skill's own text is not kept in a summary, the
     line naming the skills that were run is (agent/turn.py)."""
     shown = getattr(message, "shown", "")
+    # what ended while she waited: hers to know, not said by the person
+    if message.role == "user" and getattr(message, "hidden", False):
+        return f"Clara was told: {_clip(message.content, MESSAGE_CHARS)}"
     if message.role == "user" and shown.startswith(RAN):
         return f"Clara: [ran the skill {_clip(shown[len(RAN) - 1 :], MESSAGE_CHARS)}]"
     said = shown if message.role == "user" and shown.startswith("/") else message.content

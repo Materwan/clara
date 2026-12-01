@@ -579,6 +579,15 @@ What the current design already sets:
 
 ## Background work: Clara resumes when a sub agent or an approval ends
 
+**Built so far (2026-12-01, branch `feat/background-resume`, first of two slices):** the resume path, used by approvals. A held
+call returns at once; the turn resumes Clara on the answer (grouped while the model is busy, at once when she is idle), the resume is a
+hidden row (migration 0042, `messages.hidden`), the `waiting` event and the web line « Clara waits for: … », `CLARA_APPROVAL_WAIT`
+3600 s, the late answer's follow-up hidden too (`docs/DECISIONS.md`, « Background work: Clara resumes when an approval ends »).
+**Left for the second slice:** `delegate` returns at once and its report ends a `Waited` item of kind `sub_agent` (`tools/background.py`;
+the web line already formats « sub agent « X » (2 of 3) » from `title`, `position` and `total`), a report that ends after the turn
+resumes her in a follow-up, scheduled runs, the `stop` card of an aside (still waited for in place), and the sections « Sub agents »
+of `FEATURES.md` and of `docs/DECISIONS.md`.
+
 Today `delegate` waits for the report of its sub agent, so one answer that starts several sub agents waits for all of them. A chat
 waits 10 minutes for an approval, then goes on without the action; a late answer runs it and starts a short follow-up turn
 (`docs/DECISIONS.md`, 2026-11-26, and the row on the 10-minute wait). This item makes sub agents and approvals background work: the call

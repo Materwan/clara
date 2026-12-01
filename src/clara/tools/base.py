@@ -28,6 +28,7 @@ from ..gate.actions import FOR_A_CONVERSATION, Action, Decision, Situation
 from ..gate.approvals import SUMMARY_FULL
 from ..gate.engine import Audit, Gate, args_digest
 from ..gate.outside import plain
+from .background import Background
 
 if TYPE_CHECKING:
     from ..gate.allowances import Allowances
@@ -82,6 +83,7 @@ class TurnState:
     waits: int = 0
     inbox: list[tuple[str, str]] = field(default_factory=list)  # (the page's ref for the message, its text)
     wake: asyncio.Future | None = None
+    background: Background = field(default_factory=Background)  # what the turn waits for: it resumes when one ends
 
     @property
     def situation(self) -> Situation:

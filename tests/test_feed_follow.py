@@ -267,7 +267,7 @@ async def _answered_in_a_chat(services, net, clock, llm, *, page_changes: bool):
     """A chat that waits for the answer: the model asks, you allow it (the page may change its link before you do), the turn goes on."""
     blog(net, clock)
     cid = services.conversations.create("web", title="Feeds", packs=["web", "automations"]).id
-    llm.replies = [calls(("feed_follow", {"url": PAGE})), "Done."]
+    llm.replies = [calls(("feed_follow", {"url": PAGE})), "Asked.", "Done."]
     token = owner(services)
 
     async def answer() -> None:
@@ -284,14 +284,14 @@ async def _answered_in_a_chat(services, net, clock, llm, *, page_changes: bool):
     answering = asyncio.create_task(answer())
     reply = await services.agent.answer(ChatRequest(message=f"follow {PAGE}", client="web", conversation=cid, wait_for_approvals=True))
     await answering
-    assert reply == "Done."
-    return [m["content"] for m in llm.seen[-1]["messages"] if m["role"] == "tool"]
+    assert reply == "Asked.\n\nDone."  # the call returned at once; the turn resumed her on the answer (a hidden message)
+    return [m["content"] for m in llm.seen[-1]["messages"] if m["role"] in ("tool", "user")]
 
 
 async def test_a_chat_that_waits_follows_the_feed_after_your_answer(services, net, clock, llm):
     told = await _answered_in_a_chat(services, net, clock, llm, page_changes=False)
     assert [feed["url"] for feed in services.feeds.listing()] == [FEED]
-    assert any(text.startswith("Now following it.") for text in told) and all("The Blog" not in text for text in told)
+    assert any("Result: Now following it." in text for text in told) and all("The Blog" not in text for text in told)
 
 
 async def test_a_chat_that_waits_follows_nothing_when_the_page_changed_its_link_after_you_read_the_request(services, net, clock, llm):

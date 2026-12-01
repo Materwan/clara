@@ -396,7 +396,9 @@ async def test_an_approval_pauses_the_goal_and_the_answer_resumes_it(client, ser
     assert (goal.state, goal.turns_done, goal.reason) == ("met", 2, "The probe ran.")
     assert goal.seconds_used < 0.2  # the wait for the answer is not model time
     assert probe == [{}]  # it ran once, as it was frozen
-    assert "[Approval update]" in services.conversations.read_back(conversation)[-2]["content"]
+    stored = services.conversations.read_back(conversation)
+    assert stored[-1]["content"] == "The probe ran: the work is done." and stored[-2]["role"] == "assistant"  # the resume is hidden
+    assert "[Background update]" in str(services.db.value("SELECT content FROM messages WHERE hidden = 1"))
     assert not services.agent.runs.active
 
 

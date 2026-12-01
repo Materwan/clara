@@ -27,7 +27,8 @@ PREVIEW = 300
 # The `shown` of a user row that is not a question: the instructions of a skill Clara ran, stored after her tool call (skills/store.py).
 # It is not a turn: it is left out of the turn counts, it is not a question to ask again, and the Discord mirror does not post it.
 RAN = "Clara ran /"
-NOT_RAN = f"shown NOT LIKE '{RAN}%'"
+# a user row that is no question: the instructions of a skill Clara ran, or what she was told when a wait ended (hidden)
+NOT_RAN = f"shown NOT LIKE '{RAN}%' AND hidden = 0"
 ANY = "any"
 NONE = "none"
 
@@ -111,6 +112,7 @@ class StoredMessage:
     turn_id: str | None
     created_at: str
     shown: str = ""  # what a client shows in place of a question (a skill command as typed, an automation run's origin)
+    hidden: bool = False  # what Clara was told when a wait ended: in her prompt, shown by no client
 
 
 @dataclass(frozen=True)
@@ -124,6 +126,7 @@ class TurnRow:
     thinking: str | None = None
     shown: str = ""  # a user row after a tool call: the skill Clara ran (RAN)
     turn_id: str | None = None  # its own turn, when it is not the turn that stores it (a message sent in a wait)
+    hidden: bool = False  # a user row Clara reads and no client shows (tools/background.py)
 
 
 def _packs(text: str) -> tuple[str, ...]:
@@ -174,6 +177,7 @@ def _message(row) -> StoredMessage:
         row["turn_id"],
         row["created_at"],
         row["shown"],
+        bool(row["hidden"]),
     )
 
 
@@ -328,7 +332,7 @@ class Conversations:
             params += [like, like] + ([match] if match else [])
         rows = self.db.all(
             "SELECT c.*, (SELECT substr(CASE WHEN m.shown LIKE '/%' THEN m.shown ELSE m.content END, 1, ?) FROM messages m WHERE m.conversation_id = c.id"
-            " AND m.role = 'user' AND m.active = 1 ORDER BY m.id LIMIT 1) AS preview,"
+            " AND m.role = 'user' AND m.active = 1 AND m.hidden = 0 ORDER BY m.id LIMIT 1) AS preview,"
             f" {self._AUTOMATION} AS automation_id,"
             f" (SELECT a.name FROM automations a WHERE a.id = {self._AUTOMATION}) AS automation_name,"
             " (SELECT p.name FROM projects p WHERE p.id = c.project_id) AS project_name,"
@@ -553,13 +557,17 @@ class Conversations:
         turn_id: str | None = None,
         ref: str = "",
         shown: str = "",
+        hidden: bool = False,
     ) -> int:
         """Store a question and what followed it after the end of the path, in one step. Returns the question's id. `ref`: the id
         of the question's message on Discord, when it came from there. `shown`: what the Discord mirror writes in place of the
-        question (an automation run's origin); the question itself is stored whole."""
+        question (an automation run's origin); the question itself is stored whole. `hidden`: a resume's context (a follow-up turn),
+        which no client shows: what follows it reads as the end of the answer before."""
         now = now_iso()
         with self.db.transaction() as tx:
-            question_id = self._insert_question(tx, conversation_id, question, prefix, client, turn_id, ref, shown, now)
+            question_id = self._insert_question(
+                tx, conversation_id, question, prefix, client, turn_id, ref, shown, now, hidden
+            )
             self._insert_answer(tx, conversation_id, rows, turn_id, now)
             tx.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
             bump(tx, conversation_id)
@@ -603,15 +611,15 @@ class Conversations:
             bump(tx, conversation_id)
 
     @staticmethod
-    def _insert_question(tx, conversation_id, question, prefix, client, turn_id, ref, shown, now) -> int:
+    def _insert_question(tx, conversation_id, question, prefix, client, turn_id, ref, shown, now, hidden=False) -> int:
         parent = tx.execute(
             "SELECT MAX(id) FROM messages WHERE conversation_id = ? AND active = 1", (conversation_id,)
         ).fetchone()[0]
         return int(
             tx.execute(
-                "INSERT INTO messages (conversation_id, parent_id, role, content, prefix, client, turn_id, ref, shown, created_at)"
-                " VALUES (?, ?, 'user', ?, ?, ?, ?, ?, ?, ?)",
-                (conversation_id, parent, question, prefix, client, turn_id, ref, shown, now),
+                "INSERT INTO messages (conversation_id, parent_id, role, content, prefix, client, turn_id, ref, shown, created_at,"
+                " hidden) VALUES (?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, ?)",
+                (conversation_id, parent, question, prefix, client, turn_id, ref, shown, now, int(hidden)),
             ).lastrowid
             or 0
         )
@@ -624,7 +632,7 @@ class Conversations:
         for row in rows:
             parent = tx.execute(
                 "INSERT INTO messages (conversation_id, parent_id, role, content, tool_calls, tool_name, thinking,"
-                " turn_id, created_at, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " turn_id, created_at, shown, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     conversation_id,
                     parent,
@@ -636,6 +644,7 @@ class Conversations:
                     row.turn_id or turn_id,
                     now,
                     row.shown,
+                    int(row.hidden),
                 ),
             ).lastrowid
 
@@ -747,7 +756,7 @@ class Conversations:
         its own recovery, which reads whether Clara had written anything (`Automations.did_something`)."""
         rows = self.db.all(
             "SELECT m.id, m.conversation_id, m.turn_id FROM messages m WHERE m.active = 1 AND m.role = 'user'"
-            f" AND m.client <> 'server' AND m.{NOT_RAN}"
+            f" AND m.client <> 'server' AND m.shown NOT LIKE '{RAN}%' AND m.hidden = 0"
             " AND m.id = (SELECT MAX(id) FROM messages WHERE conversation_id = m.conversation_id AND active = 1)"
         )
         for row in rows:
@@ -766,7 +775,7 @@ class Conversations:
         versions = self.versions_of(conversation_id, [m.id for m in messages if m.role == "user"])
         shown: list[dict] = []
         for message in messages:
-            if message.role == "tool" and not calls:
+            if message.hidden or (message.role == "tool" and not calls):
                 continue
             entry: dict = {
                 "id": message.id,
