@@ -12,6 +12,7 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.app import build_services, extend, open_database
+from clara.knowledge.ingest import ExtractedFile
 from clara.settings import load_settings
 from clara.workspace.paths import PathError, clean, resolve
 from clara.workspace.sandbox import podman_args
@@ -187,6 +188,32 @@ async def test_a_named_pipe_left_by_a_script_is_refused_and_never_waited_for(ser
 
     with pytest.raises(PathError):
         await asyncio.wait_for(overwrite(), 5)
+
+
+def test_a_models_regex_runs_on_re2_and_cannot_freeze_the_server(services):
+    """Audit SEC-3, DUP-1, PAK-7: `(a+)+$` on Python's `re` takes hours on a 40-character line, on the event loop."""
+    ws = services.workspace
+    (ws.root / "notes" / "evil.txt").write_text("a" * 5000 + "!\nfound: 42\n", encoding="utf-8")
+    project = services.projects.create("Evil").id
+    services.projects.add(project, [ExtractedFile("evil.txt", "", "a" * 5000 + "!\nfound: 42\n")])
+
+    assert _finishes(ws.search, "(a+)+$", "", True, seconds=2)["result"] == []
+    assert _finishes(services.projects.search, project, "(a+)+$", "", True, seconds=2)["result"] == "No match for '(a+)+$'."
+    assert ws.search(r"FOUND: \d+", "", True) == ["notes/evil.txt:2: found: 42"]  # case ignored, as before
+    assert services.projects.search(project, r"found: \d+", "", True) == "Matches in 1 file:\nevil.txt:2: found: 42"
+    assert ws.search("a+)", "") == []  # a literal search is not a pattern
+    for bad in (r"(\d)\1", "(?=x)y"):
+        with pytest.raises(WorkspaceError, match="RE2"):
+            ws.search(bad, "", True)
+        with pytest.raises(ValueError, match="RE2"):
+            services.projects.search(project, bad, "", True)
+
+
+async def test_ws_search_gives_a_bad_pattern_back_as_text(services, llm):
+    llm.replies = [calls(("ws_search", {"query": "(?<=a)b", "regex": True})), "Fixed."]
+    await services.agent.answer(ChatRequest(message="search", client="cli"))
+    result = next(m["content"] for m in llm.seen[-1]["messages"] if m["role"] == "tool")
+    assert "not a valid regular expression" in result and "RE2" in result
 
 
 def test_a_file_bigger_than_the_limit_for_a_file_is_not_read_whole(services):

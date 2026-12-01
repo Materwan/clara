@@ -152,7 +152,7 @@ def knowledge_tools() -> list[Tool]:
             parameters={
                 "query": {"type": "string", "description": "Words or code to find."},
                 "folder": {"type": "string", "description": "Optional: only in this folder."},
-                "regex": {"type": "boolean", "description": "true: query is a regular expression."},
+                "regex": {"type": "boolean", "description": "true: query is a regular expression (RE2 syntax)."},
             },
             required=("query",),
             parallel=True,

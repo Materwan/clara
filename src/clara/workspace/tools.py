@@ -19,6 +19,7 @@ web site; a tool never does.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from ..agent.reader import ReaderError
@@ -133,7 +134,9 @@ async def _ws_read(context: ToolContext, path: str, start_line: Any = 1, end_lin
 
 async def _ws_search(context: ToolContext, query: str, path: str = "", regex: Any = False, glob: str = "") -> str:
     try:
-        found = _workspace(context).search(str(query), _path(path), flag(regex), str(glob or ""))
+        found = await asyncio.to_thread(
+            _workspace(context).search, str(query), _path(path), flag(regex), str(glob or "")
+        )
     except (WorkspaceError, PathError) as error:
         raise ToolError(str(error)) from None
     if not found:
@@ -432,7 +435,7 @@ def workspace_tools() -> list[Tool]:
             {
                 "query": {"type": "string"},
                 "path": {**path, "description": "Optional: only under this folder."},
-                "regex": {"type": "boolean"},
+                "regex": {"type": "boolean", "description": "true: query is a regular expression (RE2 syntax)."},
                 "glob": {"type": "string", "description": "Optional: only files like *.py"},
             },
             ("query",),

@@ -16,6 +16,9 @@ import json
 import math
 import re
 from dataclasses import dataclass
+from typing import Any
+
+import re2
 
 from ..agent.estimate import CHARS_PER_TOKEN, estimate_tokens
 from ..db import Database
@@ -163,17 +166,29 @@ def read_lines(path: str, content: str, start: int = 1, end: int | None = None, 
     return header + ":\n" + "\n".join(out)
 
 
-def search_pattern(query: str, regex: bool = False) -> re.Pattern:
-    """What a search looks for: the words (any case) or a regular expression. ValueError says what is wrong."""
+def search_pattern(query: str, regex: bool = False) -> Any:
+    """What a search looks for: the words (any case) or a regular expression. ValueError says what is wrong.
+
+    A regular expression is the model's and runs on RE2, in time linear in the line: Python's `re` can take hours on
+    `(a+)+$` and cannot be interrupted. Used by `search_project` and `ws_search`."""
     if not query.strip():
         raise ValueError("query is empty.")
+    if not regex:
+        return re.compile(re.escape(query), re.IGNORECASE)
+    options = re2.Options()
+    options.case_sensitive = False
+    options.log_errors = False  # the message is the model's to read, not stderr's
     try:
-        return re.compile(query if regex else re.escape(query), re.IGNORECASE)
-    except re.error as error:
-        raise ValueError(f"not a valid regular expression ({error}).") from None
+        return re2.compile(query, options)
+    except re2.error as error:
+        message = error.args[0] if error.args else str(error)
+        text = message.decode("utf-8", "replace") if isinstance(message, bytes) else str(message)
+        raise ValueError(
+            f"not a valid regular expression ({text}). The syntax is RE2's: no lookahead, lookbehind or back-reference."
+        ) from None
 
 
-def matching_lines(path: str, content: str, pattern: re.Pattern, room: int) -> list[str]:
+def matching_lines(path: str, content: str, pattern: Any, room: int) -> list[str]:
     """`path:number: line` for the lines of `content` that match, at most `room` of them."""
     found: list[str] = []
     for number, line in enumerate(content.splitlines(), 1):

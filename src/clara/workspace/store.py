@@ -24,6 +24,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..knowledge.projects import search_pattern
 from .paths import PathError, clean, open_read, open_write, resolve
 
 log = logging.getLogger(__name__)
@@ -328,12 +329,10 @@ class Workspace:
         return found
 
     def search(self, query: str, relative: str = "", regex: bool = False, glob: str = "") -> list[str]:
-        if not query.strip():
-            raise WorkspaceError("query is empty.")
         try:
-            pattern = re.compile(query if regex else re.escape(query), re.IGNORECASE)
-        except re.error as error:
-            raise WorkspaceError(f"not a valid regular expression ({error}).") from None
+            pattern = search_pattern(query, regex)
+        except ValueError as error:
+            raise WorkspaceError(str(error)) from None
         base = resolve(self.root, relative, must_exist=True)
         matches: list[str] = []
         for folder, dirs, files in os.walk(base):

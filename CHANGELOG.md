@@ -11,6 +11,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 **Only a token with scope `all` changes the administration (audit API-1).** The writes of the Admin and Models pages' routes (tokens, secrets, runtime settings, debug, stop, restart, back up now, update, providers, models) answer 403 to a token without approval scope `all`, and the console's commands that change the same things (`/tokens` and `/secrets` but `list`, `/stop`, `/restart`, `/update <tag>`, `/provider enable|disable`, `/model`, `/models show|hide`, `/fallbacks`, `/upkeep`, `/debug on|off`, `/backup now`; their reading forms stay open) answer `Error: …`: before, any token, the Discord bot's included, could make itself `all`. The island and the phone (`script` tokens with `--approvals all`) and the web site are unchanged. No migration.
 
+**A search pattern can no longer freeze the server.** `ws_search` and `search_project` with `regex=true` now run the pattern on RE2 (`google-re2`, as automation filters do), in time linear in the line: a pattern such as `(a+)+$` used to stop every conversation, the due loops and the API for hours on a line of 40 characters. RE2 has no lookahead, lookbehind or back-reference: such a pattern comes back to Clara as an error that says so. A search without `regex` is unchanged. `ws_search` also reads the files in a worker thread instead of on the event loop. No interface change, no migration.
+
 ## v1.8.1 — 27/11/2026
 
 **Sub agents follow their mode after outside content, Clara answers during a wait, and the side panel folds.**
