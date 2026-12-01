@@ -1,6 +1,6 @@
 """Questions Clara asks while she works (`ask_questions`), answered in the web chat in place of the box you write in.
 
-Unlike a QCM (connectors/forms.py), this one blocks: the turn shows the questions and waits (`CLARA_APPROVAL_WAIT`) for
+Unlike a QCM (panel/forms.py), this one blocks: the turn shows the questions and waits (`CLARA_APPROVAL_WAIT`) for
 your answers, which come back as the result of the call, so Clara goes on in the same answer. A question has a short
 `header`, the question, 2 to 4 options (a `label` and an optional `description`) and `multi_select`; the client adds
 a last choice, "Other", where you write anything. You may also dismiss the questions: Clara is told you declined.

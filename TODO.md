@@ -353,10 +353,11 @@ What the owner decided:
   that declares nothing; and at run time a route that declares nothing is open only to a token with the scope `all`.
 - **All four large changes are kept.**
 
-Small (hours; about one file and a test each):
+Small (hours; about one file and a test each). **All done (2026-12-01)**, on `fix/structure-small` and `fix/structure-small-2`:
 
 - The quick half of API-1: scope `all` on the writes of `api/admin.py` and `api/models.py`, and on the console's `/tokens`,
   `/secrets`, `/stop`, `/restart`, `/update`.
+  **Done** (CHANGELOG « Only a token with scope `all` changes the administration »).
 - Delete `src/clara/triggers/` (only `__pycache__`, not tracked); rebuild the vulture launcher (it points to a removed
   `~/clara-rebuild`); remove the dead code of AGT-21, API-30, AUT-17, PAK-33, SEC-22.
   **Done on `fix/structure-small` (2026-12-01):** no launcher is tracked (it is `.venv/bin/vulture`), so CLAUDE.md says how to run
@@ -366,7 +367,11 @@ Small (hours; about one file and a test each):
   `dictation/transcribe`, `workspace/provenance`: the owner's call), the `legacy_*` tables (a migration), and what sits in files
   another slice was changing (`WEB_TOOLS` in `agent/turn.py`; `DENIED`, `MAX_PENDING` in `gate/approvals.py`). `triggers/` is
   untracked, so it is only in the `main/` checkout: not touched here.
+  **Then, on `fix/structure-small-2` (2026-12-01):** `WEB_TOOLS` was removed. `DENIED` is used now (a refusal's stored text).
+  `MAX_PENDING` in `gate/approvals.py` is kept: SEC-17 asks for it to be enforced, and FEATURES.md already promises that limit (10
+  requests waiting per conversation), which nothing checks today.
 - Move `connectors/forms.py`, `quizzes.py` and `asks.py` (the `qcm` and `ask_questions` stores) out of `connectors/`.
+  **Done on `fix/structure-small-2` (2026-12-01):** they are in the new package `clara/panel/` (owner's choice), same file names.
 - One test per twin table, on the pattern of the shortcut twins: the approval answers of the server and the island, the mirror's
   `LABELS` and the web's `NOTES` against the toolbox, the client names against `auth/tokens.py::CLIENTS`.
   **Done on `fix/structure-small` (2026-12-01):** `tests/test_twin_tables.py`; the missing labels and notes were added. The island

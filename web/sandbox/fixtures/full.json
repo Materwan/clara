@@ -714,13 +714,8 @@
    }
   },
   "GET /v1/conversations/ca677d925b83870e6/plan": {
-   "status": 404,
-   "body": {
-    "error": {
-     "code": "not_found",
-     "message": "No plan in this conversation."
-    }
-   }
+   "status": 200,
+   "body": null
   },
   "GET /v1/conversations/ca677d925b83870e6/sub-agents": {
    "status": 200,
@@ -850,13 +845,8 @@
    }
   },
   "GET /v1/conversations/ca95b660ac864babf/plan": {
-   "status": 404,
-   "body": {
-    "error": {
-     "code": "not_found",
-     "message": "No plan in this conversation."
-    }
-   }
+   "status": 200,
+   "body": null
   },
   "GET /v1/conversations/ca95b660ac864babf/sub-agents": {
    "status": 200,

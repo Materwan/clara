@@ -279,7 +279,8 @@ async def test_a_plan_goes_with_its_conversation(services, cid):
 # The route and the stream event
 # ----------------------------------------------------------------------
 async def test_the_plan_is_read_by_route_and_there_is_no_write_route(client, services, cid):
-    assert (await client.get(f"/v1/conversations/{cid}/plan")).status_code == 404
+    empty = await client.get(f"/v1/conversations/{cid}/plan")
+    assert empty.status_code == 200 and empty.json() is None  # no plan yet: a normal answer
     assert (await client.get("/v1/conversations/nope/plan")).status_code == 404
     await run_tool(services, cid, "plan_set", title="Mails", steps=THREE, tainted=True)
     body = (await client.get(f"/v1/conversations/{cid}/plan")).json()

@@ -11,10 +11,10 @@ import pytest
 
 from clara.api.admin import NewToken
 from clara.auth.tokens import CLIENTS
-from clara.connectors.forms import CLIENTS as FORM_CLIENTS
 from clara.events.store import TARGETS
 from clara.gate.approvals import ANSWERS
 from clara.mirror.text import LABELS
+from clara.panel.forms import CLIENTS as FORM_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
 COUCOU = Path.home() / "coucou"  # the island and phone repository, when it is checked out beside Clara (not in CI)
@@ -42,7 +42,7 @@ def test_the_web_notes_name_every_tool_and_only_tools(everything):
 def test_the_client_names_follow_the_tokens():
     assert TARGETS == CLIENTS  # events/store.py: who an event is for
     assert get_args(NewToken.model_fields["client"].annotation) == CLIENTS  # api/admin.py: a new token's client
-    assert set(FORM_CLIENTS) <= set(CLIENTS)  # connectors/forms.py: the clients that show a form
+    assert set(FORM_CLIENTS) <= set(CLIENTS)  # panel/forms.py: the clients that show a form
     # dictation/clients.py is a different set on purpose (the island and the phone dictate; the console does not)
 
 

@@ -64,9 +64,7 @@ from .automations import Automations
 from .automations.setup import install as automations_install
 from .automations.sources import EventSources
 from .connectors import setup as connectors_setup
-from .connectors.asks import Questions
 from .connectors.mail_tools import mail_tools
-from .connectors.quizzes import Quizzes
 from .connectors.school_tools import school_tools
 from .connectors.tools import drive_tools, github_tools, web_tools
 from .db import AlreadyRunning, Database, InstanceLock, SchemaTooNew, migrate
@@ -106,6 +104,8 @@ from .packs.loader import install as loader_install
 from .packs.loader import loader_tools
 from .packs.plan import Plans, plan_tools
 from .packs.tools import pack_tools
+from .panel.asks import Questions
+from .panel.quizzes import Quizzes
 from .runtime import RuntimeSettings
 from .secrets import SecretError, SecretsStore, load_key_material
 from .services import Services

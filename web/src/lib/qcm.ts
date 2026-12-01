@@ -1,4 +1,4 @@
-// A QCM as the server sends it (GET /v1/conversations/{id}/panel: connectors/forms.py for the form, connectors/quizzes.py
+// A QCM as the server sends it (GET /v1/conversations/{id}/panel: panel/forms.py for the form, panel/quizzes.py
 // for the progress), and what the side panel needs to draw it.
 
 export interface Question {
@@ -85,7 +85,7 @@ export function stateOf(question: Question, entry: Entry | null): State {
 
 const MARK = /^\[QCM (answer|finished) [0-9a-f]{8}(?: (\d+)\/(\d+))?\] ?([^\n]*)\n?/;
 
-/** The message the panel sent for a question (connectors/forms.py, answer_message), drawn as a label and a body. */
+/** The message the panel sent for a question (panel/forms.py, answer_message), drawn as a label and a body. */
 export function quizMessage(content: string): { label: string; body: string } | null {
   const found = MARK.exec(content);
   if (!found) return null;

@@ -11,8 +11,8 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.app import create_app
-from clara.connectors import asks
-from clara.connectors.forms import answer_message, build_form, check_answer, final_line, summary
+from clara.panel import asks
+from clara.panel.forms import answer_message, build_form, check_answer, final_line, summary
 from conftest import parse_sse
 from fakes import calls
 

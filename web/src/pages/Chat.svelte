@@ -468,14 +468,11 @@
     }
   }
 
-  /** Read the plan (404: there is none) and show it. `first`: the conversation has just been opened, so the panel opens only if you left it open. */
+  /** Read the plan (`null`: there is none yet) and show it. `first`: the conversation has just been opened, so the panel opens only if you left it open. */
   async function loadPlan(id: string, first = false): Promise<void> {
     const started = planSeq;
     try {
-      const found: Plan | null = await api.get(`/v1/conversations/${id}/plan`).catch((error) => {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      });
+      const found: Plan | null = await api.get(`/v1/conversations/${id}/plan`);
       if (conversationId === id) showPlan(afterRead(plan, found, started, planSeq), first);
     } catch {
       /* the plan is a convenience: the conversation does not depend on it */
@@ -525,6 +522,12 @@
     sideOpen = false;
     remember('closed');
   }
+
+  // A panel open beside the chat would turn into a drawer over it when the window narrows: it closes then (the choice
+  // you made with the panel button is not changed).
+  $effect(() => {
+    if (narrow.rail) sideOpen = false;
+  });
 
   function openQuiz(ref: string): void {
     quiz = ref;

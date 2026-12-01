@@ -15,9 +15,9 @@ from typing import Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from ..connectors.asks import AskError, NotWaiting
-from ..connectors.forms import forms_in, with_answers
-from ..connectors.quizzes import QuizError
+from ..panel.asks import AskError, NotWaiting
+from ..panel.forms import forms_in, with_answers
+from ..panel.quizzes import QuizError
 from ..services import Services
 from ..workspace.store import WorkspaceError
 from .common import ApiError, caller, services

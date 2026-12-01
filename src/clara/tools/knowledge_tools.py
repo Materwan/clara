@@ -5,12 +5,12 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from ..connectors import asks
-from ..connectors.forms import MAX_OPTION, MAX_OPTIONS, MAX_QUESTION, MAX_QUESTIONS, MIN_OPTIONS, TYPES, build_form
 from ..knowledge.attachments import Image, picture_frames
 from ..knowledge.ingest import IngestError
 from ..knowledge.ingest import extract as extract_document
 from ..knowledge.projects import read_lines
+from ..panel import asks
+from ..panel.forms import MAX_OPTION, MAX_OPTIONS, MAX_QUESTION, MAX_QUESTIONS, MIN_OPTIONS, TYPES, build_form
 from .base import Tool, ToolContext, ToolError, fixed, flag, optional_number
 
 QCM = "qcm"

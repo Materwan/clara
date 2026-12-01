@@ -20,7 +20,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..auth import TokenInfo
-from ..connectors.forms import CLIENTS as FORM_CLIENTS
+from ..panel.forms import CLIENTS as FORM_CLIENTS
 
 if TYPE_CHECKING:
     from ..services import Services

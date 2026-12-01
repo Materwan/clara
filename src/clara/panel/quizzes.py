@@ -1,6 +1,6 @@
 """The progress of the QCMs of a conversation: which question was answered or skipped, in which attempt.
 
-The form is in the message that holds Clara's `qcm` call (connectors/forms.py); this keeps what was done with it. Each
+The form is in the message that holds Clara's `qcm` call (panel/forms.py); this keeps what was done with it. Each
 call that settles a question returns the message to send Clara, when there is one: the answer to correct, the end of the
 attempt (once), or nothing (a question skipped with others left).
 """

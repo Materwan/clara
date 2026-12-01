@@ -20,8 +20,6 @@ if TYPE_CHECKING:
     from .auth import FailureLimiter, Tokens, WebSessions
     from .automations import Automations
     from .automations.sources import EventSources
-    from .connectors.asks import Questions
-    from .connectors.quizzes import Quizzes
     from .db import Database
     from .events import Events
     from .gate import Approvals, Audit, Gate, Grants, Modes
@@ -38,6 +36,8 @@ if TYPE_CHECKING:
     from .ops.traffic import TrafficLog
     from .ops.usage import UsageLog
     from .packs.plan import Plans
+    from .panel.asks import Questions
+    from .panel.quizzes import Quizzes
     from .runtime import RuntimeSettings
     from .secrets import SecretsStore
     from .settings import Settings

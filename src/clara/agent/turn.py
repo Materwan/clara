@@ -55,14 +55,14 @@ from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING
 
-from ..connectors import asks
-from ..connectors.forms import CLIENTS as FORM_CLIENTS
 from ..gate.approvals import DENIED, resume_message
 from ..gate.outside import one_line
 from ..knowledge.attachments import Attached, Image, without_documents
 from ..knowledge.projects import READ_CHARS_LIMIT
 from ..llm import Choice, NoModel, ToolCall
 from ..memory.conversations import RAN, Conversation, StoredMessage, TurnRow, interrupted
+from ..panel import asks
+from ..panel.forms import CLIENTS as FORM_CLIENTS
 from ..skills.store import split_summary, with_skills
 from ..timeutil import zone
 from ..tools.background import Waited
@@ -115,7 +115,6 @@ TITLE_INSTRUCTIONS = (
     "in. Answer with the title alone: no quotes, no full stop, no comment."
 )
 MODES = ("interactive", "unattended")
-WEB_TOOLS = frozenset({"web_search", "web_fetch"})
 STOP = "stop"  # the tool that stops a sub agent: offered only to the answer to a message sent during a wait
 ASIDE_ROUNDS = 2  # model rounds of that answer: the first may call `stop`, the second says what came of it
 STILL_WAITING = "[This call has not ended: you are still waiting for its result, which comes when the wait is over.]"

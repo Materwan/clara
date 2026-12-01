@@ -9,8 +9,8 @@ from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from ..auth import CLIENTS
-from ..connectors.forms import forms_in, with_answers
 from ..memory.conversations import ANY, ConversationError
+from ..panel.forms import forms_in, with_answers
 from ..workspace.present import PRESENT, cards_for
 from .common import ApiError, caller, failure, refuse_when_stopping, services
 from .modes import settable

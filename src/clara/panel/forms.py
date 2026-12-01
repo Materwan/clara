@@ -6,7 +6,7 @@ questions may name their correct options, which makes the clients grade them; a 
 blocking: the turn ends with the form shown, and each answered question comes back as a message of its own
 (`answer_message`), which Clara corrects at once. A question can be skipped (nothing is sent). When every question is
 answered or skipped, one more line (`final_line`) tells Clara the score; an attempt that is only skipped to its end
-sends `finish_message` instead. The progress is kept by `Quizzes` (connectors/quizzes.py).
+sends `finish_message` instead. The progress is kept by `Quizzes` (panel/quizzes.py).
 
 Conversations made before the panel hold the form's answers in one message (`[QCM answers ref]`): `with_answers`
 still reads them.
