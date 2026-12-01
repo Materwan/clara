@@ -27,7 +27,7 @@ from ..agent.reader import ReaderError
 from ..agent.turn import normal_url
 from ..egress import PRIVATE
 from ..gate.actions import Action
-from ..gate.outside import named
+from ..gate.outside import named, with_text
 from ..secretscan import secret_kinds
 from ..timeutil import now_iso
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed, flag, optional_number
@@ -62,7 +62,7 @@ def _describe_search(context: ToolContext, arguments: dict) -> Action:
     # only a turn that read untrusted content can have been steered to put private text in a query
     if context.turn.tainted and context.turn.private.leaks(query):
         kinds.append(PRIVATE)
-    return Action("", "read", "web_search", ("search",), f"Search the web: {query}", tuple(kinds))
+    return Action("", "read", "web_search", ("search",), with_text("Search the web:", query), tuple(kinds))
 
 
 async def _web_search(context: ToolContext, query: str, max_results: Any = 5) -> str:
@@ -113,7 +113,7 @@ def _describe_fetch(context: ToolContext, arguments: dict) -> Action:
         "read",
         "fetch_trusted" if trusted else "fetch_other",
         (f"domain:{parts.hostname.lower()}",),
-        f"Read {url[:200]}" + ("" if trusted else " (an address neither you wrote nor a search returned)"),
+        with_text("Read" + ("" if trusted else " (an address neither you wrote nor a search returned)") + ":", url),
         tuple(secret_kinds(url)),
     )
 
@@ -180,12 +180,15 @@ def _github_action(klass_level: dict[str, tuple[str, str]], verb: str):
         )
         where = f" on {arguments['branch']}" if arguments.get("branch") else ""
         text = " ".join(str(arguments.get(key) or "") for key in ("content", "body", "title", "message"))
+        # what goes to GitHub, whole: a title and a commit message on a line each, then the text of the file or comment
+        shown = [f"{key.capitalize()}: {arguments[key]}" for key in ("title", "message") if arguments.get(key)]
+        shown += [str(arguments[key]) for key in ("content", "body") if arguments.get(key)]
         return Action(
             "",
             level,
             klass,
             (f"github:{repo}",),
-            f"GitHub {verb} {action} {detail}{where} in {repo}".replace("  ", " "),
+            with_text(f"GitHub {verb} {action} {detail}{where} in {repo}".replace("  ", " "), "\n\n".join(shown)),
             tuple(secret_kinds(text)),
         )
 
@@ -360,7 +363,7 @@ def _describe_create(context: ToolContext, arguments: dict) -> Action:
         "write",
         "drive_write",
         (f"drive:{folder}",),
-        f"Create {name} on Drive",
+        with_text(f"Create {name} on Drive", arguments.get("content")),
         tuple(secret_kinds(str(arguments.get("content") or ""))),
     )
 
@@ -649,7 +652,10 @@ def drive_tools() -> list[Tool]:
                     "destructive",
                     "drive_write",
                     (f"drive:{_file(a)}",),
-                    say(c, "drive", _file(a), "Replace Drive file", f"Replace Drive file {a.get('file')}"),
+                    with_text(
+                        say(c, "drive", _file(a), "Replace Drive file", f"Replace Drive file {a.get('file')}"),
+                        a.get("content"),
+                    ),
                     tuple(secret_kinds(str(a.get("content") or ""))),
                 )
             ),

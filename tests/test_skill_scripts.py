@@ -288,10 +288,10 @@ async def test_the_action_names_the_skill_as_a_target_and_keeps_the_class(servic
     ctx = context(services)
     plain = services.toolbox.action("ws_run", ctx, {"command": "bash /skill/scripts/check.sh", "workdir": "sub", "skill": "check"})
     assert plain.klass == "run" and plain.targets == ("ws:sub", "skill:check") and plain.level == "write"
-    assert plain.summary == "Run: bash /skill/scripts/check.sh, with the files of the skill check mounted at /skill"
+    assert plain.summary == "Run, with the files of the skill check mounted at /skill: bash /skill/scripts/check.sh"
     net = services.toolbox.action("ws_run", ctx, {"command": "curl x", "network": True, "skill": "check"})
     assert net.klass == "run_network" and net.targets == ("net", "ws:", "skill:check")
-    assert net.summary == "Run with network: curl x, with the files of the skill check mounted at /skill"
+    assert net.summary == "Run with network, with the files of the skill check mounted at /skill: curl x"
     none = services.toolbox.action("ws_run", ctx, {"command": "echo"})
     assert none.targets == ("ws:",) and none.summary == "Run: echo" and none.klass == "run"
     assert services.toolbox.action("ws_run", ctx, {"command": "curl x", "network": True}).targets == ("net", "ws:")
@@ -311,7 +311,7 @@ async def test_the_audit_and_the_card_name_the_skill_and_the_network_asks_as_it_
     assert row["tool"] == "ws_run" and row["target"] == "ws: skill:check" and row["outcome"] == "ran"
     asked = await call(services, {"command": "curl x", "network": True, "skill": "check"}, ctx)  # the network is the card of `run_network`
     assert asked.approval is not None and asked.approval.action_class == "run_network" and len(seen) == 1
-    assert asked.approval.summary == "Run with network: curl x, with the files of the skill check mounted at /skill"
+    assert asked.approval.summary == "Run with network, with the files of the skill check mounted at /skill: curl x"
     assert "skill:check" in asked.approval.target and "net" in asked.approval.target
 
 

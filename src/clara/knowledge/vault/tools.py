@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...gate.actions import Action
+from ...gate.outside import with_text
 from ...secretscan import secret_kinds
 from ...tools.base import Tool, ToolContext, ToolError, acts_as, fixed, flag, optional_number
 from ...tools.days import resolve_day
@@ -81,14 +82,22 @@ def _describe_write(context: ToolContext, arguments: dict) -> Action:
     secrets = tuple(secret_kinds(str(arguments.get("content") or "")))
     if mode == "create":
         return Action(
-            "", "write", "vault_write", (_target(arguments),), f"Create the note {arguments.get('note')}", secrets
+            "",
+            "write",
+            "vault_write",
+            (_target(arguments),),
+            with_text(f"Create the note {arguments.get('note')}", arguments.get("content")),
+            secrets,
         )
     return Action(
         "",
         "destructive",
         "vault_destroy",
         (_target(arguments),),
-        f"{mode.capitalize()} the note {arguments.get('note')}",
+        with_text(
+            f"{mode.capitalize()} the note {arguments.get('note')}",
+            arguments.get("content") if mode == "replace" else "",
+        ),
         secrets,
     )
 
@@ -125,6 +134,19 @@ async def _edit(
         raise ToolError(str(error)) from None
 
 
+def _edit_summary(arguments: dict) -> str:
+    """The note, then each text the edit would write or replace, whole."""
+    shown = [
+        f"{label}\n{arguments[key]}"
+        for key, label in (("old_text", "Replace:"), ("new_text", "With:"), ("append", "Append:"))
+        if arguments.get(key)
+    ]
+    heading = (
+        f" under the heading {arguments['heading']}" if arguments.get("heading") and arguments.get("append") else ""
+    )
+    return with_text(f"Edit {arguments.get('note')}{heading}", "\n\n".join(shown))
+
+
 @acts_as("read", "vault_write")
 def _describe_daily(context: ToolContext, arguments: dict) -> Action:
     if str(arguments.get("action") or "read") == "read":
@@ -134,7 +156,7 @@ def _describe_daily(context: ToolContext, arguments: dict) -> Action:
         "write",
         "vault_write",
         ("vault:daily",),
-        "Add to today's daily note",
+        with_text("Add to today's daily note", arguments.get("text")),
         tuple(secret_kinds(str(arguments.get("text") or ""))),
     )
 
@@ -150,7 +172,7 @@ async def _daily(context: ToolContext, action: str = "read", text: str = "") -> 
 def _describe_edit(context: ToolContext, arguments: dict) -> Action:
     added = str(arguments.get("new_text") or "") + "\n" + str(arguments.get("append") or "")
     return Action(
-        "", "write", "vault_write", (_target(arguments),), f"Edit {arguments.get('note')}", tuple(secret_kinds(added))
+        "", "write", "vault_write", (_target(arguments),), _edit_summary(arguments), tuple(secret_kinds(added))
     )
 
 
@@ -161,7 +183,7 @@ def _describe_block(context: ToolContext, arguments: dict) -> Action:
         "write",
         "vault_write",
         ("vault:daily",),
-        "Write a block of a daily note",
+        with_text("Write a block of a daily note", arguments.get("content")),
         tuple(secret_kinds(str(arguments.get("content") or ""))),
     )
 

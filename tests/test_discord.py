@@ -241,6 +241,36 @@ async def test_approvals_come_with_buttons_in_the_approval_channel(bot):
     assert [message.content for message in approval.messages] == [second]  # a settled request leaves #approval
 
 
+async def test_a_request_too_long_for_discord_cannot_be_allowed_there_and_points_to_the_site(bot):
+    from clara_discord.bot import LIMIT
+    summary = "Send an email\n\n" + "word " * 1200 + "THE END"
+    assert await bot.show_approval({"id": 7, "level": "write", "summary": summary, "reason": "the turn read a web page"})
+    (text, view), = bot.channels["approval"].sent
+    assert len(text) <= LIMIT and "THE END" not in text and "web site" in text
+    assert text.index("the turn read a web page") < text.index("Send an email")  # the reason before the long text
+    assert {item.custom_id: item.item.disabled for item in view.children} == {
+        "clara:approval:7:allow_once": True, "clara:approval:7:refuse_once": False}
+    # a short one keeps both buttons
+    assert await bot.show_approval({"id": 8, "level": "write", "summary": "Run:\n\necho ok", "reason": ""})
+    assert not any(item.item.disabled for item in bot.channels["approval"].sent[-1][1].children)
+
+
+def test_discord_s_limit_is_counted_in_utf16_units():
+    from clara.gate.discord_card import LIMIT, card, units
+    approval = {"id": 1, "level": "write", "reason": "", "summary": "🔐" * 990}  # 990 characters, 1,980 units
+    text, whole = card(approval)
+    assert not whole and units(text) <= LIMIT and "\ud83d" not in text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    assert card({**approval, "summary": "🔐" * 900})[1]
+
+
+async def test_a_card_discord_refuses_is_logged_and_does_not_stop_the_stream(bot):
+    async def refuse(content=None, view=None, file=None):
+        raise refusal(400, "Invalid Form Body")
+    bot.channels["approval"].send = refuse
+    assert not await bot.show_approval({"id": 9, "level": "write", "summary": "Create a file", "reason": ""})
+    await bot.deliver({"type": "approval", "payload": {"approval": {"id": 10, "level": "write", "summary": "x", "reason": ""}}})
+
+
 async def test_a_request_during_a_chat_is_pointed_to_from_general(bot, monkeypatch):
     approval = {"id": 5, "level": "write", "summary": "Create a file", "reason": ""}
 

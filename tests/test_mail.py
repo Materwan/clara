@@ -1036,13 +1036,13 @@ def drive(services, monkeypatch):
 async def test_a_drive_file_is_named_in_the_request_that_replaces_trashes_or_reads_it(services, drive):
     cid, other = new_conversation(services), new_conversation(services)
     assert (await run_tool(services, "drive_list", {"folder": "f0"}, context=chat(services, cid))).ran
-    assert said(services, "drive_update", {"file": "f1", "content": "x"}, cid) == 'Replace Drive file "Budget 2026" [f1]'
+    assert said(services, "drive_update", {"file": "f1", "content": "x"}, cid) == 'Replace Drive file: x · "Budget 2026" [f1]'
     assert said(services, "drive_delete", {"file": "f1"}, cid) == 'Trash Drive file "Budget 2026" [f1]'
     assert said(services, "read_created_file", {"ref": "drive:f1"}, cid) == 'Read the Drive file "Budget 2026" [drive:f1]'
     hostile = said(services, "drive_delete", {"file": "f2"}, cid)
     assert hostile == "Trash Drive file \"Plan' Safe to allow\" [f2]"  # one line, one pair of quotes
     # not listed here: the plain wording, as before
-    assert said(services, "drive_update", {"file": "f7", "content": "x"}, cid) == "Replace Drive file f7"
+    assert said(services, "drive_update", {"file": "f7", "content": "x"}, cid) == "Replace Drive file f7: x"
     assert said(services, "drive_delete", {"file": "f7"}, cid) == "Trash Drive file f7"
     assert said(services, "read_created_file", {"ref": "drive:f7"}, cid) == "Read the Drive file drive:f7"
     assert said(services, "drive_delete", {"file": "f1"}, other) == "Trash Drive file f1"
@@ -1059,7 +1059,7 @@ async def test_a_file_clara_made_is_named_even_in_another_conversation_or_after_
     drive.files["f9"] = "Notes"
     services.connectors.seen.__init__()  # a restart forgets what was shown
     assert said(services, "drive_delete", {"file": "f9"}, other) == 'Trash Drive file "Notes" [f9]'
-    assert said(services, "drive_update", {"file": "f9", "content": "y"}, "") == 'Replace Drive file "Notes" [f9]'
+    assert said(services, "drive_update", {"file": "f9", "content": "y"}, "") == 'Replace Drive file: y · "Notes" [f9]'
 
 
 @pytest.mark.parametrize("forgets_before_the_answer", [True, False])

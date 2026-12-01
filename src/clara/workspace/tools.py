@@ -24,6 +24,7 @@ from typing import Any
 
 from ..agent.reader import ReaderError
 from ..gate.actions import Action
+from ..gate.outside import with_text
 from ..knowledge.projects import read_lines
 from ..secretscan import secret_kinds
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed, flag, optional_number
@@ -335,7 +336,6 @@ def _describe_run(context: ToolContext, arguments: dict) -> Action:
     command = str(arguments.get("command") or "")
     workdir = _path(arguments.get("workdir"))
     skill = _skill(context, arguments.get("skill"))
-    first = command.strip().splitlines()[0][:120] if command.strip() else "(empty)"
     with_skill = f", with the files of the skill {skill} mounted at /skill" if skill else ""
     targets = ("ws:" + workdir, f"skill:{skill}") if skill else ("ws:" + workdir,)
     if flag(arguments.get("network")):
@@ -344,10 +344,10 @@ def _describe_run(context: ToolContext, arguments: dict) -> Action:
             "write",
             "run_network",
             ("net", *targets),
-            f"Run with network: {first}{with_skill}",
+            with_text(f"Run with network{with_skill}:", command or "(empty)"),
             tuple(secret_kinds(command)),
         )
-    return Action("", "write", "run", targets, f"Run: {first}{with_skill}")
+    return Action("", "write", "run", targets, with_text(f"Run{with_skill}:", command or "(empty)"))
 
 
 async def _ws_run(

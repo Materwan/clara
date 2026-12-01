@@ -36,6 +36,7 @@ from ..events import TARGETS, Events
 from ..memory.conversations import MAX_TITLE
 from ..timeutil import iso, now_iso, parse_iso, utcnow
 from .actions import FOR_A_CONVERSATION, NOT_GRANTABLE, NOT_PUBLISHED, Action, Decision, Situation
+from .discord_card import card as discord_card
 from .engine import Audit, args_digest
 from .outside import one_line, plain
 
@@ -55,14 +56,26 @@ RESULT_SHOWN = 300
 SUMMARY_SHOWN = 500
 # classes whose request shows everything that would leave (the text of an email), be made (the prompt of an automation), be run
 # later (a booked call) or be followed (a feed, with its address and its latest titles)
-# (a skill: the arguments Clara chose after reading outside content, whole: skills/tools.py caps them to fit)
+# (a skill: the arguments Clara chose after reading outside content, whole: skills/tools.py caps them to fit),
+# and every class that runs a command or sends a text out: the whole command, file, note, comment, address or query.
+# A request is never stored cut: a call whose summary is longer is refused when it would ask (Toolbox.call)
 SUMMARY_FULL = {
     "mail_send": 8_000,
+    "mail_draft": 8_000,
     "automation": 24_000,
     "deferred": 24_000,
     "feed_follow": 2_000,
     "skill_run": 2_000,
     "skill_pack": 2_000,
+    "run": 8_000,
+    "run_network": 8_000,
+    "github_write": 24_000,
+    "drive_write": 24_000,
+    "vault_write": 24_000,
+    "vault_destroy": 24_000,
+    "fetch_trusted": 2_000,
+    "fetch_other": 2_000,
+    "web_search": 2_000,
 }
 FREE_TEXT = (
     "mail_send",
@@ -395,6 +408,11 @@ class Approvals:
                 f"The token {token.name} may not answer {approval.level} requests: answer it from the web or the console."
             )
         allow = answer.startswith("allow")
+        if allow and token.client == "discord" and not discord_card(approval.describe())[1]:
+            raise ApprovalError(
+                f"The token {token.name} may not answer this request with allow: Discord cannot show it whole. Read it "
+                "and answer it on the web site."
+            )
         if answer == "allow_conversation" and (
             approval.action_class not in FOR_A_CONVERSATION or self.allowances is None or not approval.conversation_id
         ):

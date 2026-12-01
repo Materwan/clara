@@ -63,6 +63,7 @@ import discord
 import httpx
 from discord import app_commands
 
+from clara.gate.discord_card import LIMIT, card
 from clara.timeutil import ZoneError, human, parse_iso, zone
 
 from .api import Clara, ClaraError
@@ -71,7 +72,6 @@ from .settings import Settings, SettingsError
 
 log = logging.getLogger("clara_discord")
 
-LIMIT = 2000
 MAX_FILES = 4
 MAX_FILE_BYTES = 25_000_000
 MAX_TOTAL_BYTES = 34_000_000  # what Clara takes for one message in all
@@ -206,10 +206,13 @@ class ApprovalButton(
                 await interaction.message.edit(view=None)
 
 
-def approval_view(approval_id: int) -> discord.ui.View:
+def approval_view(approval_id: int, allow: bool = True) -> discord.ui.View:
+    """The buttons of a request; `allow=False` for one the card could not show whole: only Refuse can be pressed."""
     view = discord.ui.View(timeout=None)
     for answer, _, _ in ANSWERS:
-        view.add_item(ApprovalButton(approval_id, answer))
+        button = ApprovalButton(approval_id, answer)
+        button.item.disabled = not allow and answer != "refuse_once"
+        view.add_item(button)
     return view
 
 
@@ -760,16 +763,13 @@ class ClaraBot(discord.Client):
         """Post a request in #approval, once. True when it was posted now."""
         if approval["id"] in self.asked or approval.get("status", "pending") != "pending":
             return False
-        text = f"🔐 Clara asks (#{approval['id']}, {approval['level']}): {approval['summary']}"
-        if approval.get("reason"):
-            text += f"\n_{approval['reason']}_"
-        channel = self.channels["approval"]
-        if approval["level"] == "destructive":
-            self.asked[approval["id"]] = await channel.send(
-                text + "\nThis one is answered on the web site or with clara-admin."
-            )
-        else:
-            self.asked[approval["id"]] = await channel.send(text, view=approval_view(approval["id"]))
+        text, whole = card(approval)  # one too long to show whole cannot be allowed here: Refuse only
+        view = None if approval["level"] == "destructive" else approval_view(approval["id"], allow=whole)
+        try:
+            self.asked[approval["id"]] = await self.channels["approval"].send(text, view=view)
+        except discord.HTTPException as error:  # a card that cannot be posted must not stop the stream that brought it
+            log.warning("cannot post request #%s in #approval: %s", approval["id"], error)
+            return False
         return True
 
     # ------------------------------------------------------------------

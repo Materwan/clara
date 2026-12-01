@@ -51,8 +51,10 @@
     <span class="tags"><span class="tag" class:danger={approval.level === 'destructive'}>{approval.level}</span><span class="tag">#{approval.id}</span>
       {#if status !== 'pending'}<span class="tag" class:ok={status === 'approved' || status === 'done'} class:danger={status === 'denied' || status === 'failed'}>{status}</span>{/if}</span>
   </div>
-  <p class="approval-summary">{approval.summary}</p>
+  <!-- the reason first: a long text (an email, a script, a file) must not push it out of sight; the text scrolls, whole -->
   {#if approval.reason}<p class="approval-reason">Why it asks: {approval.reason}</p>{/if}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (a long text scrolls in the card: the keyboard must reach all of it) -->
+  <p class="approval-summary" tabindex="0" role="region" aria-label="What Clara would do">{approval.summary}</p>
   {#if elsewhere}<p class="muted small">{WORDS[elsewhere.answer] ?? 'Answered'} from {elsewhere.decided_by}.</p>{/if}
   {#if status === 'pending'}
     {#if answerable}

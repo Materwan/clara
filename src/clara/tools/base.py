@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..egress import PrivateText
 from ..gate.actions import FOR_A_CONVERSATION, Action, Decision, Situation
+from ..gate.approvals import SUMMARY_FULL
 from ..gate.engine import Audit, Gate, args_digest
 from ..gate.outside import plain
 
@@ -203,6 +204,10 @@ class CallResult:
     dispatch: Dispatch | None = None  # allowed, and run by the person's browser: the turn sends it and settles it
 
 
+TOO_LONG = (
+    "Not done: this call needs the person's permission, and its request would be {size:,} characters, more than the "
+    "{limit:,} a request shows whole. Make it shorter (a shorter text, or several smaller calls)."
+)
 REFUSED = (
     "Refused: {reason}. Do not try to do this another way; if you need it, tell the person what and why, and they "
     "can change the mode of this conversation."
@@ -293,6 +298,10 @@ class Toolbox:
                     action, situation, digest, decision, "refused", detail="no approval service", **common
                 )
                 return CallResult(REFUSED.format(reason="it needs your approval and approvals are not available"))
+            limit = SUMMARY_FULL.get(action.klass)
+            if limit is not None and len(action.summary) > limit:  # a request shows the whole call, or it is not made
+                self.audit.record(action, situation, digest, decision, "refused", detail="too long to show", **common)
+                return CallResult(TOO_LONG.format(size=len(action.summary), limit=limit))
             approval = self.approvals.create(action, situation, context, arguments, decision)
             self.audit.record(action, situation, digest, decision, "asked", approval_id=approval.id, **common)
             return CallResult(self.approvals.waiting_text(approval), approval=approval)

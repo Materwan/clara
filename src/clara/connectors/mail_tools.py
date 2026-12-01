@@ -599,7 +599,7 @@ def _describe_draft(context: ToolContext, arguments: dict) -> Action:
         "write",
         "mail_draft",
         (_target(provider),),
-        _compose_summary(context, provider, mail, specs, "Save a draft")[:500],
+        _compose_summary(context, provider, mail, specs, "Save a draft"),
         tuple(secret_kinds(f"{mail.subject}\n{mail.body}")),
     )
 

@@ -241,7 +241,7 @@ channels, each named by its id. It has **no direct-message function**: a DM to t
   | Channel | What |
   | --- | --- |
   | `#general` | Notices and where to answer: a line saying where to answer when she waits for an approval; `/new` opens a conversation in the Conversations forum |
-  | `#approval` | Approval requests (not a local-only conversation's), with buttons: Allow once, Refuse once. The token's default approval scope is `safe`: Discord may answer everything except destructive actions, which stay with the web site and the terminals. Only the requests that wait stay: a request that is answered or expires is deleted from the channel |
+  | `#approval` | Approval requests (not a local-only conversation's), with buttons: Allow once, Refuse once. A request too long for one Discord message (2,000 characters, counted in UTF-16 units as Discord counts them) is posted with its reason first, the start of its text and « Too long to show whole here… answer on the web site », and its **Allow once** is disabled (Refuse once still works); the server refuses an allow from a `discord` token for such a request too (403). The token's default approval scope is `safe`: Discord may answer everything except destructive actions, which stay with the web site and the terminals. Only the requests that wait stay: a request that is answered or expires is deleted from the channel |
   | `#notification` | Reminders, notifications, task reminders, automation summaries and update news (by default: see below) |
   | `#alerts` | Alerts. An alert whose problem is over is deleted from the channel; the Admin page lists the alerts that last |
 
@@ -1611,7 +1611,16 @@ a comment. It writes nothing: you read it and install it (docs/OPERATIONS.md).
   and Clara is told it was not done. Finished requests are kept 30 days (the audit log keeps the decisions longer).
   A request to send an email shows the sender, every address, the subject, the attachments and the whole text
   (up to 8,000 characters; a request to book a call shows the whole call, up to 24,000, as a request to make an automation does;
-  other requests show 500); Clara is told only the first 500 characters of it afterwards.
+  other requests show 500); Clara is told only the first 500 characters of it afterwards. A request that runs a command
+  or sends a text out shows the whole of it too, lines kept: a script (`run`, `run_network`: the whole command, up to 8,000),
+  a draft (`mail_draft`, 8,000), a Drive file, a GitHub change (its title, commit message, file or comment), a vault note or
+  edit (`drive_write`, `github_write`, `vault_write`, `vault_destroy`: 24,000) and a page address or a web search
+  (`fetch_trusted`, `fetch_other`, `web_search`: 2,000). The first line of such a request names the call and previews
+  the text (its first line, cut at 80 characters, and how many lines it has: `Run with network: curl -s … (12 lines)`),
+  then a blank line and the whole text (left out when the preview already is all of it). In that text a control or format character other than a line
+  break or a tab (a right-to-left override, a zero-width space) is written as its code, `<U+202E>`. A request is never
+  stored cut: a call of one of these classes whose request would be longer is not made, and Clara is told to make it
+  shorter. The web card shows the reason (« Why it asks ») above the text, which scrolls in the card when it is long.
 - **In a streamed chat** the turn waits up to `CLARA_APPROVAL_WAIT` (600 s) for your answer, then goes on without the
   action; a later answer runs it and starts a short follow-up turn with the result (not for a booked call: see Booked calls). The web site hears of the request at once (an `approval` event for the web site alone, so its Waiting list and badge follow a card a chat waits on); a request not answered within 60 s
   is pushed to your other clients too (a local-only one to every client but Discord).
