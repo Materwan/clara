@@ -68,8 +68,8 @@ async def run_automation(
     packs = _packs(s, automation, only_tools)
     if automation.per_run:
         if events:
-            title = (
-                f"{automation.name} — {events[0].title}"
+            title = (  # never the event's own title: a stranger wrote it (a mail's subject), and a title outlives the run
+                f"{automation.name} — {events[0].kind} #{events[0].id}"
                 if len(events) == 1
                 else f"{automation.name} — {len(events)} events"
             )
@@ -96,6 +96,9 @@ async def run_automation(
             s.db.execute("UPDATE automations SET conversation_id = ? WHERE id = ?", (conversation_id, automation.id))
         s.conversations.update(conversation_id, packs=packs, model=automation.model)
     s.db.execute("UPDATE automation_runs SET conversation_id = ? WHERE id = ?", (conversation_id, run_id))
+    tainted = s.automations.is_tainted(events)
+    if tainted:  # for good: every later turn there (your answer, the closing turn) reads what the event brought
+        s.conversations.taint(conversation_id, "started by an event")
     if automation.in_history:
         delivery.started(
             s,
@@ -122,7 +125,7 @@ async def run_automation(
         kind="hook" if events else "schedule",  # the kinds the usage figures have always had
         quiet=True,
         model=automation.model or None,
-        tainted=s.automations.is_tainted(events),
+        tainted=tainted,
         only_tools=only_tools,
         trusted_text=owner_text(automation),  # not the events: they were written by someone else
     )
@@ -162,6 +165,7 @@ async def close_run(s: Services, automation: Automation, run) -> None:
                 kind="schedule",
                 quiet=True,
                 model=automation.model or None,
+                **_limits(s, run),  # the run's own: tainted by what started it, with only its tools
             )
         )
     except ServerStopping:
@@ -174,10 +178,14 @@ def limits_of(s: Services, conversation_id: str) -> dict:
     row = s.db.one(
         "SELECT * FROM automation_runs WHERE conversation_id = ? ORDER BY id DESC LIMIT 1", (conversation_id,)
     )
-    automation = s.automations.find(row["automation_id"]) if row else None
+    return _limits(s, row) if row else {}
+
+
+def _limits(s: Services, run) -> dict:
+    automation = s.automations.find(run["automation_id"])
     if automation is None:
         return {}
-    events = s.automations.events_of(row)
+    events = s.automations.events_of(run)
     found: dict = {}
     if s.automations.is_tainted(events):
         found["tainted"] = True

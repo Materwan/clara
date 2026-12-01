@@ -25,6 +25,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from ..gate.outside import named
 from ..knowledge.ingest import IngestError, extract
 from ..knowledge.projects import read_lines
 
@@ -306,7 +307,7 @@ class Drive:
         info = await self.meta(file_id)  # the type is read first: the gate never sees it
         if str(info.get("mimeType", "")).startswith(NATIVE_PREFIX):
             raise DriveError(
-                f"This is a Google-native file ({info.get('name', file_id)}): Clara never modifies those. "
+                f"This is a Google-native file ({named(str(info.get('name', file_id)))}): Clara never modifies those. "
                 "Make a new file with the new text instead, or move it to the trash."
             )
         response = await self.request(

@@ -309,7 +309,7 @@ class Toolbox:
             return self._dispatch(tool, context, arguments, action, decision, digest, situation, detail)
         text, ok = await self.run(tool, context, arguments)
         self.audit.record(action, situation, digest, decision, "ran" if ok else "failed", detail=detail, **common)
-        if ok and tool.taints:
+        if tool.taints:  # a failure too: its text can come from outside (a redirect, a server's error)
             context.turn.tainted = True
         return CallResult(text, ran=True, grant=granted.id if granted else 0)
 
@@ -373,7 +373,7 @@ class Toolbox:
             detail=dispatch.detail,
             **common,
         )
-        if ok and tool.taints:
+        if tool.taints:
             context.turn.tainted = True
         return text, ok
 
@@ -393,7 +393,7 @@ class Toolbox:
         if decision.effect == "refuse":  # the floor, or a mode that refuses it now: an answer does not undo either
             return REFUSED.format(reason=decision.reason), False
         text, ok = await self.run(tool, context, arguments)
-        if ok and tool.taints:
+        if tool.taints:
             context.turn.tainted = True
         return text, ok
 

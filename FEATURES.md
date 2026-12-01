@@ -408,7 +408,7 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
 - **Titles and summaries:** a title is written after the first answer (by the side-jobs model). When a conversation
   passes `CLARA_COMPACT_PERCENT` of the model's window, or `CLARA_COMPACT_TOKENS`, older turns are summarised; the last
   `CLARA_KEEP_RECENT_TURNS` stay whole. The answer is complete (`done`) before that: the summary is a step of its own
-  (`compacting`, then `compacted` or `warning`), shown as "Compacting the conversation…" in the web chat. With `CLARA_PURGE_SUMMARISED=true` the summarised messages are deleted.
+  (`compacting`, then `compacted` or `warning`), shown as "Compacting the conversation…" in the web chat. With `CLARA_PURGE_SUMMARISED=true` the summarised messages are deleted (a conversation that read outside content stays tainted).
 - **Prompt fitting:** nothing is cut silently. Old tool results are shortened first (marked as omitted), then turns
   are left out (and you are told in a `warning` event); a message that alone exceeds half the window is refused.
 - **Incognito:** no fact is read or written, the conversation is never searched by `search_history`, and it is deleted
@@ -594,7 +594,9 @@ The same sentence may stand in several memories.
 - A fact you add has source `you`; one Clara saves has source `model`, or `tool` when she saves it in a conversation that
   has read untrusted content (a web page, a fetched file, an issue), in any of its turns. A `tool` fact is **unconfirmed**:
   in the global memory it is shown to the model tagged `[unconfirmed]` until you confirm it. Only **confirm** confirms it:
-  pinning, dating, categorising or editing it leaves it waiting.
+  pinning, dating, categorising or editing it leaves it waiting. At most 20 unconfirmed facts wait in a memory, the
+  global one included. A turn that read untrusted content can neither replace a fact nor forget a confirmed one, in any
+  memory (it may forget an unconfirmed one).
 - **Supersede:** a new fact can replace an old one (`replaces`) of the same memory; the old one is kept, marked superseded.
   Only a confirmed fact can be replaced.
 - **Expiry:** a fact true for a while (`expires`) stops being shown after that instant.
@@ -707,7 +709,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     like in any chat (with the same packs), and `finish_run` ends it. A waiting run is reminded once, at
     `CLARA_WAITING_REMIND_AT` (09:00) after at least three hours; closing it (`POST /v1/automations/{automation_id}/close`, or the next
     run with `overlap` `replace`) closes it from what Clara has: she is told no answer came, does what the task says for that case
-    and finishes.
+    and finishes, in a turn with the run's own limits (tainted when an event started it, and only its tools).
   - **Retry** (`attempts`, 3 by default): a run the model could not answer (429, 5xx, a timeout, no connection) is tried again after 1 and 5 minutes. A run that already used a tool or wrote text is not run again, so its actions are not repeated; a refused key or a bad request is not retried.
   - **Cleaning up** (`keep_days`, `keep_hours`, `keep_last`; for the conversations of the runs of an automation with `per_run`, a shared
     conversation is never deleted): the limits on the conversations its runs make. Empty (`null`) follows the runtime settings
@@ -911,7 +913,9 @@ adds a kind and nothing else changes (the engine knows no kind by name).
 - **A run from an event** is an unattended turn in a conversation of its own (by default), which belongs to the automation: the
   web history lists the conversations of an automation as a group under its name only when you switch its `in_history` on (it
   starts off). The automation may also name a **project**, whose files and instructions are then context for every run. It is
-  **tainted from its first word**: every outside write (a send, a GitHub change, a Drive change) asks whatever the mode approves in a
+  **tainted from its first word**, and its conversation stays tainted for good (your answer and later turns there too); the
+  conversation's title is the automation's name and the event's kind and number (`Invoices — mail.received #12`), never a
+  subject or a title someone else wrote. Every outside write (a send, a GitHub change, a Drive change) asks whatever the mode approves in a
   normal turn, and approvals are pushed to you, never waited for. Its tools are the ones above; an automation learns from its runs only
   with `remember` in its tools (section 4). A run whose tools name a mail tool gets the Mail pack for that run, and one that names a
   GitHub tool gets the GitHub pack. The event reaches the model after your prompt, inside an `<event>` tag as JSON with `<` and

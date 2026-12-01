@@ -69,7 +69,7 @@ def test_the_drive_scope_is_the_whole_drive():
 async def test_a_google_native_file_is_never_replaced_and_nothing_is_sent(mime):
     stand = Stand()
     stand.add("f1", mime, "Plan")
-    with pytest.raises(DriveError, match=r"This is a Google-native file \(Plan\): Clara never modifies those\. "):
+    with pytest.raises(DriveError, match=r'This is a Google-native file \("Plan"\): Clara never modifies those\. '):
         await stand.drive().update("f1", "new text")
     assert stand.patches == []
 
@@ -167,7 +167,7 @@ async def test_a_google_native_file_is_refused_by_the_tool_before_any_patch(serv
     at_level(services, 5)  # a modify runs, so only the tool can refuse
     found.add("g1", "application/vnd.google-apps.document", "Plan")
     refused = await call(services, "drive_update", {"file": "g1", "content": "x"})
-    assert refused.ran and "Google-native file (Plan)" in refused.text and found.patches == []
+    assert refused.ran and "Google-native file (\"Plan\")" in refused.text and found.patches == []
 
 
 # ----------------------------------------------------------------------

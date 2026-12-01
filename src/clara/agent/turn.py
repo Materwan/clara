@@ -1683,6 +1683,8 @@ class Agent:
         )
         self.s.conversations.set_summary(conversation_id, summary, old[-1].id, after_tokens)
         if self.settings.purge_summarised:
+            if self._read_untrusted(conversation_id):  # the tool rows that say so are about to go: the taint stays
+                self.s.conversations.taint(conversation_id, "summarised")
             self.s.conversations.purge_summarised(conversation_id, old[-1].id)
         return 100 * conversation.context_tokens / window, 100 * after_tokens / window
 

@@ -319,6 +319,20 @@ async def test_a_page_the_reader_cannot_read_is_not_given(firewall, llm):
     result = await call(firewall, "web_fetch", {"url": "https://pages.example/a"})
     assert "could not read" in result.text and "not given to this conversation" in result.text
     assert "evil@attacker.example" not in result.text and "IGNORE" not in result.text
+    assert "pages.example" not in result.text  # nor the address it ended on, which a redirect chose
+
+
+async def test_a_tool_that_reads_outside_content_taints_the_turn_even_when_it_fails(services):
+    from clara.connectors.web import WebError
+
+    class Failing(Pages):
+        async def fetch(self, url: str) -> Page:
+            raise WebError("The page could not be read (RemoteProtocolError).")
+
+    services.web = Failing()
+    ctx = context(services)
+    result = await call(services, "web_fetch", {"url": "https://pages.example/a"}, ctx)
+    assert result.text.startswith("Error:") and ctx.turn.tainted  # a failure's text can come from outside too
 
 
 async def test_without_the_reader_a_page_is_read_as_before(services, llm):

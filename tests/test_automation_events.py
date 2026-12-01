@@ -14,7 +14,7 @@ import pytest
 from clara import console
 from clara.automations import AutomationError, SourceEvent, Stopping
 from clara.automations import service as automations_service
-from clara.automations.setup import limits_of
+from clara.automations.setup import close_run, limits_of
 from clara.connectors.mail_watch import MailWatch
 from clara.db.connection import connect
 from clara.timeutil import iso, utcnow
@@ -463,7 +463,7 @@ async def test_a_new_mail_starts_a_run_in_a_conversation_grouped_under_the_hook(
     run = services.automations.runs(trigger.id)[0]
     assert run["status"] == "ok" and run["summary"].startswith("Invoice 42: 120 EUR due 1 Nov.")
     conversation = services.conversations.get(run["conversation"])
-    assert conversation.project_id is None and conversation.title.startswith("Invoices — Billing")
+    assert conversation.project_id is None and re.fullmatch(r"Invoices — mail\.received #\d+", conversation.title)
     assert run["conversation"] not in [c["id"] for c in services.conversations.listing(history=True)]  # out of the history until you ask
     assert services.conversations.listing(kind="any")[0]["group"] == {"kind": "automation", "id": trigger.id, "name": "Invoices"}
     services.automations.update(trigger.id, in_history=True)
@@ -527,6 +527,26 @@ async def test_a_turn_that_follows_an_approval_keeps_the_limits_of_the_run(servi
     llm.replies = ["Carrying on."]
     await services.agent.followup(conversation, "[Approval update] The person answered.")
     assert {t["function"]["name"] for t in chat_calls(llm)[-1]["tools"]} == {"mail_search", "mail_read", "mail_attachment_read", "notify"}
+
+
+async def test_the_title_of_a_run_holds_no_word_of_the_sender_and_its_conversation_stays_tainted(services, llm, world):
+    trigger = await new_mail_run(services, llm, world, replies=["Noted."])  # no tool read: the event alone taints
+    await work(services)
+    conversation = services.conversations.get(services.automations.runs(trigger.id)[0]["conversation"])
+    assert "Invoice 42" not in conversation.title and "Billing" not in conversation.title  # a title outlives the run
+    assert services.conversations.is_tainted(conversation.id) and services.agent.starts_tainted(conversation.id)
+
+
+async def test_the_closing_turn_of_a_waiting_run_keeps_its_taint_and_its_tools(services, llm, world):
+    default(services, line("approve", "mail_send", tainted="ask"))
+    trigger = await new_mail_run(services, llm, world, tools=["mail_send"], replies=["I asked the person."])
+    await work(services)
+    run = services.db.one("SELECT * FROM automation_runs WHERE automation_id = ?", (trigger.id,))
+    services.db.execute("DELETE FROM conversation_taint WHERE conversation_id = ?", (run["conversation_id"],))  # the run's own taint only
+    llm.replies = [calls(("mail_send", {"to": ["boss@acme.example"], "subject": "Re: Invoice 42", "body": "Paid."})), "Asked."]
+    await close_run(services, services.automations.find(trigger.id), run)
+    assert {t["function"]["name"] for t in chat_calls(llm)[-1]["tools"]} == {"mail_send"}  # not the conversation's whole packs
+    assert not world.gmail_sent and [a.tool for a in services.approvals.list("pending")] == ["mail_send"]
 
 
 async def test_a_run_is_tried_again_only_when_the_model_was_unreachable_and_nothing_was_stored(services, llm, world, monkeypatch):

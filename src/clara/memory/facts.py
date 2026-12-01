@@ -172,12 +172,11 @@ class Facts:
         if existing is not None:
             return _fact(existing), False
         confirmed = source != "tool"
-        if scope and replaces is not None and not confirmed:
+        if replaces is not None and not confirmed:
             raise FactError("A fact that waits for your confirmation cannot replace another one.")
         now = now_iso()
         with self.db.transaction() as tx:
-            if scope:
-                self._check_room(tx, scope, waiting=not confirmed, replacing=replaces is not None)
+            self._check_room(tx, scope, waiting=not confirmed, replacing=replaces is not None)
             if replaces is not None:
                 old = tx.execute(
                     "SELECT confirmed FROM facts WHERE id = ? AND scope = ? AND superseded_by IS NULL",
@@ -236,7 +235,7 @@ class Facts:
             f"SELECT COUNT(*), COALESCE(SUM(confirmed = 0), 0) FROM facts WHERE scope = ? AND {LIVE}", (scope, now)
         ).fetchone()
         taken = total - (1 if replacing else 0)  # a replacement takes the place of the fact it supersedes
-        if taken >= MAX_SCOPED_FACTS:
+        if scope and taken >= MAX_SCOPED_FACTS:  # the global memory has no size cap, only the cap on waiting facts
             raise FactError(f"This memory holds {MAX_SCOPED_FACTS} facts already: delete some before adding more.")
         if waiting and waits >= MAX_WAITING_FACTS:
             raise FactError(f"{MAX_WAITING_FACTS} facts already wait for the person's confirmation: no more for now.")

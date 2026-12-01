@@ -97,13 +97,13 @@ async def resolve_public(host: str, port: int) -> str:
     try:
         infos = await asyncio.wait_for(loop.getaddrinfo(host, port, type=socket.SOCK_STREAM), 10)
     except (OSError, TimeoutError):
-        raise WebError(f"{host} could not be resolved.") from None
+        raise WebError(f"{host[:60]} could not be resolved.") from None
     addresses = sorted({info[4][0] for info in infos})
     if not addresses:
-        raise WebError(f"{host} could not be resolved.")
+        raise WebError(f"{host[:60]} could not be resolved.")
     for address in addresses:
         if not public_address(address):
-            raise WebError(f"{host} points to a private or local address ({address}): not fetched.", refused=True)
+            raise WebError(f"{host[:60]} points to a private or local address ({address}): not fetched.", refused=True)
     return addresses[0]
 
 
@@ -437,7 +437,7 @@ class Web:
                         charset,
                     )
             except httpx.HTTPError as error:
-                raise WebError(f"The page could not be read: {error}") from None
+                raise WebError(f"The page could not be read ({type(error).__name__}).") from None
             return got
         raise WebError("Too many redirects.")
 

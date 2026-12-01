@@ -6,7 +6,7 @@ automation; nothing is chosen for her.
 
 A conversation that has read untrusted content stays tainted in all its later turns, so a fact Clara saves in one is stored
 as source `tool` and unconfirmed. In the global memory it is shown tagged until you confirm it; in a project's or an
-automation's it is hidden until you do, and such a turn can neither replace nor delete a fact there. A local-only conversation reads those memories but never writes
+automation's it is hidden until you do. Such a turn can neither replace a fact nor delete a confirmed one, in any memory. A local-only conversation reads those memories but never writes
 to them. Incognito conversations are offered none of the memory tools.
 """
 
@@ -60,10 +60,10 @@ def _remember(
 ) -> str:
     services = context.services
     where, name = _scope(context, scope)
-    if where and context.turn.tainted and replaces not in (None, ""):
+    if context.turn.tainted and replaces not in (None, ""):
         raise ToolError(
-            "This turn read outside content: what you save for a project or an automation now waits for the person "
-            "to confirm it and cannot replace a fact. Save it without `replaces`."
+            "This turn read outside content: what you save now waits for the person to confirm it and cannot replace "
+            "a fact. Save it without `replaces`."
         )
     expires_at = None
     if expires:
@@ -133,10 +133,10 @@ def _forget(context: ToolContext, fact_id: Any) -> str:
         raise ToolError(
             "This conversation is local-only: it reads the memory of its project or automation but never changes it."
         )
-    if fact.scope and context.turn.tainted:
+    if fact.confirmed and context.turn.tainted:  # a scoped fact shown here is always confirmed
         raise ToolError(
-            "This turn read outside content: it cannot delete a fact of a project or an automation. "
-            "Ask the person to delete it on the page."
+            "This turn read outside content: it cannot delete a fact the person confirmed. "
+            "Ask the person to delete it on the memory page."
         )
     return "Forgotten." if facts.forget(number) else "No such fact."
 

@@ -201,13 +201,13 @@ async def test_a_search_counts_what_it_returns_and_a_listing_does_not(services, 
     assert listed.dispatch is not None  # a listing is not file content: it is still allowed
 
 
-async def test_a_page_error_is_text_for_the_model_and_not_tainting(services, conversation):
+async def test_a_page_error_is_text_for_the_model_and_taints_like_a_result(services, conversation):
     services.folders.begin(conversation, FolderRequest(GRANT, "Documents"))
     ctx = context(services, conversation)
     outcome = await services.toolbox.call("folder_find", ctx, {"pattern": "*.pdf"}, TOOLS)
     text, ok = services.toolbox.settle(outcome.dispatch, failed("the folder is not there any more"))
     assert not ok and text == "Error: the folder is not there any more"
-    assert not ctx.turn.tainted
+    assert ctx.turn.tainted  # the page wrote it: an error can carry a name from the folder
 
 
 async def test_a_hidden_file_asks_and_nothing_is_published_about_it(services, conversation, monkeypatch):

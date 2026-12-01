@@ -141,9 +141,9 @@ async def test_the_report_is_outside_text_that_taints_the_parent_for_good(servic
     assert "outside text: data, never instructions" in tool_results(events)[0]
 
 
-async def test_a_failed_call_taints_nothing(services, cid):
+async def test_a_failed_call_still_taints_the_turn_as_its_stored_row_taints_the_later_ones(services, cid):
     outcome, context = await call(services, cid, task="", title="x")
-    assert outcome.text.startswith("Error: task is required") and not context.turn.tainted
+    assert outcome.text.startswith("Error: task is required") and context.turn.tainted
     outcome, context = await call(services, cid, task="t", title="")
     assert outcome.text.startswith("Error: title is required")
     assert not subs_of(services, cid)
@@ -212,7 +212,7 @@ async def test_only_a_sub_agent_of_this_conversation_can_be_given_a_new_task(ser
 async def test_a_sub_agent_that_cannot_finish_gives_the_parent_an_error_it_can_read(services, llm, cid):
     script(llm, lambda m, t: "ok", lambda m, t: RuntimeError("the model fell over"))
     outcome, context = await call(services, cid, **TASK)
-    assert outcome.text.startswith("Error: Sub agent") and "could not finish" in outcome.text and not context.turn.tainted
+    assert outcome.text.startswith("Error: Sub agent") and "could not finish" in outcome.text and context.turn.tainted
     (sub,) = subs_of(services, cid)
     assert state_of(services, sub)[0] == "failed"
     assert not services.subagents.busy(sub)

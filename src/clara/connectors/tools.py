@@ -135,7 +135,7 @@ async def _web_fetch(context: ToolContext, url: str, focus: str = "") -> str:
             )
         except ReaderError as error:
             raise ToolError(
-                f"The quarantined reader could not read {page.url}: {error} The page was not given to this conversation."
+                f"The quarantined reader could not read the page: {error} The page was not given to this conversation."
             ) from None
         # the page's own words are not shown: only what is an address, with no space or quote to hide a sentence in
         found = list(dict.fromkeys(href for _, href in page.links if LINK.fullmatch(href)))[:SHOWN_LINKS]
@@ -402,7 +402,7 @@ async def _drive_update(context: ToolContext, file: str, content: str) -> str:
     except DriveError as error:
         _connectors(context).drive_failed(error)
         raise ToolError(str(error)) from None
-    return f"Replaced the content of [{updated['id']}] {updated['name']}."
+    return f"Replaced the content of [{updated['id']}] {named(updated['name'])}."
 
 
 @acts_as("drive_trash")
@@ -418,7 +418,7 @@ async def _drive_delete(context: ToolContext, file: str) -> str:
     except DriveError as error:
         _connectors(context).drive_failed(error)
         raise ToolError(str(error)) from None
-    return f"Moved [{trashed['id']}] {trashed['name']} to Drive's trash (it can be restored there)."
+    return f"Moved [{trashed['id']}] {named(trashed['name'])} to Drive's trash (it can be restored there)."
 
 
 @acts_as("drive_restore")
@@ -435,7 +435,7 @@ async def _drive_restore(context: ToolContext, file: str) -> str:
         _connectors(context).drive_failed(error)
         raise ToolError(str(error)) from None
     _remember(context, [(restored["id"], str(restored["name"]))])
-    return f"Took [{restored['id']}] {restored['name']} out of Drive's trash."
+    return f"Took [{restored['id']}] {named(restored['name'])} out of Drive's trash."
 
 
 def web_tools() -> list[Tool]:
