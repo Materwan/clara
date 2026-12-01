@@ -57,6 +57,19 @@ def services(settings, llm) -> Services:
 
 
 @pytest.fixture
+def everything(environ, tmp_path, llm):
+    """Services with every optional part on (the vault too), as on a configured machine."""
+    (tmp_path / "vault").mkdir()
+    settings = load_settings({**environ, "CLARA_VAULT_PATH": str(tmp_path / "vault")}, use_file=False)
+    db = open_database(settings)
+    s = build_services(settings, db, provider_factory=llm.factory)
+    extend(s)
+    yield s
+    s.traffic.close()
+    db.close()
+
+
+@pytest.fixture
 def transcriber(services) -> FakeTranscriber:
     """The dictation service with a scripted transcriber instead of the child process."""
     services.dictation.engine = FakeTranscriber()

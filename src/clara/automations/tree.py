@@ -126,11 +126,6 @@ def _node(raw: object, kind_of: KindOf, tz: ZoneInfo, depth: int, count: list[in
     raise TreeError(f"{raw.get('type')!r} is not a node (event, cron, window, once, and, or).")
 
 
-def _is_event(node: dict) -> bool:
-    """A node that brings an event of its own (what an AND may hold once)."""
-    return node["type"] in ("event", "once") or (node["type"] == "cron" and node.get("as") != "condition")
-
-
 def _carries(node: dict) -> bool:
     """Does this node hold an event somewhere inside, so that a cron beside it is a condition?"""
     if node["type"] in ("and", "or"):

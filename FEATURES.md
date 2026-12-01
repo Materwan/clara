@@ -39,7 +39,7 @@ All clients speak the same HTTP API (section 15) with their own token, and share
 
 ### Web site
 
-Sign in once by pasting a `web` token; the browser keeps an HttpOnly, Secure, SameSite=Strict cookie (30 days idle,
+Sign in once by pasting a `web` token (a token of another kind is refused with 403); the browser keeps an HttpOnly, Secure, SameSite=Strict cookie (30 days idle,
 90 days at most) and sends the `X-Clara-Web: 1` header with every call.
 
 The design is the first Clara site's ("Cyanotype"): a Prussian-blue navigation rail in both themes with Clara's

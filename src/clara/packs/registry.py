@@ -17,7 +17,6 @@ the conversation of an automation's run, never in a plain chat; one for chats on
 from __future__ import annotations
 
 import fnmatch
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -254,14 +253,6 @@ class Packs:
         if misplaced:
             raise PackError(f"Not for {'a chat' if where == 'chat' else 'an automation'}: {', '.join(misplaced)}.")
         return [pack.id for pack in PACKS if pack.id in wanted]
-
-    @staticmethod
-    def parse(text: str) -> list[str]:
-        try:
-            found = json.loads(text or "[]")
-        except ValueError:
-            return list(DEFAULT)
-        return [item for item in found if item in BY_ID] if isinstance(found, list) else list(DEFAULT)
 
     @staticmethod
     def starting_with(patterns) -> list[str]:

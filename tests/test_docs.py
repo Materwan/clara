@@ -5,15 +5,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from clara import console
-from clara.app import build_services, create_app, extend, open_database
+from clara.app import create_app
 from clara.events.store import KINDS as EVENT_KINDS
 from clara.gate import CLASSES
 from clara.runtime import KNOBS
 from clara.secrets import KNOWN_SECRETS
-from clara.settings import load_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 FEATURES = (ROOT / "FEATURES.md").read_text(encoding="utf-8")
@@ -22,19 +19,6 @@ SOURCE = ROOT / "src" / "clara"
 
 def missing(names) -> list[str]:
     return sorted(name for name in names if f"`{name}`" not in FEATURES)
-
-
-@pytest.fixture
-def everything(environ, tmp_path, llm):
-    """Services with every optional part on (the vault too), as on a configured machine."""
-    (tmp_path / "vault").mkdir()
-    settings = load_settings({**environ, "CLARA_VAULT_PATH": str(tmp_path / "vault")}, use_file=False)
-    db = open_database(settings)
-    s = build_services(settings, db, provider_factory=llm.factory)
-    extend(s)
-    yield s
-    s.traffic.close()
-    db.close()
 
 
 def test_every_tool_is_listed(everything):

@@ -550,6 +550,3 @@ def workspace_tools() -> list[Tool]:
             ("command",),
         ),
     ]
-
-
-WORKSPACE_TOOLS = frozenset(tool.name for tool in workspace_tools())

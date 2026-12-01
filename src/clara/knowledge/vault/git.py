@@ -12,7 +12,6 @@ from __future__ import annotations
 import base64
 import logging
 import os
-import re
 import subprocess
 import threading
 import time
@@ -24,7 +23,6 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 90  # seconds for one git command (a push to a slow remote)
 PUSH_DELAY = 5.0  # seconds after the last change before the push (several changes make one push)
-COMMIT_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 
 class GitError(Exception):
@@ -129,15 +127,6 @@ class GitSync:
         if check and done.returncode != 0:
             raise GitError((done.stderr or done.stdout or f"git {args[0]} failed").strip().splitlines()[-1])
         return done.stdout
-
-    def is_repository(self) -> bool:
-        try:
-            return (
-                self.git("rev-parse", "--is-inside-work-tree", check=False).strip() == "true"
-                and (self.root / ".git").exists()
-            )
-        except GitError:
-            return False
 
     def branch(self) -> str:
         try:
@@ -281,25 +270,6 @@ class GitSync:
             self.push()
 
     # --- history --------------------------------------------------------------------------------------
-    def log(self, path: str, limit: int = 15) -> list[tuple[str, str, str, str]]:
-        """(commit, date, author, subject) of the changes of one file, newest first."""
-        out = self.git(
-            "log",
-            f"-n{int(limit)}",
-            "--follow",
-            "--date=short",
-            "--format=%h%x09%ad%x09%an%x09%s",
-            "--",
-            path,
-            check=False,
-        )
-        rows = []
-        for line in out.splitlines():
-            parts = line.split("\t", 3)
-            if len(parts) == 4:
-                rows.append((parts[0], parts[1], parts[2], parts[3]))
-        return rows
-
     def changes(self, since: str, until: str) -> list[dict]:
         """The files touched by commits made from `since` to `until` (ISO instants), one row each, newest commit first:
         `{"path", "status" (created, changed, deleted), "authors", "subject", "at"}`. A file added and changed in the span is
@@ -403,25 +373,7 @@ class GitSync:
             check=False,
         )
 
-    def deleted_path(self, name: str) -> str:
-        """The path a note called `name` had when it was deleted (the latest), or ''."""
-        out = self.git("log", "--diff-filter=D", "--name-only", "--pretty=format:", "-n", "300", check=False)
-        wanted = name.strip().lower()
-        for line in out.splitlines():
-            line = line.strip()
-            if line.lower().endswith(".md") and line.rsplit("/", 1)[-1][:-3].lower() == wanted:
-                return line
-        return ""
-
-    def show(self, commit: str, path: str) -> str:
-        if not COMMIT_RE.match(commit):
-            raise GitError("that is not a commit id (use one from the history)")
-        return self.git("show", f"{commit}:{path}")
-
-    def exists_in_head(self, path: str) -> bool:
-        return bool(self.git("ls-files", "--", path, check=False).strip())
-
 
 def init_repository(root: Path, branch: str = "main") -> None:
-    """Make the folder a git repository (used by tests and by `/vault init`)."""
+    """Make the folder a git repository (used by tests)."""
     subprocess.run(["git", "init", "-q", "-b", branch, str(root)], check=True, capture_output=True)

@@ -16,7 +16,7 @@ change that adds one of these needs a decision written in [DECISIONS.md](DECISIO
 | Embeddings and semantic search | Heavy, and FTS5 serves one person's notes | FTS5 for facts, messages and the vault |
 | Public exposure of the app (Funnel, a public URL) | The tailnet is the perimeter: **the app is never public**. One door for events is, when you turn it on (`CLARA_EVENTS=on`, off by default): a second listener that serves `POST /v1/events/<source id>` and nothing else, published by Funnel on port 8443 or 10000 only | `tailscale serve` for the app; Funnel for the door alone, refused and turned off anywhere else (DECISIONS.md, « The events door and the GitHub webhook ») |
 | A shared GitHub token | Copying any private repository the token reached | Your fine-grained token and an explicit repository list |
-| Most vault tools (20 before) | Fewer, sharper tools | Seven, behind `open_second_brain` |
+| Most vault tools (20 before) | Fewer, sharper tools | Eight, behind `open_second_brain` |
 | Migrating the old data | A clean start without people and credits in the schema | The old server stays readable for a few weeks |
 
 ## Not planned

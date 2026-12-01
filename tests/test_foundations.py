@@ -150,11 +150,12 @@ async def test_a_local_only_conversation_refuses_a_hosted_model(client, services
     assert "local-only" in response.json()["error"]["message"]
 
 
-async def test_web_sign_in_needs_the_header_and_sets_a_strict_cookie(services, token):
+async def test_web_sign_in_needs_the_header_and_sets_a_strict_cookie(services):
     import httpx
 
     from clara.app import create_app
 
+    token = services.tokens.create("tester", "web")[1]
     transport = httpx.ASGITransport(app=create_app(services))
     async with httpx.AsyncClient(transport=transport, base_url="https://clara.test") as browser:
         refused = await browser.post("/v1/auth/web-login", json={"token": token})
@@ -169,6 +170,37 @@ async def test_web_sign_in_needs_the_header_and_sets_a_strict_cookie(services, t
         assert with_header.status_code == 200
         services.tokens.revoke("tester")
         assert (await browser.get("/v1/conversations", headers={"X-Clara-Web": "1"})).status_code == 401
+
+
+async def test_only_a_web_token_signs_in_to_the_web_site(services, token):
+    import httpx
+
+    from clara.app import create_app
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(services)), base_url="https://clara.test") as browser:
+        for client in ("cli", "console", "discord", "script"):
+            other = token if client == "cli" else services.tokens.create(f"a-{client}", client)[1]
+            refused = await browser.post("/v1/auth/web-login", json={"token": other}, headers={"X-Clara-Web": "1"})
+            assert refused.status_code == 403 and f"this one is a {client} token" in refused.json()["error"]["message"]
+            assert "set-cookie" not in refused.headers
+        assert (await browser.get("/v1/conversations", headers={"X-Clara-Web": "1"})).status_code == 401  # no session was made
+        assert services.tokens.verify(token) is not None  # nothing was revoked, and the address is not blocked:
+        assert (await browser.post("/v1/auth/web-login", json={"token": services.tokens.create("site", "web")[1]},
+                                   headers={"X-Clara-Web": "1"})).status_code == 200
+
+
+async def test_a_session_made_with_another_kind_of_token_is_signed_out(services, token):
+    import httpx
+
+    from clara.app import create_app
+    from clara.auth import COOKIE
+
+    older = services.web_sessions.start(services.tokens.verify(token))  # a cli token's session, made before the rule
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(services)), base_url="https://clara.test") as browser:
+        signed_out = await browser.get("/v1/conversations", headers={"X-Clara-Web": "1", "Cookie": f"{COOKIE}={older}"})
+        assert signed_out.status_code == 401
+        assert services.web_sessions.verify(older) is None
+        assert (await browser.get("/v1/conversations", headers={"Authorization": f"Bearer {token}"})).status_code == 200  # the token works
 
 
 async def test_repeated_wrong_tokens_block_the_address(services):

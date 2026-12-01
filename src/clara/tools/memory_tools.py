@@ -239,6 +239,3 @@ def memory_tools() -> list[Tool]:
             parallel=True,
         ),
     ]
-
-
-MEMORY_WRITE_TOOLS = frozenset({"remember", "forget"})

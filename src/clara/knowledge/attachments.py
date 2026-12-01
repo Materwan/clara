@@ -31,7 +31,6 @@ FRAME_SIDE = 768  # a frame is shrunk to this many pixels on its longest side
 MAX_DOCUMENT_BYTES = 30_000_000  # a PDF, a Word document or a text file
 MAX_DOCUMENT_CHARS = 150_000  # the text of all the documents of one message (the web site's limit too)
 MAX_NAME = 200
-IMAGE_TOKENS = 1_200  # what a picture is counted as in a prompt (an estimate: providers do not say)
 ANIMATED = ("image/gif", "image/webp")  # the types that can hold an animation
 
 

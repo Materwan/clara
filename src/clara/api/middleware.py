@@ -44,7 +44,7 @@ LIMITS: tuple[tuple[re.Pattern[str], int], ...] = (
     # the setting `dictation_max_bytes` (at most 100 MB) is checked by the route on the bytes as they arrive
     (re.compile(r"^/v1/dictation(/transcribe)?$"), 100 * MEGABYTE),
 )
-OPEN_PATHS = frozenset({"/health", "/v1/auth/web-login", "/v1/connections/google/callback"})
+OPEN_PATHS = frozenset({"/v1/auth/web-login", "/v1/connections/google/callback"})
 DEBUG_PATHS = ("/docs", "/openapi.json", "/redoc")
 
 

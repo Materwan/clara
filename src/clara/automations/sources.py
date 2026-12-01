@@ -58,7 +58,6 @@ MAX_KEPT = 5000  # events of a source kept: past this the oldest that no queued 
 RATE_PER_MINUTE = 60
 BODY_LIMIT = 64 * 1024
 MAX_AHEAD = timedelta(days=1)  # an event may not claim to be from further in the future than this
-PROOFS = ("bearer", "github_hmac")
 TYPES = ("text", "bool")
 REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 SIGNATURE = re.compile(r"sha256=([0-9a-fA-F]{64})")  # X-Hub-Signature-256: the hex of an HMAC-SHA256, either case

@@ -57,7 +57,7 @@ class WebSessions:
             self.db.execute("DELETE FROM web_sessions WHERE id = ?", (row["id"],))
             return None
         token = self.tokens.get(row["token_id"])
-        if token is None or token.revoked_at:
+        if token is None or token.revoked_at or token.client != "web":  # only a web token's session signs a browser in
             return None
         if idle.total_seconds() > TOUCH_SECONDS:
             self.db.execute("UPDATE web_sessions SET last_used_at = ? WHERE id = ?", (now_iso(), row["id"]))

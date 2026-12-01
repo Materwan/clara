@@ -31,7 +31,6 @@ from .paths import PathError, clean, open_read, open_write, resolve
 log = logging.getLogger(__name__)
 
 AUTHOR = ("Clara", "clara@localhost")
-READ_MAX_LINES = 1_000
 SEARCH_MAX_MATCHES = 80
 SEARCH_MAX_FILE = 2_000_000
 SEARCH_LINE = 240
@@ -258,12 +257,6 @@ class Workspace:
     def exists(self, relative: str) -> bool:
         try:
             return resolve(self.root, relative).exists()
-        except PathError:
-            return False
-
-    def is_dir(self, relative: str) -> bool:
-        try:
-            return resolve(self.root, relative).is_dir()
         except PathError:
             return False
 

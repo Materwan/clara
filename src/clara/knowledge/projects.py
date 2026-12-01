@@ -366,14 +366,6 @@ class Projects:
             return None
         return ProjectFile(row["path"], row["kind"], row["size"], row["source_id"], row["added_at"]), row["content"]
 
-    def totals(self, project_id: int) -> tuple[int, int]:
-        """(files, characters) of a project."""
-        with self._lock:
-            row = self._db.execute(
-                "SELECT COUNT(*), COALESCE(SUM(size), 0) FROM project_files WHERE project_id = ?", (project_id,)
-            ).fetchone()
-        return row[0], row[1]
-
     def add(self, project_id: int, files: list[ExtractedFile], source_id: int | None = None) -> Added:
         """Store files (one with the path of a file already there replaces it), as long as the project's
         limits allow; the others are skipped, with the reason."""

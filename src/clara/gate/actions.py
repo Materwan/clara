@@ -31,9 +31,7 @@ import re
 from dataclasses import dataclass, field
 
 LEVELS = ("read", "write", "destructive")
-EFFECTS = ("allow", "ask", "refuse")
 STRICTNESS = {"allow": 0, "ask": 1, "refuse": 2}
-MODES = ("interactive", "unattended")
 
 # The five built-in levels of the ladder the modes replaced (2026-11-13): « no tool » to « everything ». A class is tied to them by
 # key; the built-in default mode and `clara mode import-legacy` read the thresholds of CLASSES at these levels

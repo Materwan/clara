@@ -789,7 +789,8 @@ async def test_a_refused_refresh_token_raises_the_alert_once_and_marks_the_conne
 # The Connections page and its routes
 # ----------------------------------------------------------------------
 @pytest.fixture
-async def browser(services, token):
+async def browser(services):
+    token = services.tokens.create("site", "web")[1]
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(services)), base_url="https://clara.test") as http:
         signed = await http.post("/v1/auth/web-login", json={"token": token}, headers={"X-Clara-Web": "1"})
         assert signed.status_code == 200

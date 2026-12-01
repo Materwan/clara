@@ -1,4 +1,4 @@
-"""The slim second brain: an Obsidian vault with git sync, FTS5 search and seven tools."""
+"""The slim second brain: an Obsidian vault with git sync, FTS5 search and eight tools behind `open_second_brain`."""
 
 from __future__ import annotations
 

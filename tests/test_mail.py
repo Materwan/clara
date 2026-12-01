@@ -596,7 +596,8 @@ def test_a_sign_in_belongs_to_the_connection_it_was_started_for(services):
 
 
 @pytest.fixture
-async def browser(services, token):
+async def browser(services):
+    token = services.tokens.create("site", "web")[1]
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(services)), base_url="https://clara.test") as http:
         signed = await http.post("/v1/auth/web-login", json={"token": token}, headers={"X-Clara-Web": "1"})
         assert signed.status_code == 200

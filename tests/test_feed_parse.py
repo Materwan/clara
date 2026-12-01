@@ -296,6 +296,7 @@ async def test_a_feed_served_as_html_is_a_feed_an_xhtml_page_is_a_page_and_an_in
 def test_a_feed_that_starts_with_a_blank_line_is_read_and_a_heavy_one_is_not_slow():
     assert parse_feed(b"\n  \r\n" + rss("Blog", [item(1)]).encode()).title == "Blog"
     heavy = "".join(f"<item><title>T{n}</title><description><![CDATA[{'<p>x</p>' * 6000}]]></description></item>" for n in range(200))
-    started = time.monotonic()
+    started = time.process_time()  # CPU time: a loaded machine makes the wall clock wait, not the CPU work
     feed = parse_feed(f"<rss><channel><title>Heavy</title>{heavy}</channel></rss>".encode())
-    assert len(feed.items) == 200 and len(feed.items[0].summary) == 2000 and time.monotonic() - started < 3
+    # about 1.7 s on the dev machine: 10 s leaves room for a slow runner and still fails a parse that turns pathological
+    assert len(feed.items) == 200 and len(feed.items[0].summary) == 2000 and time.process_time() - started < 10

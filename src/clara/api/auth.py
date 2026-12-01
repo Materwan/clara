@@ -31,6 +31,8 @@ def web_login(body: WebLogin, request: Request, response: Response) -> dict:
         s.limiter.fail(address)
         s.traffic.record("auth_failure", path="/v1/auth/web-login", address=address)
         raise ApiError(401, "This token is not valid (or was revoked).")
+    if token.client != "web":  # a valid token of another kind: not a guess, so the limiter is not told
+        raise ApiError(403, f"Only a web token signs in to the web site; this one is a {token.client} token.")
     cookie = s.web_sessions.start(token)
     response.set_cookie(
         COOKIE, cookie, max_age=MAX_DAYS * 86400, httponly=True, secure=True, samesite="strict", path="/"
