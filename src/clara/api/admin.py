@@ -23,8 +23,11 @@ from ..runtime import KNOBS
 from ..secrets import CONNECTION_TOKENS, KNOWN_SECRETS, SecretError
 from ..secrets.store import EVENT_SOURCE_PREFIX
 from .common import ApiError, caller, event_stream, services, sse, with_keepalive
+from .modes import settled_by_you
 
 router = APIRouter(prefix="/v1", tags=["admin"])
+
+ADMIN_REFUSAL = console.ADMIN_ONLY  # tokens, secrets, settings, stop and updates: only scope `all`
 
 
 @router.get("/admin/status")
@@ -48,6 +51,7 @@ class NewToken(BaseModel):
 
 @router.post("/admin/tokens", status_code=201)
 def create_token(body: NewToken, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     try:
         info, secret = services(request).tokens.create(body.name, body.client, body.approvals)
     except TokenError as error:
@@ -61,6 +65,7 @@ class TokenChange(BaseModel):
 
 @router.patch("/admin/tokens/{name}")
 def change_token(name: str, body: TokenChange, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     try:
         return services(request).tokens.set_approvals(name, body.approvals).describe()
     except TokenError as error:
@@ -69,6 +74,7 @@ def change_token(name: str, body: TokenChange, request: Request) -> dict:
 
 @router.delete("/admin/tokens/{name}")
 def revoke_token(name: str, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     if name == caller(request).name:
         raise ApiError(409, "This is the token you are using: revoke it from another client.")
     try:
@@ -91,6 +97,7 @@ class SecretValue(BaseModel):
 
 @router.put("/admin/secrets/{name}")
 def set_secret(name: str, body: SecretValue, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if name not in KNOWN_SECRETS or name in CONNECTION_TOKENS:
         raise ApiError(
@@ -106,6 +113,7 @@ def set_secret(name: str, body: SecretValue, request: Request) -> dict:
 
 @router.delete("/admin/secrets/{name}")
 def unset_secret(name: str, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if name.startswith(
         EVENT_SOURCE_PREFIX
@@ -130,6 +138,7 @@ class SettingValue(BaseModel):
 
 @router.put("/admin/settings/{key}")
 def set_setting(key: str, body: SettingValue, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     if key not in KNOBS or key in ("debug_until", "sandbox_image"):
         raise ApiError(404, f"Unknown or read-only setting {key}.")
     try:
@@ -144,6 +153,7 @@ class Debug(BaseModel):
 
 @router.post("/admin/debug")
 def debug(body: Debug, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     return {"debug_until": set_debug(services(request), body.on)}
 
 
@@ -215,11 +225,13 @@ class Stop(BaseModel):
 
 @router.post("/admin/stop")
 def stop(body: Stop, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     return {"message": services(request).lifecycle.stop(force=body.now)}
 
 
 @router.post("/admin/restart")
 def restart(body: Stop, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.updater is None or not s.updater.launched:
         raise ApiError(409, "Restarting needs the launcher (clara-launcher under systemd).")
@@ -236,6 +248,7 @@ def backups(request: Request) -> dict:
 
 @router.post("/admin/backups")
 async def backup_now(request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.backups is None:
         raise ApiError(404, "Backups are not available.")
@@ -261,6 +274,7 @@ class Update(BaseModel):
 
 @router.post("/admin/update")
 async def update(body: Update, request: Request) -> dict:
+    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.updater is None:
         raise ApiError(404, "Updates are not available.")

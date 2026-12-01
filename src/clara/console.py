@@ -78,6 +78,11 @@ async def _status(s: Services, args: list[str], token: TokenInfo) -> str:
     return "\n".join(lines)
 
 
+# a token that changed tokens, secrets, settings or the process could raise its own scope: only scope `all` (also api/admin.py)
+ADMIN_ONLY = "This token may not change the server's administration: only a token with scope `all` can."
+ADMIN_REFUSAL = f"Error: {ADMIN_ONLY}"
+
+
 def _provider(s: Services, args: list[str], token: TokenInfo) -> str | Awaitable[str]:
     if not args or args[0] == "list":
         return "\n".join(
@@ -91,6 +96,8 @@ def _provider(s: Services, args: list[str], token: TokenInfo) -> str | Awaitable
     provider_id = rest[0]
     try:
         if action in ("enable", "disable"):
+            if token.approvals != "all":
+                return ADMIN_REFUSAL
             enabled = s.providers.set_enabled(provider_id, action == "enable")
             s.providers.forget_backends(provider_id)
             return f"Enabled providers: {', '.join(enabled) or '(none)'}"
@@ -109,6 +116,8 @@ def _provider(s: Services, args: list[str], token: TokenInfo) -> str | Awaitable
 def _model(s: Services, args: list[str], token: TokenInfo) -> str:
     if not args:
         return f"Default model: {s.runtime.get('default_model') or '(none)'}"
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     ref = args[0]
     try:
         provider_id, _ = split_ref(ref)
@@ -124,6 +133,8 @@ async def _models(s: Services, args: list[str], token: TokenInfo) -> str:
     if args and args[0] in ("show", "hide"):
         if len(args) < 2:
             return "Usage: /models show|hide <provider:model>..."
+        if token.approvals != "all":
+            return ADMIN_REFUSAL
         try:
             s.catalog.set_shown(args[1:], args[0] == "show")
         except ProviderError as error:
@@ -143,6 +154,8 @@ async def _models(s: Services, args: list[str], token: TokenInfo) -> str:
 def _fallbacks(s: Services, args: list[str], token: TokenInfo) -> str:
     if not args:
         return "Fallbacks: " + (", ".join(s.runtime.get("fallbacks")) or "(none)")
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     refs = [] if args == ["clear"] else args
     for ref in refs:
         try:
@@ -157,6 +170,8 @@ def _fallbacks(s: Services, args: list[str], token: TokenInfo) -> str:
 def _upkeep(s: Services, args: list[str], token: TokenInfo) -> str:
     if not args:
         return f"Side jobs model: {s.runtime.get('upkeep_model') or '(the default model)'}"
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     ref = "" if args[0] in ("none", "default") else args[0]
     try:
         s.runtime.set("upkeep_model", ref)
@@ -172,6 +187,8 @@ def _tokens(s: Services, args: list[str], token: TokenInfo) -> str:
             + (f" REVOKED {t.revoked_at}" if t.revoked_at else "")
             for t in s.tokens.list()
         )
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     action, *rest = args
     try:
         if action == "create" and len(rest) >= 2:
@@ -209,6 +226,8 @@ def _secrets(s: Services, args: list[str], token: TokenInfo) -> str:
         return "\n".join(
             f"{item['name']:<24} {'set' if item['set'] else '-':<4} {item['purpose']}" for item in s.secrets.status()
         )
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     if args[0] == "unset" and len(args) == 2:
         if args[1].startswith(EVENT_SOURCE_PREFIX):  # the secret of an event source goes with its source
             return f"Unknown secret {args[1]}."
@@ -555,6 +574,8 @@ def _debug(s: Services, args: list[str], token: TokenInfo) -> str:
     from .ops.status import set_debug
 
     if args and args[0] in ("on", "off"):
+        if token.approvals != "all":
+            return ADMIN_REFUSAL
         until = set_debug(s, args[0] == "on")
         return f"Debug content log {'on until ' + until if until else 'off (and its file deleted)'}."
     until = s.runtime.get("debug_until")
@@ -615,12 +636,16 @@ async def _dictation(s: Services, args: list[str], token: TokenInfo) -> str:
 
 
 def _stop(s: Services, args: list[str], token: TokenInfo) -> str:
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     return s.lifecycle.stop(force=bool(args and args[0] == "now"))
 
 
 def _restart(s: Services, args: list[str], token: TokenInfo) -> str:
     from .ops.lifecycle import EXIT_RESTART
 
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     if not s.settings.releases_dir or s.updater is None or not s.updater.launched:
         return "Restart needs the launcher (clara-launcher under systemd): use systemctl restart clara instead."
     return s.lifecycle.stop(force=bool(args and args[0] == "now"), exit_code=EXIT_RESTART)
@@ -630,6 +655,8 @@ async def _backup(s: Services, args: list[str], token: TokenInfo) -> str:
     if s.backups is None:
         return "Backups are not available."
     if args and args[0] == "now":
+        if token.approvals != "all":
+            return ADMIN_REFUSAL
         result = await s.backups.run(manual=True)
         return result
     return (
@@ -650,6 +677,8 @@ async def _update(s: Services, args: list[str], token: TokenInfo) -> str:
             )
             or "No release found."
         )
+    if token.approvals != "all":
+        return ADMIN_REFUSAL
     return await s.updater.start(args[0])
 
 

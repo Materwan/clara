@@ -140,13 +140,13 @@ strict Content-Security-Policy (scripts, styles, fonts and connections from the 
 | Command | Does |
 | --- | --- |
 | `/status` | Version, state, models, storage, Tailscale, the events door (when it is on), backups, alerts |
-| `/provider [list] \| enable\|disable\|check <id>` | Model providers |
-| `/model [provider:model]` | Show or set the default model |
-| `/models [refresh] \| show\|hide <ref>...` | The catalogue; `*` marks models shown in pickers; a model that does not work says why |
-| `/fallbacks [<ref>... \| clear]` | Models asked in turn when one fails |
-| `/upkeep [<ref> \| none]` | The model of titles and summaries |
-| `/tokens [list] \| create \| revoke \| approvals` | Client tokens (revoking works at once) |
-| `/secrets [list] \| set <name> <value> \| unset <name>` | The encrypted secrets store |
+| `/provider [list] \| enable\|disable\|check <id>` | Model providers; `enable` and `disable` need scope `all` |
+| `/model [provider:model]` | Show or set the default model; setting needs scope `all` |
+| `/models [refresh] \| show\|hide <ref>...` | The catalogue; `*` marks models shown in pickers; a model that does not work says why; `show` and `hide` need scope `all` |
+| `/fallbacks [<ref>... \| clear]` | Models asked in turn when one fails; setting needs scope `all` |
+| `/upkeep [<ref> \| none]` | The model of titles and summaries; setting needs scope `all` |
+| `/tokens [list] \| create \| revoke \| approvals` | Client tokens (revoking works at once); everything but `list` needs scope `all` |
+| `/secrets [list] \| set <name> <value> \| unset <name>` | The encrypted secrets store; everything but `list` needs scope `all` |
 | `/school [status] \| disconnect <moodle\|auriga> \| forget-password` | Moodle and Auriga: who is connected, whether a sign-in lapsed, when the Auriga one lapses and whether a school password is kept (yes or no, never what it is), forget a site's token (Auriga's also forgets the password), or `forget-password`, which only a token that may answer every request can do. Signing in, and keeping the password, is the Connections page or `clara moodle connect`, `clara auriga connect` (the console never sets or shows the password) |
 | `/automations [list] \| show \| add \| edit \| on \| off \| run \| del \| test \| runs \| events` | Automations: what Clara does when a trigger holds (a mail arrives, a time comes); `add <name> '<json>'` takes `when`, the trigger tree, and the other fields |
 | `/sources [list] \| fire <source> [field=value ...]` | The event sources (programs that tell Clara something happened; made with `POST /v1/event-sources`): list them, or fire an event of one with your token |
@@ -154,16 +154,16 @@ strict Content-Security-Policy (scripts, styles, fonts and connections from the 
 | `/mode [list] \| show <name\|default> \| conversation\|project\|automation <id> [<name>\|follow] \| new <name> [<pack,pack>] \| packs <name> <pack,pack> \| delete <name> [<conversations> <automation conversations> <automations> <projects>] \| verdict <name> <approve\|ask\|refuse> [tool=…] [class=…] [target=…] [tainted=<verdict>] \| unverdict <name> [tool=…] [class=…] [target=…] \| test <tool> <json> [mode=<name>] [tainted] \| import-legacy` | The modes: list them, show one (the default mode too), set the mode of a conversation, project or automation (or `follow`), make one, set its packs, delete one (the first call says how many conversations, automation conversations, automations and projects use it and the line to confirm with those numbers), set or remove a verdict line, test a call, or print a `default-mode.toml` made from the old levels and rules (`import-legacy`, see Operations); everything but `list`, `show` and `test` needs a token that may answer every request (scope `all`) |
 | `/dictation [status] \| fetch-model` | Voice dictation: whether it is installed and the speech model fetched, or download the model (the only command or request that makes dictation use the network) |
 | `/approvals [list] \| allow\|refuse <id>` | Pending approval requests |
-| `/debug [on\|off]` | Full prompts and answers to the debug log for one hour |
+| `/debug [on\|off]` | Full prompts and answers to the debug log for one hour; `on` and `off` need scope `all` |
 | `/usage [24h\|7d\|30d\|90d\|365d\|all] [day\|model\|kind\|provider\|client]` | Token statistics |
 | `/alerts [clear <key>]` | Active and recent alerts |
 | `/audit [n]` | The last gate decisions |
 | `/undo [commit]` | Revert the last workspace change (or a given commit) |
 | `/vault [status\|sync\|reindex]` | The Obsidian vault |
-| `/backup [now]` | Local backups (and the remote copy) |
-| `/update [list \| <tag>]` | Tagged releases: list, or install one (preflight, then restart) |
-| `/restart [now]` | Stop and start again (the same release) |
-| `/stop [now]` | Graceful stop (`now`: cut running answers) |
+| `/backup [now]` | Local backups (and the remote copy); `now` needs scope `all` |
+| `/update [list \| <tag>]` | Tagged releases: list, or install one (preflight, then restart); installing needs scope `all` |
+| `/restart [now]` | Stop and start again (the same release; scope `all` only) |
+| `/stop [now]` | Graceful stop (`now`: cut running answers; scope `all` only) |
 
 `clara-admin [--url URL] [--token-file F] [--save-token] [command…]`: interactive, or one command then exit.
 
@@ -2267,35 +2267,35 @@ keep-alive every 15 s.
 | `GET /v1/audit` | The audit log |
 | `GET /v1/models` | What a model picker shows |
 | `GET /v1/admin/providers` | Providers |
-| `PUT /v1/admin/providers/{provider_id}` | Enable or disable one |
+| `PUT /v1/admin/providers/{provider_id}` | Enable or disable one (scope `all` only) |
 | `POST /v1/admin/providers/{provider_id}/check` | Check one |
 | `GET /v1/admin/models` | The catalogue (`refresh=true` to list again); each model has a `fit` (`works`: true, false, or null when unknown; `why`) |
-| `PATCH /v1/admin/models` | Show or hide models in pickers |
-| `PUT /v1/admin/models/default` | The default model |
-| `PUT /v1/admin/models/upkeep` | The side-jobs model |
-| `PUT /v1/admin/models/fallbacks` | The fallback list |
+| `PATCH /v1/admin/models` | Show or hide models in pickers (scope `all` only) |
+| `PUT /v1/admin/models/default` | The default model (scope `all` only) |
+| `PUT /v1/admin/models/upkeep` | The side-jobs model (scope `all` only) |
+| `PUT /v1/admin/models/fallbacks` | The fallback list (scope `all` only) |
 | `GET /v1/admin/status` | Status (section 13) |
 | `GET /v1/admin/tokens` | Tokens |
-| `POST /v1/admin/tokens` | Create one (the secret is shown once) |
-| `PATCH /v1/admin/tokens/{name}` | Change its approval scope |
-| `DELETE /v1/admin/tokens/{name}` | Revoke it (not the one you are using) |
+| `POST /v1/admin/tokens` | Create one (the secret is shown once; scope `all` only) |
+| `PATCH /v1/admin/tokens/{name}` | Change its approval scope (scope `all` only) |
+| `DELETE /v1/admin/tokens/{name}` | Revoke it (not the one you are using; scope `all` only) |
 | `GET /v1/admin/secrets` | Secrets: set or not, and when, never values; each with its `group` (Model providers, Web search, GitHub, Google, Vault and backups, Other), a `link` to the page of its provider where its value is made (or to the Connections page, for the refresh tokens), and whether it is `settable` by hand |
-| `PUT /v1/admin/secrets/{name}` | Set one |
-| `DELETE /v1/admin/secrets/{name}` | Remove one |
+| `PUT /v1/admin/secrets/{name}` | Set one (scope `all` only) |
+| `DELETE /v1/admin/secrets/{name}` | Remove one (scope `all` only) |
 | `GET /v1/admin/settings` | Runtime settings |
-| `PUT /v1/admin/settings/{key}` | Change one |
-| `POST /v1/admin/debug` | The debug content log on (one hour) or off |
+| `PUT /v1/admin/settings/{key}` | Change one (scope `all` only) |
+| `POST /v1/admin/debug` | The debug content log on (one hour) or off (scope `all` only) |
 | `GET /v1/admin/commands` | The console commands |
 | `POST /v1/admin/command` | Run a console command |
 | `GET /v1/admin/usage` | Usage statistics |
 | `GET /v1/admin/usage/history` | The last model calls |
 | `GET /v1/admin/logs/stream` | The live log (server-sent events): the last lines, then each new one; `source` (`all`, `app`, `traffic`) and `level` (`INFO`, `WARNING`, `ERROR`, a minimum) |
-| `POST /v1/admin/stop` | Stop (graceful, or `now`) |
-| `POST /v1/admin/restart` | Restart through the launcher |
+| `POST /v1/admin/stop` | Stop (graceful, or `now`; scope `all` only) |
+| `POST /v1/admin/restart` | Restart through the launcher (scope `all` only) |
 | `GET /v1/admin/backups` | Backups |
-| `POST /v1/admin/backups` | Back up now |
+| `POST /v1/admin/backups` | Back up now (scope `all` only) |
 | `GET /v1/admin/releases` | Releases and the updater's state |
-| `POST /v1/admin/update` | Install a release |
+| `POST /v1/admin/update` | Install a release (scope `all` only) |
 | `GET /v1/admin/alerts` | Active and recent alerts |
 | `GET /v1/admin/discord` | The Discord page: the bot's state, its channels, the category routes, the last test, and the mirror (conversations in Discord, a stop and its reason) |
 | `POST /v1/admin/discord/resume` | Start the Discord mirror again after it stopped at a Discord limit |

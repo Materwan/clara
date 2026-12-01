@@ -9,6 +9,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 **A script can no longer make the host's git run a command (audit SEC-1, critical).** A git repository a script left in the workspace (its `.git` with a filter driver in its config) made the server's `git status` and `git add` run that command as the `clara` user, outside the sandbox. Before each workspace commit every nested `.git` is now removed, so a cloned repository is committed as plain files and loses its history; gitlinks are kept out of the index, git runs with submodules ignored, and a run's commit takes the workspace lock. No migration, no new setting.
 
+**Only a token with scope `all` changes the administration (audit API-1).** The writes of the Admin and Models pages' routes (tokens, secrets, runtime settings, debug, stop, restart, back up now, update, providers, models) answer 403 to a token without approval scope `all`, and the console's commands that change the same things (`/tokens` and `/secrets` but `list`, `/stop`, `/restart`, `/update <tag>`, `/provider enable|disable`, `/model`, `/models show|hide`, `/fallbacks`, `/upkeep`, `/debug on|off`, `/backup now`; their reading forms stay open) answer `Error: …`: before, any token, the Discord bot's included, could make itself `all`. The island and the phone (`script` tokens with `--approvals all`) and the web site are unchanged. No migration.
+
 ## v1.8.1 — 27/11/2026
 
 **Sub agents follow their mode after outside content, Clara answers during a wait, and the side panel folds.**
