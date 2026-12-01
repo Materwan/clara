@@ -791,8 +791,11 @@ class Conversations:
             shown.append(entry)
         return shown
 
-    def search(self, query: str, limit: int = 10, exclude: str | None = None) -> list[dict]:
-        """Messages of earlier conversations that match, newest first (incognito conversations are never searched)."""
+    def search(
+        self, query: str, limit: int = 10, exclude: str | None = None, *, local_only: bool = False
+    ) -> list[dict]:
+        """Messages of earlier conversations that match, newest first (incognito conversations are never searched, and
+        local-only ones only from a local-only conversation: `local_only`)."""
         match = fts_query(query)
         if not match:
             return []
@@ -800,7 +803,8 @@ class Conversations:
             "SELECT m.id, m.conversation_id, m.role, m.created_at, c.title,"
             " snippet(messages_fts, 0, '«', '»', '…', 24) AS excerpt"
             " FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN conversations c ON c.id = m.conversation_id"
-            " WHERE messages_fts MATCH ? AND c.incognito = 0 AND c.id IS NOT ? ORDER BY bm25(messages_fts), m.id DESC LIMIT ?",
-            (match, exclude, limit),
+            " WHERE messages_fts MATCH ? AND c.incognito = 0 AND (c.local_only = 0 OR ?) AND c.id IS NOT ?"
+            " ORDER BY bm25(messages_fts), m.id DESC LIMIT ?",
+            (match, int(local_only), exclude, limit),
         )
         return [dict(row) for row in rows]

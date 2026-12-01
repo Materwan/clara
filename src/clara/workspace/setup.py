@@ -19,6 +19,7 @@ def install(s: Services) -> None:
     workspace.ensure()
     s.workspace = workspace
     s.provenance = Provenance(s.db, workspace)
+    workspace.committed = s.provenance.inherit
     image = s.runtime.get("sandbox_image") or settings.sandbox_image
     s.sandbox = Sandbox(settings, workspace, s.db, image)
     s.sandbox.recover()

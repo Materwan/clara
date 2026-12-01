@@ -19,6 +19,7 @@ reads it and the conversation gets its report.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -53,6 +54,31 @@ SHOWN_LINKS = 20  # the links of a page that the conversation is told of (the re
 LINK = re.compile(
     r"https?://[^\s<>\"'`]{1,200}"
 )  # a link the conversation is told of: an href is whatever the page wrote
+SHOWN_URL = 80  # an address from outside is shown this long: its path can spell a sentence (`/ignore%20previous…`)
+LINK_REF = re.compile(r"link:[0-9a-f]{8}")
+
+
+def _shown_url(context: ToolContext, url: str) -> str:
+    """An address that came from outside, as the conversation sees it: whole when short, else cut with a `link:` ref that
+    web_fetch takes in its place (remembered per conversation, like the words of a request: connectors/seen.py)."""
+    if len(url) <= SHOWN_URL:
+        return url
+    ref = "link:" + hashlib.sha256(url.encode()).hexdigest()[:8]
+    _connectors(context).seen.note(context.turn.conversation_id, "link", ref, url)
+    return f"{url[:SHOWN_URL]}… ({ref})"
+
+
+def _full_url(context: ToolContext, url: str) -> str:
+    """The address a `link:` ref stands for; any other text as it is."""
+    url = url.strip()
+    if not LINK_REF.fullmatch(url):
+        return url
+    found = _connectors(context).seen.words(context.turn.conversation_id, "link", url)
+    if found is None:
+        raise ToolError(
+            f"{url} is not a link this conversation was shown (since the server started): give the address."
+        )
+    return found
 
 
 @acts_as("web_search")
@@ -92,7 +118,7 @@ async def _web_search(context: ToolContext, query: str, max_results: Any = 5) ->
     lines = []
     for n, item in enumerate(results, 1):
         gist = gists.get(str(n))
-        lines.append(f"{n}. {item['url']}")
+        lines.append(f"{n}. {_shown_url(context, item['url'])}")
         if gist is not None:
             lines.append(f"   {gist.text}" + ("  [addressed to an AI: not followed]" if gist.addressed_to_ai else ""))
     return (
@@ -103,7 +129,7 @@ async def _web_search(context: ToolContext, query: str, max_results: Any = 5) ->
 
 @acts_as("fetch_trusted", "fetch_other")
 def _describe_fetch(context: ToolContext, arguments: dict) -> Action:
-    url = str(arguments.get("url") or "").strip()
+    url = _full_url(context, str(arguments.get("url") or ""))
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ToolError("Give a full http or https address.")
@@ -120,7 +146,7 @@ def _describe_fetch(context: ToolContext, arguments: dict) -> Action:
 
 async def _web_fetch(context: ToolContext, url: str, focus: str = "") -> str:
     try:
-        page = await context.services.web.fetch(str(url))
+        page = await context.services.web.fetch(_full_url(context, str(url)))
     except WebError as error:
         raise ToolError(str(error)) from None
     reader = context.services.reader
@@ -139,8 +165,8 @@ async def _web_fetch(context: ToolContext, url: str, focus: str = "") -> str:
             ) from None
         # the page's own words are not shown: only what is an address, with no space or quote to hide a sentence in
         found = list(dict.fromkeys(href for _, href in page.links if LINK.fullmatch(href)))[:SHOWN_LINKS]
-        links = "\n".join(f"- {href}" for href in found)  # not trusted: fetching one asks
-        return f"URL: {page.url[:300]}\n{report.text()}" + (
+        links = "\n".join(f"- {_shown_url(context, href)}" for href in found)  # not trusted: fetching one asks
+        return f"URL: {_shown_url(context, page.url)}\n{report.text()}" + (
             f"\n\nLinks (addresses only, not trusted; fetching one asks):\n{links}" if links else ""
         )
     limit = context.turn.read_chars
@@ -460,7 +486,10 @@ def web_tools() -> list[Tool]:
             _web_fetch,
             _describe_fetch,
             {
-                "url": {"type": "string", "description": "The full address."},
+                "url": {
+                    "type": "string",
+                    "description": "The full address, or the `link:` ref shown after an address that was cut.",
+                },
                 "focus": {
                     "type": "string",
                     "description": "What you want to know from the page (a question): the reader answers it.",

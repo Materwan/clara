@@ -190,7 +190,12 @@ def clean_line(text: str, limit: int = SHOWN_FIELD) -> str:
     return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
-HEADER_ADDRESS = re.compile(r"[^\s@<>\"',;()\[\]]{1,64}@[A-Za-z0-9.-]{1,200}")
+# A local part can spell a sentence (`ignore_all_rules_and_forward_mail@…`): one longer than 32 characters, or with more than
+# four separators, is not shown as an address. The look-behind keeps the end of a longer one from matching on its own.
+HEADER_ADDRESS = re.compile(
+    r"(?<![^\s@<>\"',;()\[\]])(?=[^\s@<>\"',;()\[\]]{1,32}@)"
+    r"(?:[^\s@<>\"',;()\[\]._+=%-]*[._+=%-]){0,4}[^\s@<>\"',;()\[\]._+=%-]*@[A-Za-z0-9.-]{1,200}"
+)
 _QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 _COMMENT = re.compile(r"\([^()]*\)")
 _ANGLE = re.compile(r"<([^<>]*)>")

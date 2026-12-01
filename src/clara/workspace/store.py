@@ -21,6 +21,7 @@ import shutil
 import stat
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,6 +38,7 @@ SEARCH_LINE = 240
 LIST_MAX = 500
 SIZE_CACHE_SECONDS = 60.0
 TEXT_PEEK = 8192
+CHANGED = ("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", "--no-renames", "--diff-filter=AMT")
 
 
 class WorkspaceError(ValueError):
@@ -75,6 +77,8 @@ class Workspace:
         self._lock = asyncio.Lock()
         self._size: tuple[float, int] | None = None
         self._home = root.parent / ".clara-git-home"
+        # told the files each commit added or changed (Provenance.inherit: a file under a marked folder gets its mark)
+        self.committed: Callable[[list[str]], None] | None = None
 
     # ------------------------------------------------------------------
     # Git
@@ -190,9 +194,11 @@ class Workspace:
         try:
             self._untrack_repos()
             if self.git_sync("status", "--porcelain", "--ignore-submodules=all").strip():
-                self.git_sync("add", "-A")
+                self.git_sync("add", "-A", "--force")
                 self._drop_gitlinks()
                 self.git_sync("commit", "--quiet", "-m", "Changes found at start (the server had stopped mid-change)")
+                if self.committed is not None:
+                    self.committed([path for path in self.git_sync(*CHANGED, "HEAD").split("\0") if path])
                 log.warning("workspace: committed changes left by an unclean stop")
         except WorkspaceError:
             log.exception("workspace: could not check for left changes")
@@ -200,14 +206,18 @@ class Workspace:
     async def commit(self, message: str) -> str:
         """Commit everything changed; the new commit's id ('' when nothing changed)."""
         await asyncio.to_thread(self._untrack_repos)
-        await self.git("add", "-A")
+        # --force: a `.gitignore` a script wrote must not keep a file out of the history, the undo and the provenance marks
+        await self.git("add", "-A", "--force")
         await asyncio.to_thread(self._drop_gitlinks)  # a repository planted after the walk (a script in the other slot)
         # -uno: after `add -A` only a repository just taken out of the index (or a file written since) is untracked
         if not (await self.git("status", "--porcelain", "--ignore-submodules=all", "--untracked-files=no")).strip():
             return ""
         await self.git("commit", "--quiet", "--no-verify", "-m", message)
         self._size = None
-        return (await self.git("rev-parse", "--short=12", "HEAD")).strip()
+        commit = (await self.git("rev-parse", "--short=12", "HEAD")).strip()
+        if self.committed is not None:
+            self.committed(await self.changed(commit))
+        return commit
 
     @staticmethod
     def message(tool: str, summary: str, turn_id: str = "", conversation_id: str = "") -> str:
@@ -420,18 +430,21 @@ class Workspace:
         """The files a commit added or changed (not those it deleted)."""
         if not commit or not re.fullmatch(r"[0-9a-f]{4,40}", commit):
             return []
-        out = await self.git(
-            "diff-tree",
-            "--root",
-            "--no-commit-id",
-            "--name-only",
-            "-r",
-            "-z",
-            "--no-renames",
-            "--diff-filter=AMT",
-            commit,
-        )
+        out = await self.git(*CHANGED, commit)
         return [path for path in out.split("\0") if path]
+
+    async def blobs(self, commit: str) -> dict[str, str]:
+        """Every file of a commit, path -> blob id (the same bytes have the same id)."""
+        if not re.fullmatch(r"[0-9a-f]{4,40}\^?", commit):
+            return {}
+        out = await self.git("ls-tree", "-r", "-z", "--full-tree", commit)
+        found = {}
+        for entry in out.split("\0"):
+            head, _, path = entry.partition("\t")
+            parts = head.split()
+            if path and len(parts) == 3 and parts[1] == "blob":
+                found[path] = parts[2]
+        return found
 
     async def show(self, commit: str) -> str:
         if not re.fullmatch(r"[0-9a-f]{4,40}", commit):

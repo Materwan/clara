@@ -153,7 +153,9 @@ def _recall(context: ToolContext, query: str, include_old: Any = False) -> str:
 
 
 def _search_history(context: ToolContext, query: str) -> str:
-    found = context.services.conversations.search(str(query), HISTORY_LIMIT, exclude=context.turn.conversation_id)
+    found = context.services.conversations.search(
+        str(query), HISTORY_LIMIT, exclude=context.turn.conversation_id, local_only=context.turn.local_only
+    )
     if not found:
         return "Nothing found in earlier conversations."
     lines = [

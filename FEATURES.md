@@ -418,7 +418,8 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
 - **Local only:** the conversation is answered only by local Ollama hosts (no fallback ever reaches a hosted
   provider, and titles and summaries are written locally too); the web, GitHub and Drive tools are not offered, and
   the gate refuses, whatever the mode, anything that would send something off the machine: web search and fetch,
-  GitHub and Drive, scripts with network, and vault changes when the vault pushes to its remote.
+  GitHub and Drive, scripts with network, and vault changes when the vault pushes to its remote. Its `notify`, `remind` and
+  `add_task` show on every client but Discord (a list of clients that names Discord is refused), and `update_task` is refused on a task shown on Discord or on every client.
 - **Attachments:** PDF (also those encrypted with an empty password; at most 500 pages), Word (`.docx`; its text part may unpack to 10 MB at most, counted as it unpacks), text and code files, still
   pictures (8 MB) and animated GIF or WebP (30 MB; 6 frames are shown to the model); 4 files and 34 MB in all per
   message (so that, base64-encoded, they fit the 48 MB request; the web site checks before sending). A picture goes to models that see
@@ -606,7 +607,7 @@ The same sentence may stand in several memories.
 - **Recall:** full-text search (SQLite FTS5: any case, accents ignored, word starts). The prompt carries pinned facts
   first, then the newest, within `CLARA_FACTS_TOKEN_BUDGET` (2,000 tokens); the model is told how many were left out
   and finds them with `recall_facts`.
-- **History search:** `search_history` searches every earlier conversation (FTS5 over messages), with dates and excerpts.
+- **History search:** `search_history` searches every earlier conversation (FTS5 over messages), with dates and excerpts; a local-only one only from a local-only conversation.
 
 **The memory of a project or an automation**
 
@@ -1196,7 +1197,7 @@ the time of the last look, the last error (fixed words, never a site's text) and
   summarised by the side-jobs model, or cut shorter if it fails); `read_conversation` gives one in full, a page at a time;
   `day_activity` the tasks done and the open ones that may be done, reminders that fired, automation runs and what Clara
   did through the gate. **Who may read what:** an incognito conversation is never read; a local-only one only from a
-  local-only conversation; what a conversation nobody may read made (a task, a note, a file) stays out too. With no date,
+  local-only conversation; what a conversation nobody may read made (a task, a note, a file, a reminder that fired) stays out too, and so does a run of a local-only automation. With no date,
   a tool means the day of the automation run it is in (the local date of the moment the run was due), else today.
 - **Files of a day without their content:** `files_created` lists them, one short line each (reference, what happened,
   when, who, lines added and removed, size, a few words of what it is), at most 60 at a time: the workspace and the vault
@@ -1242,11 +1243,14 @@ script makes are one commit after the run, and any commit can be undone (`/undo`
   executable, at `/skill`, for that run alone.
 - **Script limits:** `CLARA_RUN_TIMEOUT` (120 s; `CLARA_RUN_MAX_TIMEOUT` 900 s), `CLARA_RUN_MEMORY` (1g),
   `CLARA_RUN_CPUS` (2), `CLARA_RUN_PIDS` (256), `CLARA_RUN_SLOTS` (2 at once, apart from the model slots). The model
-  gets the exit code and the first `CLARA_RUN_OUTPUT` (64 KB) of output; the full log (10 MB at most) is kept.
+  gets the exit code and the first `CLARA_RUN_OUTPUT` (64 KB) of output; the full log (10 MB at most) is kept. With the network
+  and the reader on, that output is read by the quarantined reader and the model gets its report (none if it fails).
 - **Image:** `CLARA_SANDBOX_IMAGE`, or the image a release pins by digest (Python 3.12 with numpy, pandas, matplotlib,
   requests, and common command-line tools).
 - **Where a file comes from:** a file that arrived from outside (an email attachment saved by `mail_attachment_save`; what a script changed
-  when it ran with the network, and that run's log) is marked `quarantine`; a file written by Clara (`ws_write`, `ws_edit`, `ws_move`, a script)
+  when it ran with the network, and that run's log; a `.gitignore` does not hide a file from the commit, so none is left out) is marked `quarantine`;
+  a file a script writes with the very bytes a marked file had before the run (a `cp` or an `mv`) gets that file's mark;
+  a file committed under a marked folder (a clone marked as one path before nested repositories were committed as files) gets the folder's mark; a file written by Clara (`ws_write`, `ws_edit`, `ws_move`, a script)
   after the conversation read untrusted content is marked `tainted`. The marks are in the database (never in the workspace),
   follow the file when it is moved (`ws_move`: the new path gets them, the old path keeps them) and are kept when it is deleted (`ws_delete`, `DELETE /v1/workspace/file`): an undo of a move or a delete brings the file back marked as it was, and what you had trusted is still trusted if the bytes are the same. A move over a marked file keeps the stricter kind and drops the trust. The mark of a path with no file is not listed. Reading a marked file (`ws_read`, a match of `ws_search`) taints the
   conversation, even a new one, and its later turns; a `quarantine` file is read by the quarantined reader (section 8), a
@@ -1269,9 +1273,9 @@ script makes are one commit after the run, and any commit can be undone (`/undo`
   once will not help. A key Brave refuses raises the `brave` alert (over once the key is replaced or removed);
   searches go on through SearXNG. The web tools are offered while a Brave key or `CLARA_SEARXNG_URL` is set. The search
   words go to Brave (and, as before, to the engines SearXNG asks). With the reader on, a result is its address (the search
-  engine's) and a one-line gist the quarantined reader wrote; the title and the snippet are not shown. If
+  engine's, cut to 80 characters with a `link:` ref that `web_fetch` takes in its place) and a one-line gist the quarantined reader wrote; the title and the snippet are not shown. If
   the reader fails, only the addresses are shown and the gists are left out.
-- **Web fetch:** `web_fetch` reads http and https pages (a report of the text, up to 20 links, only those that are plain addresses; `CLARA_FETCH_MAX_SIZE`, 2 MB).
+- **Web fetch:** `web_fetch` reads http and https pages (a report of the text, up to 20 links, only those that are plain addresses, each cut to 80 characters with a `link:` ref past that; `CLARA_FETCH_MAX_SIZE`, 2 MB).
   `focus` says what the model wants to know from the page. The address
   is resolved once and the connection pinned to that address (with the right TLS name), so a DNS change cannot point it
   inside; private, loopback, link-local and tailnet addresses are refused, at every redirect (5 at most). An address

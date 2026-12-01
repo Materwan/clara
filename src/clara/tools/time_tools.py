@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..events import TARGETS
+from ..gate.approvals import NOT_DISCORD
 from ..timekeeping import DONE, NO_DUE, OPEN, STATUSES, ReminderError, TaskError
 from ..timeutil import REPEATS
 from .base import Tool, ToolContext, ToolError, fixed, texts, whole_number
@@ -16,8 +17,15 @@ TASK_DESCRIPTION_HELP = (
 )
 
 
-def _targets(value: Any) -> list[str]:
-    return [target.lower() for target in texts(value, "targets must be a list of client names")]
+def _targets(context: ToolContext, value: Any) -> list[str]:
+    """The clients to show it on. A local-only conversation sends nothing off the machine, and Discord is off it: there,
+    no list means every client but Discord, and a list that names Discord is refused."""
+    found = [target.lower() for target in texts(value, "targets must be a list of client names")]
+    if not context.turn.local_only:
+        return found
+    if "discord" in found:
+        raise ToolError("This conversation is local only: nothing it writes is sent to Discord. Leave discord out.")
+    return found or list(NOT_DISCORD)
 
 
 def _remind(context: ToolContext, text: str, when: str, repeat: str = "", targets: Any = None) -> str:
@@ -27,7 +35,7 @@ def _remind(context: ToolContext, text: str, when: str, repeat: str = "", target
             str(when),
             repeat=str(repeat or ""),
             timezone=context.turn.timezone,
-            targets=_targets(targets),
+            targets=_targets(context, targets),
             conversation_id=None if context.turn.incognito else (context.turn.conversation_id or None),
             client=context.turn.client,
         )
@@ -62,7 +70,7 @@ def _notify(context: ToolContext, text: str, title: str = "", targets: Any = Non
             "notification",
             str(title or "Clara")[:100],
             text[:2000],
-            targets=_targets(targets),
+            targets=_targets(context, targets),
             source="clara",
             conversation_id=context.turn.conversation_id,
         )
@@ -94,7 +102,7 @@ async def _add_task(
             str(due) if due else None,
             texts(reminders),
             timezone=context.turn.timezone,
-            targets=_targets(targets),
+            targets=_targets(context, targets),
             parent_id=None if parent_id in (None, "", 0) else _task_number(parent_id),
             conversation_id=None if context.turn.incognito else (context.turn.conversation_id or None),
         )
@@ -132,6 +140,11 @@ async def _update_task(
         raise ToolError("status must be open or done.")
     try:
         current = tasks.get(number)
+        if context.turn.local_only and (not current.targets or "discord" in current.targets):
+            raise ToolError(
+                "This conversation is local only: nothing it writes is sent to Discord, and this task shows there. "
+                "Change it from another conversation."
+            )
         times = None if reminders is None else texts(reminders)
         if status == DONE and times:
             raise ToolError("A task that is done is not reminded: reopen it to set reminders.")

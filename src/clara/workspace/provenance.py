@@ -96,6 +96,42 @@ class Provenance:
                     (name, keep, source[:200], conversation_id or None, now_iso()),
                 )
 
+    def inherit(self, paths: list[str]) -> None:
+        """Files a commit added or changed under a marked folder get its mark, unless they have one of their own. A folder is
+        marked only by a mark from before the nested repositories were committed as files (a clone was one gitlink, marked
+        as one path): its files come in later, by whatever commit comes next. A file then has its own mark, which the person
+        trusts like any other."""
+        marks = {
+            row["path"]: row for row in self.db.all("SELECT path, kind, source, conversation_id FROM workspace_marks")
+        }
+        if not marks:
+            return
+        for path in paths:
+            if path in marks:
+                continue
+            parts = path.split("/")
+            for size in range(len(parts) - 1, 0, -1):
+                folder = marks.get("/".join(parts[:size]))
+                if folder is not None:
+                    self.mark(
+                        [path], folder["source"], kind=folder["kind"], conversation_id=folder["conversation_id"] or ""
+                    )
+                    break
+
+    def copied(self, before: dict[str, str], written: dict[str, str], conversation_id: str = "") -> None:
+        """A script copied or moved a marked file (`cp`, `mv`): a file it wrote with the bytes a marked file had before the run
+        (`before` and `written`: path -> git blob id) is marked as that file is. A file it changed in any other way is not
+        followed (DECISIONS.md: « a script's reading of a marked file is not followed »)."""
+        sources = {}  # blob id -> a marked path that held it
+        for row in self.db.all("SELECT path FROM workspace_marks"):
+            if before.get(row["path"]):
+                sources.setdefault(before[row["path"]], row["path"])
+        for path, blob in written.items():
+            source = sources.get(blob)
+            mark = self.untrusted(source) if source and source != path else None
+            if mark is not None:  # the copy says where its bytes came from
+                self.mark([path], mark.source, kind=mark.kind, conversation_id=conversation_id)
+
     def moved(self, old: str, new: str) -> None:
         """A file or folder was moved: its marks are copied to the new path, and the old path keeps them (an undo of the move
         brings the file back there). Where the new path was marked already (a file replaced), the stricter kind stays and

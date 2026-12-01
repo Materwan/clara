@@ -425,22 +425,24 @@ class HistoryReader:
             out.append("Encore ouvertes, peut-être faites (à confirmer):\n" + "\n".join(shown))
         return "\n".join(out)
 
-    def _reminders(self, start: datetime, end: datetime, tz) -> str:
+    def _reminders(self, start: datetime, end: datetime, tz, viewer_local_only: bool) -> str:
         rows = self.s.db.all(
             "SELECT text, created_at FROM events WHERE kind = 'reminder' AND created_at >= ?"
-            " AND created_at < ? ORDER BY id LIMIT 30",
+            " AND created_at < ? AND (conversation_id IS NULL OR conversation_id NOT IN"
+            f" (SELECT id FROM conversations WHERE {self._hidden_sql(viewer_local_only)})) ORDER BY id LIMIT 30",
             (iso(start), iso(end)),
         )
         return "\n".join(
             f"- {parse_iso(r['created_at']).astimezone(tz).strftime('%H:%M')} {_flat(r['text'], 160)}" for r in rows
         )
 
-    def _schedules(self, start: datetime, end: datetime, tz) -> str:
+    def _schedules(self, start: datetime, end: datetime, tz, viewer_local_only: bool) -> str:
         rows = self.s.db.all(
             "SELECT s.name, r.status, r.summary, r.finished_at FROM automation_runs r JOIN automations s ON s.id = r.automation_id"
             " WHERE r.status IN ('ok', 'closed', 'failed') AND r.finished_at >= ? AND r.finished_at < ?"
-            " ORDER BY r.id LIMIT 30",
-            (iso(start), iso(end)),
+            " AND (s.local_only = 0 OR ?) AND (r.conversation_id IS NULL OR r.conversation_id NOT IN"
+            f" (SELECT id FROM conversations WHERE {self._hidden_sql(viewer_local_only)})) ORDER BY r.id LIMIT 30",
+            (iso(start), iso(end), int(viewer_local_only)),
         )
         words = {"ok": "réussie", "closed": "close sans réponse", "failed": "échec"}
         return "\n".join(
@@ -480,8 +482,8 @@ class HistoryReader:
         seen = {row["id"] for row in self._rows(start, end, viewer_local_only, ())}
         sections = [
             ("Tâches", self._tasks(start, end, tz, seen, unreadable)),
-            ("Rappels déclenchés", self._reminders(start, end, tz)),
-            ("Tâches planifiées exécutées", self._schedules(start, end, tz)),
+            ("Rappels déclenchés", self._reminders(start, end, tz, viewer_local_only)),
+            ("Tâches planifiées exécutées", self._schedules(start, end, tz, viewer_local_only)),
             (
                 "Ce que Clara a fait (fichiers, commits, pull requests…)",
                 self._actions(start, end, tz, viewer_local_only),

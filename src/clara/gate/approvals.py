@@ -180,6 +180,8 @@ class Approval:
     def for_model(self) -> str:
         """The summary as Clara reads it. The subject, the sender or the file name that the request shows you are left out
         (`outside.py`): a mail's subject reaches the conversation only through the quarantined reader."""
+        if self.action_class in ("fetch_trusted", "fetch_other"):  # the whole address is yours to read; hers is cut (CON-3)
+            return plain(self.summary.split("\n", 1)[0])
         return self.summary if self.action_class in FREE_TEXT else plain(self.summary)
 
     @property

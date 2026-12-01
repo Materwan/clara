@@ -322,6 +322,26 @@ async def test_the_activity_of_a_day_leaves_out_what_a_private_conversation_made
     assert "secret" in HistoryReader(s).activity(DAY, PARIS, viewer_local_only=True)  # a local-only viewer sees it
 
 
+def test_the_activity_of_a_day_leaves_out_the_reminders_and_runs_of_a_private_conversation_or_automation(s):
+    """Audit PAK-10: a reminder fired for a local-only conversation and the summary of a local-only automation's run are
+    what such a conversation made, like its tasks."""
+    private = chat(s, "Confidences", local_only=True)
+    s.events.publish("reminder", "", "Rappel du secret", conversation_id=private)
+    s.events.publish("reminder", "", "Prendre le médicament")
+    s.db.execute("UPDATE events SET created_at = '2026-10-18T06:00:00+00:00'")
+    for name, local, conversation in (("Veille", 0, None), ("Locale", 1, None), ("Dans le privé", 0, private)):
+        automation = s.db.insert("INSERT INTO automations (name, tree, local_only, created_at, updated_at)"
+                                 " VALUES (?, '{}', ?, '2026-10-01T00:00:00+00:00', '2026-10-01T00:00:00+00:00')", (name, local))
+        s.db.execute("INSERT INTO automation_runs (automation_id, due_at, status, summary, queued_at, finished_at, conversation_id)"
+                     " VALUES (?, '2026-10-18T08:00:00+00:00', 'ok', ?, '2026-10-18T08:00:00+00:00',"
+                     " '2026-10-18T08:01:00+00:00', ?)", (automation, f"résumé {name}", conversation))
+    text = HistoryReader(s).activity(DAY, PARIS)
+    assert "Prendre le médicament" in text and "résumé Veille" in text
+    assert "secret" not in text and "résumé Locale" not in text and "résumé Dans le privé" not in text
+    local = HistoryReader(s).activity(DAY, PARIS, viewer_local_only=True)
+    assert "Rappel du secret" in local and "résumé Locale" in local and "résumé Dans le privé" in local
+
+
 # ----------------------------------------------------------------------
 # The files of a day
 # ----------------------------------------------------------------------
