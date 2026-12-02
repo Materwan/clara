@@ -581,3 +581,50 @@ Left for the implementation (the owner asked to be shown a proposal and to appro
 What the current design already sets:
 
 - Every colour is a token written once as `light-dark()` (`docs/WEB-DESIGN.md`); no literal colour is written outside the token block.
+
+## Automations receive a mode, not a list of tools
+
+An automation today lists the tools or the packs it may use (`tools`, `packs`, `automations/service.py`). Without a list it has the
+read tools of its trigger and `notify`, and its mode only gives the verdicts. The owner asked for an automation to receive a mode
+instead: the mode carries the packs and the verdicts, and the lists go.
+
+What the owner decided:
+
+- **The list goes.** An automation has no `tools` and no `packs` of its own; its mode gives it its packs and its verdicts.
+- **No mode chosen means the default mode**, as a conversation without a mode has it today.
+- **A trigger does not narrow the tools.** The mode alone decides what a run may use; the rule that a run never has more than the
+  tools of its trigger (`tools_for`) is dropped.
+- **Existing automations keep their access.** A migration makes one mode for each automation that has a list, from that list, so
+  what it could do stays the same.
+
+What I corrected or added to the owner's plan:
+
+- **A lost limit, to be replaced by modes.** A list could leave a tool out by not offering it; a mode offers whole packs. A run
+  started by a mail then sees the whole pack its mode lists, and a tool the mode does not name takes the default mode's verdict,
+  which may approve it. The replacement is in the modes: a mode for an automation that reads untrusted content lists `refuse` or
+  `ask` on the actions that send, change or delete, in its tainted verdicts too.
+- **Recorded decisions change.** The rule that a run never has more than its trigger's tools (`docs/DECISIONS.md`, « Automations:
+  one kind… », the row on tools) and the row of 2026-12-01 that keeps the old pack rule for an automation's conversation
+  (« Clara loads the tool packs herself ») are replaced when this is built; both rows are marked as superseded then.
+- **The migration is a Python one** with the next free number, taken at merge (`docs/DECISIONS.md`, the migration rule of
+  `CLAUDE.md`). It creates modes, so it runs after the mode tables exist and checks each name it generates.
+
+Not decided:
+
+- How an automation gets its mode on its page: a field, a list of the modes the person has made, or both.
+- Whether a generated mode shows in the Modes page as its own, and under which name.
+- What the Automation page says when the mode of an automation is deleted (today it follows the default mode, and the count of
+  automations shows in the deletion warning).
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The design of the mode field on the Automation page, the migration's steps, and the tests of the trigger-free tools.
+
+What the current design already sets:
+
+- Only a token with the approval scope `all` makes or changes a mode, or sets one on an automation (`settled_by_you`,
+  `docs/DECISIONS.md`); Clara never chooses a mode.
+- A deleted mode follows the default mode, and its uses are counted before it goes.
+- A mode's packs are added to an automation's conversation at each turn and when it is set (the 2026-12-01 row, kept for an
+  automation).
+- An automation's runs are tainted by their trigger's kind (`EventKind.tainted`); an instant is not.
