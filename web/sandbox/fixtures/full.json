@@ -1125,7 +1125,9 @@
      "file": "/tmp/clara-sandbox-ivra2_xn/default-mode.toml",
      "from_file": true
     },
-    "modes": [],
+    "modes": [
+     {"name": "Mail reader", "packs": ["mail"], "verdicts": [], "default": false, "uses": {"conversations": 0, "projects": 0, "automations": 0}}
+    ],
     "tools": [
      {
       "name": "add_task",
@@ -2416,7 +2418,18 @@
   "GET /v1/automations": {
    "status": 200,
    "body": {
-    "automations": [],
+    "automations": [
+     {
+      "id": 1, "name": "Mail digest", "enabled": true, "when": {"type": "event", "kind": "mail.received", "filter": {}},
+      "when_words": "when a new message arrives in the inbox of a connected Gmail mailbox", "kinds": ["mail.received"], "missing_kinds": [],
+      "timezone": "Europe/Paris", "action": "run", "prompt": "Summarise the new mail.", "documents": [], "conversation": null, "project": null,
+      "model": "", "local_only": false, "per_run": null, "catch_up": null, "overlap": null, "max_per_hour": 20, "max_age_hours": 0,
+      "include_self": false, "rerun_interrupted": null, "attempts": 3, "announce": true, "in_history": false,
+      "mode": null, "mode_packs": [], "missing_packs": ["mail"], "keep_days": null, "keep_hours": null, "keep_last": null,
+      "next_at": null, "next_local": null, "running": false, "waiting_run": null, "queued": 0, "runs": 0, "last": null,
+      "created_at": "2026-12-01T08:00:00Z", "updated_at": "2026-12-01T08:00:00Z"
+     }
+    ],
     "kinds": [
      {
       "kind": "mail.received",

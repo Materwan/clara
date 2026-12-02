@@ -3,7 +3,6 @@
   import Checkbox from '../components/Checkbox.svelte';
   import Choice from '../components/Choice.svelte';
   import Facts from '../components/Facts.svelte';
-  import Hint from '../components/Hint.svelte';
   import Icon from '../components/Icon.svelte';
   import ModeSelect from '../components/ModeSelect.svelte';
   import ModelField from '../components/ModelField.svelte';
@@ -24,7 +23,7 @@
   // A branch is an event (a mail, a push…), a time (a date, a cron expression, a window) or an All of group (one event with conditions
   // of time). The server keeps the tree (`when`); `lib/trigger.ts` turns the form into it and back.
   const ACTIONS = [
-    { value: 'run', label: 'Run Clara', hint: 'She does what you ask, with the tools you give her.', icon: 'chat' },
+    { value: 'run', label: 'Run Clara', hint: 'She does what you ask, in the mode you choose.', icon: 'chat' },
     { value: 'notify', label: 'Only notify me', hint: 'No model: you get the text below, filled in from the event.', icon: 'bell' },
   ];
   const OVERLAPS = [
@@ -66,7 +65,7 @@
 
   const empty = () => ({
     id: 0, name: '', action: 'run', prompt: '', branches: [] as Branch[], keepWhen: null as any, unsupported: '', timezone: '',
-    toolsMode: 'default', tools: [] as string[], packs: [] as string[], project: 'none', model: '', local_only: false,
+    mode: null as string | null, modeWas: null as string | null, project: 'none', model: '', local_only: false,
     documents: [] as { name: string; text?: string }[], catch_up: '', overlap: '', per_run: '', rerun_interrupted: '',
     max_per_hour: 20 as number | null, max_age_hours: 0 as number | null, include_self: false, attempts: 3, announce: true, in_history: false,
     keepAge: 'follow', keepDays: 0, keepHours: 0, keepCount: 'follow', keepLast: 0,
@@ -77,7 +76,7 @@
   let projects = $state<any[]>([]);
   let packs = $state<any[]>([]);
   let models = $state<any>({ models: [], default: '' });
-  let toolNames = $state<string[]>([]);
+  let modes = $state<{ default: { packs: string[] }; modes: { name: string; packs: string[] }[] }>({ default: { packs: [] }, modes: [] });
   let sources = $state<Record<string, { ready: boolean; poll: number }>>({
     mail: { ready: true, poll: 120 }, github: { ready: true, poll: 120 }, school: { ready: true, poll: 900 }, feed: { ready: true, poll: 1800 },
   });
@@ -86,7 +85,6 @@
   let checked = $state(false); // a save was tried: every mistake is shown where it is
   let saving = $state(false);
   let serverError = $state('');
-  let toolFilter = $state('');
   let inspect = $state<{ item: any; rows: any[] } | null>(null);
   let remembering = $state<any>(null);
   let memory = $state<Record<string, { facts: number; waiting: number; total: number }>>({});
@@ -97,8 +95,6 @@
 
   const scopeOf = (item: any): string => `automation:${item.id}`;
   const remembered = (item: any) => memory[scopeOf(item)] ?? { facts: 0, waiting: 0, total: 0 };
-  const offers = (item: any, name: string): boolean =>
-    item.effective_tools.some((pattern: string) => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(name));
   const kindInfo = $derived(kinds.map((kind) => ({ kind: kind.kind, fields: kind.fields as Record<string, string> })));
   const labelOfKind = (kind: string): string => kinds.find((item) => item.kind === kind)?.label ?? kind;
   const cap = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
@@ -112,8 +108,12 @@
   // the sources the trigger waits for that no longer exist (an event source that was revoked)
   const formMissing = $derived([...new Set(formKinds.filter((kind) => kind && !kinds.some((item) => item.kind === kind)))]);
   const catchUps = $derived(catchUpOptions(form.branches, !form.id));
-  const shownTools = $derived(toolNames.filter((name) => name.includes(toolFilter.trim().toLowerCase())));
-  const readTools = $derived([...new Set([...formKinds.flatMap((kind) => kinds.find((item) => item.kind === kind)?.read_tools ?? []), 'notify'])]);
+  // The mode the runs would have: its own, else its project's, else the default; its packs are the only ones a run gets. The hint
+  // only informs (the server says the same in `missing_packs` of a saved automation) and never blocks a save.
+  const formMode = $derived(form.mode ?? projects.find((project) => String(project.id) === form.project)?.mode ?? null);
+  const formPacks = $derived<string[]>((formMode && modes.modes.find((mode) => mode.name === formMode)?.packs) || modes.default.packs);
+  const wantedTools = $derived(new Set(formKinds.flatMap((kind) => kinds.find((item) => item.kind === kind)?.read_tools ?? [])));
+  const lacking = $derived(packs.filter((pack) => !formPacks.includes(pack.id) && pack.tools.some((tool: string) => wantedTools.has(tool))).map((pack) => pack.label));
   const triggerProblems = $derived(form.unsupported ? [] : check(form.branches, kindInfo));
   const makesConversations = $derived(runsClaude);
 
@@ -183,6 +183,7 @@
     kinds = data.kinds;
     projects = (await api.get('/v1/projects')).projects;
     packs = (await api.get('/v1/packs', { where: 'automation' })).packs;
+    modes = await api.get('/v1/modes').catch(() => modes);
     models = await api.get('/v1/models').catch(() => ({ models: [], default: '' }));
     const connections = await api.get('/v1/connections').catch(() => null);
     if (connections) {
@@ -226,14 +227,12 @@
     open = true;
     checked = false;
     serverError = '';
-    if (!toolNames.length) toolNames = (await api.get('/v1/modes')).tools.map((tool: { name: string }) => tool.name);
     await tick();
     (document.getElementById('af-name') as HTMLElement | null)?.focus();
   }
 
   async function closeForm(): Promise<void> {
     open = false;
-    toolFilter = '';
     form = empty();
     await tick();
     newButton?.focus();
@@ -246,7 +245,7 @@
     form = {
       ...empty(), id: item.id, name: item.name, action: item.action, prompt: item.prompt,
       branches: 'branches' in read ? read.branches : [], keepWhen: item.when, unsupported: 'unsupported' in read ? read.unsupported ?? '' : '',
-      timezone: item.timezone, toolsMode: item.tools.length ? 'choose' : 'default', tools: [...item.tools], packs: [...item.packs],
+      timezone: item.timezone, mode: item.mode, modeWas: item.mode,
       project: item.project ? String(item.project) : 'none', model: item.model, local_only: item.local_only,
       documents: item.documents.map((doc: any) => ({ name: doc.name })), catch_up: item.catch_up, overlap: item.overlap,
       per_run: triState(item.per_run), rerun_interrupted: triState(item.rerun_interrupted), max_per_hour: item.max_per_hour,
@@ -272,7 +271,7 @@
     const run = runsClaude;
     const body: Record<string, any> = {
       name: form.name.trim(), when: form.unsupported ? form.keepWhen : toWhen(form.branches), action: form.action, prompt: form.prompt,
-      documents: run ? form.documents : [], packs: run ? form.packs : [], tools: run && form.toolsMode === 'choose' ? form.tools : [],
+      documents: run ? form.documents : [],
       project: form.project === 'none' ? 'none' : Number(form.project), model: run ? form.model : '', local_only: form.local_only,
       max_per_hour: Number(form.max_per_hour), max_age_hours: Number(form.max_age_hours), include_self: form.include_self,
       attempts: Number(form.attempts), announce: form.announce, in_history: run ? form.in_history : false, ...keepBody(),
@@ -283,8 +282,15 @@
     if (form.per_run) body.per_run = form.per_run === 'true';
     if (form.rerun_interrupted) body.rerun_interrupted = form.rerun_interrupted === 'true';
     try {
-      if (form.id) await api.patch(`/v1/automations/${form.id}`, body);
-      else await api.post('/v1/automations', body);
+      const saved = form.id ? await api.patch(`/v1/automations/${form.id}`, body) : await api.post('/v1/automations', body);
+      // the mode is not in the body: it has its own call, made once the automation exists (a notification has none)
+      if (run && form.mode !== form.modeWas) {
+        try {
+          await api.put(`/v1/automations/${saved.id}/mode`, { mode: form.mode });
+        } catch (error) {
+          toast(`Saved, but its mode was not set: ${(error as Error).message}`, 'error');
+        }
+      }
       conversations.changed++;
       await closeForm();
       load();
@@ -295,12 +301,6 @@
     }
   }
 
-  const toggleTool = (name: string): void => {
-    form.tools = form.tools.includes(name) ? form.tools.filter((item) => item !== name) : [...form.tools, name];
-  };
-  const togglePack = (id: string): void => {
-    form.packs = form.packs.includes(id) ? form.packs.filter((item) => item !== id) : [...form.packs, id];
-  };
   const toggleDay = (node: { days: number[] }, index: number): void => {
     node.days = node.days.includes(index) ? node.days.filter((day) => day !== index) : [...node.days, index];
   };
@@ -531,7 +531,7 @@
   <div class="row start">
     <p class="intro grow">Clara does things by herself, unattended, when something you describe happens: a new mail, a push, a date, a time
       of day, or a combination. A run that would change something outside (send a mail, write to GitHub or Drive) asks you first, and an action
-      its mode says to ask about is held and pushed to you. A run has only the tools you give it.</p>
+      its mode says to ask about is held and pushed to you. A run gets the packs of its mode and nothing else.</p>
     <button class="primary" aria-expanded={open} aria-controls="automation-form" bind:this={newButton}
       onclick={() => (open ? closeForm() : openForm())}><Icon name="plus" size={18} />New automation</button>
   </div>
@@ -622,32 +622,21 @@
       </section>
 
       <section class="block stack">
-        <h3>Tools and project</h3>
+        <h3>Mode and project</h3>
         {#if runsClaude}
-          <fieldset class="packs">
-            <legend class="small">Special tools</legend>
-            {#each packs as pack (pack.id)}
-              {@const stuck = !pack.available && !form.packs.includes(pack.id)}
-              <label class="pack" class:off={stuck} title={pack.reason || pack.description}>
-                <Checkbox checked={form.packs.includes(pack.id)} disabled={stuck} onchange={() => togglePack(pack.id)} />
-                <Icon name={pack.icon} size={16} />
-                <span class="pack-text"><b>{pack.label}</b> <span class="muted small"><Hint text={pack.reason || pack.description} /></span></span>
-              </label>
-            {/each}
-          </fieldset>
-          <details>
-            <summary>Tools of the run: {form.toolsMode === 'choose' && form.tools.length ? `${form.tools.length} chosen` : 'the default'}</summary>
-            <div class="stack">
-              <p class="muted small">Without a list, a run started by a time can only notify you; an event gives its own read tools{withEvent ? ` (now: ${readTools.join(', ')})` : ''}. Give the fewest the job needs: a hostile message or pull request can steer a run only within them. Whatever changes something outside still asks you.</p>
-              <input type="search" aria-label="Filter the tools" placeholder="filter the list" bind:value={toolFilter} oninput={() => (form.toolsMode = 'choose')} />
-              <div class="tool-list" role="group" aria-label="Tools to choose from">
-                {#each shownTools as name (name)}
-                  <label class="small row"><Checkbox checked={form.tools.includes(name)} onchange={() => { form.toolsMode = 'choose'; toggleTool(name); }} />{name}</label>
-                {/each}
-              </div>
-              {#if form.tools.length}<div><button type="button" class="small" onclick={() => { form.tools = []; form.toolsMode = 'default'; }}>Back to the default</button></div>{/if}
+          <div class="field">
+            <span class="field-title">Mode</span>
+            <span class="hint">What Clara may do without asking, and the packs of tools her runs get: a run has no other.</span>
+            <div class="row">
+              <ModeSelect label="Mode of the runs" value={form.mode} effective={formMode ?? 'default'} follows={form.project === 'none' ? 'the default' : 'its project or the default'}
+                onchange={(value) => (form.mode = value)} />
+              <a class="small" href="#/modes">Edit the modes</a>
             </div>
-          </details>
+            <p class="muted small">Packs of this mode: {formPacks.length ? formPacks.map(packLabel).join(', ') : 'none'}.</p>
+            {#if lacking.length}
+              <p class="muted small" role="status">What this trigger waits for is read with the {inWords(lacking)} {lacking.length === 1 ? 'pack' : 'packs'}: this mode does not list {lacking.length === 1 ? 'it' : 'them'}.</p>
+            {/if}
+          </div>
           <div class="grid-2">
             <ModelField bind:value={form.model} {models} />
             <div class="field">
@@ -774,7 +763,7 @@
             {#if remembered(item).waiting}<span class="tag warn">{remembered(item).waiting} {remembered(item).waiting === 1 ? 'fact waits' : 'facts wait'} for you</span>{/if}
             <br /><span class="small">{cap(item.when_words)}</span>
             {#if item.missing_kinds.length}<br />{@render revokedLine(item.missing_kinds)}{/if}
-            <br /><span class="muted small" title={item.next_local ? `${item.next_local} (${item.timezone})` : undefined}>{#if item.next_local}Next {item.next_local}{:else if item.kinds.length}On {inWords(item.kinds.map(labelOfKind))}{/if}{#if item.model} · {item.model}{/if}{#if item.packs.length} · {item.packs.map(packLabel).join(' · ')}{/if}</span>
+            <br /><span class="muted small" title={item.next_local ? `${item.next_local} (${item.timezone})` : undefined}>{#if item.next_local}Next {item.next_local}{:else if item.kinds.length}On {inWords(item.kinds.map(labelOfKind))}{/if}{#if item.model} · {item.model}{/if}{#if item.mode_packs.length} · {item.mode_packs.map(packLabel).join(' · ')}{/if}</span>
             {#if item.action === 'run'}
               <br /><ModeSelect small label={`Mode of ${item.name}`} value={item.mode} effective={item.mode ?? 'default'}
                 follows={item.project ? 'its project or the default' : 'the default'} onchange={(value) => setMode(item, value)} />
@@ -808,9 +797,6 @@
     <div class="panel stack">
       <div class="row"><h2 class="grow">Memory of {remembering.name}</h2><button class="small" onclick={() => (remembering = null)}>Close</button></div>
       <Facts scope={scopeOf(remembering)} onchange={loadMemory} />
-      {#if remembering.action === 'run' && !offers(remembering, 'remember')}
-        <p class="muted small">This automation's runs read this memory but cannot add to it: put the tool <code>remember</code> in its list of tools.</p>
-      {/if}
     </div>
   {/if}
 
@@ -891,7 +877,7 @@
           {#if probe.result.tainted}<span class="tag">untrusted from the start</span>{/if}
         </div>
         <ul class="verdicts" aria-label="The trigger, node by node">{@render verdictNode(probe.result.tree)}</ul>
-        {#if probe.result.tools?.length}<p class="small">Tools: {probe.result.tools.join(', ')}</p>{/if}
+        {#if probe.result.action === 'run'}<p class="small">Mode: {probe.result.mode} · Packs: {probe.result.packs?.length ? probe.result.packs.map(packLabel).join(', ') : 'none'}</p>{/if}
         {#if probe.result.message}<pre class="message" aria-label="What Clara would receive">{probe.result.message}</pre>{/if}
       {/if}
     </div>
@@ -904,7 +890,6 @@
   .filter { padding: var(--sp-8) var(--sp-10); border: 1px solid var(--line); border-radius: var(--r-md); }
   .cond { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); }
   .cond .value { flex: 1 1 calc(var(--sp-64) * 3); }
-  .tool-list { max-height: calc(var(--sp-64) * 3); overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--sp-64) * 3), 1fr)); gap: var(--sp-6) var(--sp-12); }
   .message { white-space: pre-wrap; overflow-wrap: anywhere; }
   .verdicts { list-style: none; padding-left: var(--sp-16); display: flex; flex-direction: column; gap: var(--sp-6); }
   .verdicts :global(ul) { margin-top: var(--sp-6); }

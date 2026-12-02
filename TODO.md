@@ -581,7 +581,3 @@ Left for the implementation (the owner asked to be shown a proposal and to appro
 What the current design already sets:
 
 - Every colour is a token written once as `light-dark()` (`docs/WEB-DESIGN.md`); no literal colour is written outside the token block.
-
-## Automations receive a mode: the web form
-
-The Automation page still has its old « Special tools » and « Tools of the run » fields and must get a Mode field, a link to the Modes page and the missing-packs hint (see the CHANGELOG entry and `missing_packs` on an automation).
