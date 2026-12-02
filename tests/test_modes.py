@@ -568,11 +568,13 @@ async def test_a_new_conversation_starts_in_its_mode_and_a_project_sets_the_rest
 # Packs
 # ----------------------------------------------------------------------
 async def test_the_packs_of_a_mode_are_added_to_the_ones_on_and_a_change_keeps_the_others(services, client):
-    """In a sub agent's conversation (and an automation's); in a chat a mode's packs are only what Clara may load (2026-12-01)."""
+    """In an automation's conversation; in a chat or a sub agent's a mode's packs are only what Clara may load (2026-12-02)."""
     make(services, "Mail", packs=["mail"])
     make(services, "Files", packs=["files_created"])
     parent = services.conversations.create("web", packs=["web"])
-    chat = services.conversations.create("web", packs=["web", "qcm"], parent_id=parent.id)
+    chat = services.conversations.create("server", kind="schedule", title="W", packs=["web", "qcm"])
+    schedule = services.automations.create("W", {"type": "once", "at": "2099-01-05T09:00"}, prompt="p")
+    services.db.execute("UPDATE automations SET conversation_id = ? WHERE id = ?", (chat.id, schedule.id))
     set_ = await client.put(f"/v1/conversations/{chat.id}/mode", json={"mode": "Mail"})
     assert set_.status_code == 200 and set_.json()["packs"] == ["mail"]
     assert services.conversations.get(chat.id).active_packs() == ["web", "qcm", "mail"]
@@ -582,6 +584,9 @@ async def test_the_packs_of_a_mode_are_added_to_the_ones_on_and_a_change_keeps_t
     assert services.conversations.get(chat.id).active_packs() == ["web", "qcm", "mail", "files_created"]
     assert (await client.put(f"/v1/conversations/{parent.id}/mode", json={"mode": "Mail"})).status_code == 200
     assert services.conversations.get(parent.id).active_packs() == ["web"]  # a chat: nothing switched on
+    sub = services.conversations.create("web", packs=["web"], parent_id=parent.id)
+    assert (await client.put(f"/v1/conversations/{sub.id}/mode", json={"mode": "Mail"})).status_code == 200
+    assert services.conversations.get(sub.id).active_packs() == ["web"]  # a sub agent: it loads a pack itself
 
 
 async def test_a_chat_that_follows_a_project_mode_does_not_get_its_packs_at_its_next_turn(services, llm):

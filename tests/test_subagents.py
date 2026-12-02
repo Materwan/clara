@@ -748,6 +748,42 @@ async def test_an_approval_in_a_sub_agent_does_not_block_the_parent_and_the_pare
     await services.agent.drain_background()
 
 
+async def test_stopping_a_sub_agent_withdraws_its_waiting_requests(services, llm, cid, client):
+    _hold(services)
+    script(llm, lambda m, t: "ok", lambda m, t: calls(("probe_drive", {}), ("hold", {})))
+    delegating, sub_id = await working_sub_agent(services, cid)
+    await _until(lambda: services.approvals.waiting(sub_id))
+    (request,) = services.approvals.waiting(sub_id)
+    assert (await client.delete(f"/v1/conversations/{sub_id}/run")).json() == {"ok": True}
+    await delegating
+    assert services.approvals.waiting(sub_id) == []  # nothing is left to answer, so no answer wakes the sub agent
+    settled = services.approvals.get(request.id)
+    assert settled.status == "denied" and "withdrawn" in settled.result and "NOT done" in settled.result
+    assert services.approvals.news(sub_id) == []  # told: it is not offered to a later turn
+    await services.agent.drain_background()
+
+
+@pytest.mark.parametrize(("state", "woken"), [("failed", False), ("done", True)])
+async def test_an_answer_wakes_a_sub_agent_that_ended_well_and_not_a_stopped_one(services, llm, cid, state, woken):
+    asked = lambda m, t: calls(("probe_drive", {})) if not after_question(m) else "I asked."  # noqa: E731
+    script(llm, delegating(TASK), asked)
+    await say(services, cid)
+    (sub_id,) = subs_of(services, cid)
+    (request,) = services.approvals.waiting(sub_id)
+    services.db.execute("UPDATE sub_agents SET state = ? WHERE conversation_id = ?", (state, sub_id))
+    told: list[str] = []
+
+    async def followup(conversation: str, message: str) -> None:
+        told.append(conversation)
+
+    services.approvals.followup, services.approvals.followup_delay = followup, 0
+    await services.approvals.decide(request.id, "refuse_once", services.tokens.create("answerer", "cli")[0])
+    await asyncio.sleep(0.1)
+    assert (told == [sub_id]) is woken
+    assert bool(services.approvals.news(sub_id)) is not woken  # a stopped one keeps the news for a later task
+    await services.agent.drain_background()
+
+
 async def test_a_sub_agent_is_left_out_of_the_history_and_the_discord_mirror(services, llm, cid, client):
     script(llm, delegating(TASK), lambda m, t: "report")
     await say(services, cid)

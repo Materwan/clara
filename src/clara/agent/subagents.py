@@ -160,6 +160,11 @@ class SubAgents:
         notes = await self.s.vault.conversation_notes(conversation_id) if self.s.vault is not None else []
         return len(files) + len(notes)
 
+    def stopped(self, conversation_id: str) -> bool:
+        """A sub agent that is not working and did not end well (stopped, or cut short): an answer to a request it left must not
+        wake it (`Approvals.muted`). A new task from its parent makes it `running` again."""
+        return self.s.db.value("SELECT state FROM sub_agents WHERE conversation_id = ?", (conversation_id,), "") == "failed"
+
     def recover(self) -> int:
         """At start: a sub agent that was working when the server stopped did not finish (its parent's call is gone too)."""
         return self.s.db.execute(
@@ -366,6 +371,8 @@ class SubAgents:
         finally:
             if not run.ended:  # the parent was stopped: its sub agent goes with it, and stores what it had done
                 await agent.runs.stop(run, run.state.stop_reason or "its parent was stopped")
+            if not done and not failed:  # stopped: its waiting requests go with it, so no answer wakes it again
+                self.s.approvals.withdraw(request.conversation or "", "the sub agent was stopped")
         if failed:
             raise failed[0]
         if not done:  # the run was stopped from the sub agent's own page

@@ -2,8 +2,9 @@
 
 load_pack, unload_pack   write   class pack_load   target packs
 
-In a chat the packs of the conversation's mode are the ones Clara may load, and nothing switches them on by itself (`Packs.with_mode`
-does that only in an automation's conversation and a sub agent's, which do not have these tools). A loaded pack is stored with the
+In a chat and in a sub agent's conversation the packs of the conversation's mode are the ones Clara may load, and nothing switches
+them on by itself (`Packs.with_mode` does that only in an automation's conversation, which does not have these tools). A sub agent
+starts with the packs its parent has on, and cannot know in advance which others its task needs: it loads them as a chat does. A loaded pack is stored with the
 conversation, where the « + » menu reads it, and stays on until she or you switch it off. Its tools are offered from the next round of
 the turn (`TurnState.packs_on`, as `skill_run` does). The mode's list is checked when the tool is called, not only in what is offered.
 
@@ -81,8 +82,8 @@ def loadable(s: Services, conversation: Conversation) -> list[Pack]:
 
 
 def _chat(s: Services, state: TurnState) -> Conversation | None:
-    """The conversation, when the turn is a chat: not a run nobody watches, an automation's conversation or a sub agent's."""
-    if s.packs is None or state.mode != "interactive" or state.sub_agent or not state.conversation_id:
+    """The conversation, when the turn is a chat or a sub agent's: not a run nobody watches or an automation's conversation."""
+    if s.packs is None or state.mode != "interactive" or not state.conversation_id:
         return None
     conversation = s.conversations.get(state.conversation_id)
     return conversation if conversation is not None and not s.packs.by_mode(conversation) else None

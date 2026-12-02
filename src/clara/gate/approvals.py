@@ -95,6 +95,7 @@ WAITING = (
     "not depend on it, do not ask again, and do not say it is done: you will be told how it ended."
 )
 DENIED = "The person refused this (request #{id}): it was NOT done. Do not try another way round it."
+WITHDRAWN = "This request (#{id}) was withdrawn because {why}: it was NOT done."
 # the context of a resume (tools/background.py): what ended, whatever its source, in a turn and in a follow-up turn
 HEADER = (
     "[Background update] What you were waiting for has ended (this is not the person's message: they do not see it):"
@@ -258,6 +259,7 @@ class Approvals:
         self.context_factory: ContextFactory | None = None  # builds the context an approved call runs in
         self.followup: FollowUp | None = None  # runs the turn that tells Clara how her held requests ended
         self.followup_delay = FOLLOWUP_DELAY
+        self.muted: Callable[[str], bool] = lambda conversation_id: False  # a conversation that must not be woken by an answer
         self._waiters: dict[int, asyncio.Future] = {}
         self._held: dict[str, set[int]] = {}  # turn id -> the requests that turn waits for
         self._scheduled: set[str] = set()
@@ -548,6 +550,26 @@ class Approvals:
         )
         return {str(row["id"]): {"status": row["status"], "result": row["result"][:2000]} for row in rows}
 
+    def withdraw(self, conversation_id: str, why: str) -> int:
+        """Settle the requests this conversation still has waiting, as refused by the server and told: nobody is left to read
+        them (a stopped sub agent). They are not run, and no follow-up turn is made for them."""
+        count = 0
+        for approval in self.waiting(conversation_id):
+            changed = self.db.execute(
+                "UPDATE approvals SET status = 'denied', decided_at = ?, decided_by = 'server', answer = 'withdrawn'"
+                " WHERE id = ? AND status = 'pending'",
+                (now_iso(), approval.id),
+            ).rowcount
+            if not changed:
+                continue
+            waiter = self._waiters.get(approval.id)
+            if waiter is not None and not waiter.done():
+                waiter.set_result("refuse_once")
+            self.finish(approval.id, "denied", WITHDRAWN.format(id=approval.id, why=why), told=True)
+            self.announce(approval.id)
+            count += 1
+        return count
+
     def mark_told(self, ids: list[int], told: bool = True) -> None:
         self.db.executemany("UPDATE approvals SET told = ? WHERE id = ?", [(int(told), i) for i in ids])
 
@@ -563,7 +585,7 @@ class Approvals:
         await asyncio.sleep(self.followup_delay)
         self._scheduled.discard(conversation_id)
         ended = self.news(conversation_id)
-        if not ended or self.followup is None:
+        if not ended or self.followup is None or self.muted(conversation_id):  # a stopped sub agent is not woken by an answer
             return
         self.mark_told([item.id for item in ended])
         try:  # the same resume as in a turn: Clara reads it, no client shows it (Agent.followup)

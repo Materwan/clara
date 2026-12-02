@@ -210,7 +210,7 @@
             {/if}
           {/if}
           <div class="row">
-            <b title="In a chat Clara may load these herself; an automation's run and a sub agent have them on">Packs:</b>
+            <b title="In a chat or a sub agent Clara may load these herself; an automation's run has them on">Packs:</b>
             {#each index.packs as pack (pack.id)}
               <button class="chip-toggle" aria-pressed={detail.packs.includes(pack.id)} disabled={locked} title={pack.where} onclick={() => togglePack(pack.id)}>{pack.label}</button>
             {/each}

@@ -1,5 +1,5 @@
 """Clara loads a tool pack herself in a chat, and removes one (packs/loader.py): only the packs her mode lists, checked at the
-call, offered from the next round, with no request even when tainted; never in an automation's run or a sub agent."""
+call, offered from the next round, with no request even when tainted; never in an automation's run or a run nobody watches. A sub agent that a person can read loads as a chat does."""
 
 from __future__ import annotations
 
@@ -96,21 +96,34 @@ async def test_unload_removes_it_and_a_pack_switched_off_stays_off_at_the_next_t
     assert services.conversations.get(cid).active_packs() == ["web"] and "day_activity" not in seen[2]["tools"]
 
 
-async def test_not_offered_in_an_automation_run_or_a_sub_agent(services):
+async def test_not_offered_in_an_automation_run_or_a_sub_agent_nobody_watches(services):
     make(services, "Work", packs=["day_activity"])
     chat_ = services.conversations.create("web", title="t", mode="Work")
     assert {"load_pack", "unload_pack"}.isdisjoint(services.agent.plan(ChatRequest(message="x", client="web", conversation=chat_.id)).hidden)
     unattended = ChatRequest(message="x", client="server", conversation=chat_.id, mode="unattended")
     assert {"load_pack", "unload_pack"} <= services.agent.plan(unattended).hidden
     sub = services.conversations.create("web", title="s", parent_id=chat_.id, mode="Work")
-    plan = services.agent.plan(ChatRequest(message="x", client="web", conversation=sub.id))
-    assert {"load_pack", "unload_pack"} <= plan.hidden and "day_activity" in plan.conversation.active_packs()  # its mode's packs are on
+    nobody = ChatRequest(message="x", client="server", conversation=sub.id, mode="unattended")
+    assert {"load_pack", "unload_pack"} <= services.agent.plan(nobody).hidden  # a run nobody watches loads nothing
     schedule = services.automations.create("W", {"type": "once", "at": "2099-01-05T09:00"}, prompt="p")
     shared = services.conversations.create("server", kind="schedule", title="W")
     services.db.execute("UPDATE automations SET conversation_id = ? WHERE id = ?", (shared.id, schedule.id))
     services.modes.set_stored("automations", schedule.id, "Work")
     plan = services.agent.plan(ChatRequest(message="x", client="web", conversation=shared.id))
     assert {"load_pack", "unload_pack"} <= plan.hidden and "day_activity" in plan.conversation.active_packs()
+
+
+async def test_a_sub_agent_of_a_chat_loads_a_pack_as_a_chat_does_and_its_mode_switches_none_on(services, llm):
+    make(services, "Work", packs=["day_activity", "plan"])
+    parent = services.conversations.create("web", title="p", packs=["web"], mode="Work")
+    sub = services.conversations.create("web", title="s", packs=["web"], parent_id=parent.id, mode="Work")
+    seen = script(llm, calls(("load_pack", {"pack": "day_activity"})), "Done.")
+    events = await chat(services, sub.id)
+    assert not [e for e in events if e["type"] == "approval"]
+    assert "day_activity" not in seen[0]["tools"] and "day_activity" in seen[1]["tools"]  # offered from the next round
+    assert "You may load: day_activity (Day activity), plan (Plan)." in seen[0]["tools"]["load_pack"]
+    assert services.conversations.get(sub.id).active_packs() == ["web", "day_activity"]  # plan is only loadable
+    assert services.conversations.get(parent.id).active_packs() == ["web"]  # the parent is not touched
 
 
 def test_the_class_and_its_tools(services):
