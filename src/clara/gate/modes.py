@@ -616,6 +616,11 @@ class Modes:
     def resolve(self, conversation_id: str) -> str:
         return self.where(conversation_id)[0]
 
+    def of_automation(self, own: str | None, project_id: int | None) -> str:
+        """The mode an automation's runs have before a conversation exists for them: its own, else its project's, else the default."""
+        names = [own, self.db.value("SELECT mode FROM projects WHERE id = ?", (project_id,)) if project_id else None]
+        return next((name for name in names if name and self.get(name) is not None), DEFAULT)
+
     def check_mode(self, name: str | None) -> str | None:
         """The name of an existing mode a client may store on a conversation, a project or an automation (None: follow).
         The default mode is what they follow, so it is not stored by name."""

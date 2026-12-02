@@ -43,7 +43,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import fnmatch
 import logging
 import re
 import time
@@ -207,7 +206,6 @@ class ChatRequest:
     quiet: bool = False  # never notify that this turn ended
     wait_for_approvals: bool = True  # a chat waits for your answer to an approval request (False: it is pushed)
     tainted: bool = False  # the turn starts as if it had read untrusted content (a run an outside event started)
-    only_tools: tuple[str, ...] = ()  # names or globs: the only tools offered to the turn (an automation's allow-list)
     # The part of the message that the person wrote (None: all of it). Only the addresses in it are ones the person wrote, which
     # `web_fetch` reads without asking, and what is in it may be searched for. An automation run gives its own prompt: what an
     # event carries (a link, a summary, a mail's gist, a GitHub text) was written by someone else.
@@ -500,10 +498,6 @@ class Agent:
         ):
             # a sub agent does not have what is hidden from the client of the conversation that started it
             hidden |= set(self.s.runtime.get("hidden_tools").get(client, []))
-        if request.only_tools:
-            hidden |= {
-                name for name in names if not any(fnmatch.fnmatchcase(name, pattern) for pattern in request.only_tools)
-            }
         return hidden & set(names)
 
     # ------------------------------------------------------------------

@@ -733,12 +733,6 @@ async def test_the_model_reads_the_calendar_through_its_tool(services, connected
     assert {row["situation"] for row in services.audit.recent() if row["tool"] == "school_calendar"} == {"interactive"}
 
 
-def test_a_hook_gets_the_pack_from_the_tools_its_allow_list_names(services):
-    assert "school" in services.packs.starting_with(["school_calendar"])
-    assert "school" in services.packs.starting_with(["moodle_*"])
-    assert "school" not in services.packs.starting_with(["mail_search"])
-
-
 # ----------------------------------------------------------------------
 # A lapse, and coming back
 # ----------------------------------------------------------------------

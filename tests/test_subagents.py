@@ -821,19 +821,12 @@ async def test_a_sub_agent_does_not_have_what_is_hidden_from_its_parents_client(
 
 
 async def test_a_sub_agent_keeps_the_limits_of_the_run_that_started_it(services, llm, cid):
-    """A hook's run has only the tools it was given: its sub agents have no more, and keep that for the turn that follows an approval."""
-    services.agent.restrictions.append(lambda conversation: {"only_tools": ("delegate", "probe_urls")} if conversation == cid else {})
-    offered: list[set[str]] = []
-
-    def sub(messages, tools):
-        offered.append({tool["function"]["name"] for tool in tools})
-        return "report"
-
-    script(llm, lambda m, t: "ok", sub)
+    """A run an event started is tainted: its sub agents are too, and keep that for the turn that follows an approval."""
+    services.agent.restrictions.append(lambda conversation: {"tainted": True} if conversation == cid else {})
+    script(llm, lambda m, t: "ok", lambda m, t: "report")
     await call(services, cid, **TASK)
     (sub_id,) = subs_of(services, cid)
-    assert offered == [{"delegate", "probe_urls"}]
-    assert services.subagents.limits_of(sub_id) == {"only_tools": ("delegate", "probe_urls")}
+    assert services.subagents.limits_of(sub_id) == {"tainted": True}
     assert services.subagents.limits_of(cid) == {}
 
 

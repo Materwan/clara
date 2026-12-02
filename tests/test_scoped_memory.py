@@ -16,13 +16,10 @@ from fakes import calls
 from modeset import default, line
 from test_automation_events import event, work
 
-REMEMBER_TOOLS = ["remember", "recall_facts", "forget"]
-
 
 def hook(services, name: str = "Mail rules", **fields):
     filter_ = fields.pop("filter", {"subject": "invoice"})
     fields.setdefault("prompt", "Handle it.")
-    fields.setdefault("tools", REMEMBER_TOOLS)
     return services.automations.create(name, {"type": "event", "kind": "mail.received", "filter": filter_}, **fields)
 
 
@@ -486,7 +483,7 @@ async def test_a_hook_with_a_project_reads_both_memories_and_writes_where_it_is_
 
 
 async def test_a_schedule_learns_in_one_run_and_the_next_run_in_a_new_conversation_knows(services, llm):
-    schedule = services.automations.create("Bilan", DAILY, prompt="Check the mailbox.", timezone="Europe/Paris", per_run=True, tools=REMEMBER_TOOLS)
+    schedule = services.automations.create("Bilan", DAILY, prompt="Check the mailbox.", timezone="Europe/Paris", per_run=True)
     llm.replies = [calls(("remember", {"fact": "Skip the mails from billing@acme.example.", "scope": "automation"})), "Noted."]
     services.automations.run_now(schedule.id)
     await services.automations.wait_running()

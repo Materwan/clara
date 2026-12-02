@@ -10,7 +10,13 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.automations import AutomationError
-from clara.automations.message import INSTRUCTIONS, INSTRUCTIONS_EVENT, INSTRUCTIONS_EVENT_TALKING, INSTRUCTIONS_TALKING
+from clara.automations.message import (
+    INSTRUCTIONS,
+    INSTRUCTIONS_ASKING,
+    INSTRUCTIONS_EVENT,
+    INSTRUCTIONS_EVENT_TALKING,
+    INSTRUCTIONS_TALKING,
+)
 from clara.automations.message import instructions_of as instructions
 from clara.events import TARGETS
 from clara.events.routing import category_of, route
@@ -174,6 +180,7 @@ async def test_a_mail_is_summed_up_on_discord_and_your_answer_there_can_use_ever
     same conversation and Clara, who still has the mail in front of her, sets the reminder."""
     connect_mailbox(services)
     trigger = make(services, in_history=True)
+    services.modes.set_stored("automations", trigger.id, services.modes.create("Mail runs", ["mail"]).name)
     watch = services.connectors.watch
     await watch.poll()
     when = (datetime.now() + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M")
@@ -186,7 +193,7 @@ async def test_a_mail_is_summed_up_on_discord_and_your_answer_there_can_use_ever
     [message] = said(services)
     assert message.text.endswith("Shall I add it to your reminders?") and message.payload["conversation"] == run["conversation"]
     first = chat_calls(llm)[0]
-    assert "remind" not in {tool["function"]["name"] for tool in first["tools"]}  # the run had only the automation's tools
+    assert "mail_read" in {tool["function"]["name"] for tool in first["tools"]}  # the Mail pack of its mode
     assert "a message they can answer" in first["messages"][0]["content"]
     llm.seen.clear()
     llm.replies = [calls(("remind", {"text": "Meeting about invoice 42", "when": when})), "Done: an hour before."]
@@ -199,10 +206,13 @@ async def test_a_mail_is_summed_up_on_discord_and_your_answer_there_can_use_ever
 
 def test_a_run_is_told_what_kind_of_answer_it_gives(services):
     plain, shown = make(services, "Plain"), make(services, "Shown", in_history=True)
-    assert instructions(plain, [object()]) == INSTRUCTIONS_EVENT and instructions(shown, [object()]) == INSTRUCTIONS_EVENT_TALKING
+    assert instructions(plain, [object()], False) == INSTRUCTIONS_EVENT and instructions(shown, [object()], False) == INSTRUCTIONS_EVENT_TALKING
     cron = {"type": "cron", "expr": "0 9 * * *"}
     ticking = services.automations.create("Tick", cron, prompt="x")
-    assert instructions(ticking, []) == INSTRUCTIONS and instructions(services.automations.update(ticking.id, in_history=True), []) == INSTRUCTIONS_TALKING
+    assert instructions(ticking, [], False) == INSTRUCTIONS and instructions(services.automations.update(ticking.id, in_history=True), [], False) == INSTRUCTIONS_TALKING
+    assert instructions(ticking, [], True) == INSTRUCTIONS_ASKING  # a mode that lists the Ask you pack
+    services.modes.set_stored("automations", ticking.id, services.modes.create("Asks", ["ask_person"]).name)
+    assert services.automations.asks(services.automations.get(ticking.id)) and not services.automations.asks(plain)
     assert "ask none" in INSTRUCTIONS_EVENT and "ask none" not in INSTRUCTIONS_EVENT_TALKING
 
 

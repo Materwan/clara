@@ -79,11 +79,11 @@ CLOSING = (
 )
 
 
-def instructions_of(automation: Automation, events: list[StoredEvent]) -> str:
+def instructions_of(automation: Automation, events: list[StoredEvent], asks: bool) -> str:
     """What the run is told about its answer: a notification, or a message the person will answer on Discord."""
     if events:
         return INSTRUCTIONS_EVENT_TALKING if automation.in_history else INSTRUCTIONS_EVENT
-    if automation.asks:
+    if asks:
         return INSTRUCTIONS_ASKING
     return INSTRUCTIONS_TALKING if automation.in_history else INSTRUCTIONS
 

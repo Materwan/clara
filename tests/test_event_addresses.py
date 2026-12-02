@@ -13,12 +13,18 @@ from clara.automations import SourceEvent
 from clara.timeutil import iso
 from fakes import calls
 from feedworld import Net
-from modeset import default, line
+from modeset import default, line, make
 from test_automation_events import work
 
 GUIDE = "https://docs.example/guide"
 EVIL = "https://evil.example/steal?x=1"
 LINK = "https://blog.example/post/2"
+
+
+def with_web(services, automation):
+    """A run has the packs of its mode only: this one lists web, so that the run can fetch."""
+    services.modes.set_stored("automations", automation.id, (services.modes.get("Web") or make(services, "Web", packs=["web"])).name)
+    return automation
 
 
 @pytest.fixture
@@ -50,9 +56,7 @@ def event(kind: str, **data) -> SourceEvent:
 def hook(services, kind: str, prompt: str):
     if kind == "custom.door":
         services.event_sources.create("door", {"note": "text"}, by="tester")
-    tools = ["web_fetch", "notify"] if kind != "feed.item" else None  # a feed's own read tools are the web's
-    extra = {"tools": tools} if tools else {}
-    return services.automations.create("Watch", {"type": "event", "kind": kind}, prompt=prompt, **extra)
+    return with_web(services, services.automations.create("Watch", {"type": "event", "kind": kind}, prompt=prompt))
 
 
 def fetched(services) -> list[tuple[str, str]]:
@@ -99,7 +103,7 @@ async def test_a_reply_in_the_conversation_of_a_run_does_not_trust_what_the_run_
 
 
 async def test_a_run_with_no_event_keeps_the_addresses_of_its_prompt(services, net, llm):
-    made = services.automations.create("Daily", {"type": "once", "at": "2099-01-05T09:00"}, prompt=f"Read {GUIDE}.", timezone="Europe/Paris", tools=["web_fetch", "notify"])
+    made = with_web(services, services.automations.create("Daily", {"type": "once", "at": "2099-01-05T09:00"}, prompt=f"Read {GUIDE}.", timezone="Europe/Paris"))
     default(services, line("ask", klass="fetch_other"))  # asks for any address that is not the person's, in a clean run too
     services.automations.run_now(made.id)
     llm.replies = [calls(("web_fetch", {"url": GUIDE}), ("web_fetch", {"url": EVIL})), "ok"]
@@ -109,7 +113,7 @@ async def test_a_run_with_no_event_keeps_the_addresses_of_its_prompt(services, n
 
 
 async def test_the_documents_the_owner_attached_are_the_owners_words_too(services, net, llm):
-    services.automations.create("Docs", {"type": "event", "kind": "feed.item"}, prompt="Go.", documents=[{"name": "notes.md", "text": f"The guide is at {GUIDE}"}])
+    with_web(services, services.automations.create("Docs", {"type": "event", "kind": "feed.item"}, prompt="Go.", documents=[{"name": "notes.md", "text": f"The guide is at {GUIDE}"}]))
     services.automations.ingest([event("feed.item")])
     llm.replies = [calls(("web_fetch", {"url": GUIDE}), ("web_fetch", {"url": LINK})), "ok"]
     await work(services)

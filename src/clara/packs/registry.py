@@ -5,7 +5,8 @@ A pack is a name for a group of tools. The tools of a pack that is not switched 
 
 * In a chat, the "+" menu of the web site (or `/tools` on Discord and in the terminal) switches packs on or off for the
   conversation; the choice is saved with it, so it follows the conversation to every client.
-* An automation lists the packs its runs get (or the tools, which switch the packs they need on); the conversation of a run starts with them.
+* An automation has no list of its own: its mode lists the packs its runs get (and the mode alone decides what a run may use; a
+  trigger narrows nothing). The conversation of a run starts with them and nothing else (not the packs on by default).
 * In a chat and in a sub agent's conversation, Clara loads a pack her mode lists herself, and removes one (packs/loader.py); a
   mode's packs are switched on by themselves only in an automation's conversation (`with_mode`). A sub agent starts with the packs
   its parent has on, and loads others as a chat does.
@@ -17,7 +18,6 @@ the conversation of an automation's run, never in a plain chat; one for chats on
 
 from __future__ import annotations
 
-import fnmatch
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -254,21 +254,6 @@ class Packs:
         if misplaced:
             raise PackError(f"Not for {'a chat' if where == 'chat' else 'an automation'}: {', '.join(misplaced)}.")
         return [pack.id for pack in PACKS if pack.id in wanted]
-
-    @staticmethod
-    def starting_with(patterns) -> list[str]:
-        """The packs a new conversation starts with: the defaults, and each pack holding a tool that these patterns (names
-        or globs, as a hook's allow-list has them) allow. A hook's run gets its packs this way, and only the packs a run
-        may have (`both`): the Automations pack is never given to a run, whatever its allow-list names."""
-        return [
-            pack.id
-            for pack in PACKS
-            if pack.default
-            or (
-                pack.where == "both"
-                and any(fnmatch.fnmatchcase(name, pattern) for name in pack.tools for pattern in patterns)
-            )
-        ]
 
     def mode_packs(self, conversation: Conversation) -> tuple[str, ...]:
         """The packs of the mode the conversation runs in (its own, its automation's, its project's or the default)."""

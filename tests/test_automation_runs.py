@@ -3,6 +3,7 @@ are missed or overlap, and the daily-note automation made at start."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -83,12 +84,22 @@ def novault(environ, llm, clock):
 DAILY = {"type": "cron", "expr": "59 23 * * *"}
 
 
+def mode_with(s, packs) -> str:
+    """The name of a mode that lists these packs (and says nothing else: the default mode decides every tool)."""
+    name = "packs-" + hashlib.sha256("|".join(packs).encode()).hexdigest()[:10]
+    return (s.modes.get(name) or s.modes.create(name, packs)).name
+
+
 def plan(s, **options):
-    options.setdefault("packs", WAITING_PACKS)
+    """An automation whose mode lists `packs` (the waiting ones unless said; None or []: no mode of its own)."""
+    packs = options.pop("packs", WAITING_PACKS)
     if "missed" in options:
         options["catch_up"] = options.pop("missed")
-    return s.automations.create(options.pop("name", "Bilan"), options.pop("when", DAILY), prompt=options.pop("prompt", "Fais le bilan du jour."),
+    made = s.automations.create(options.pop("name", "Bilan"), options.pop("when", DAILY), prompt=options.pop("prompt", "Fais le bilan du jour."),
                                 timezone=PARIS, **options)
+    if packs:
+        s.modes.set_stored("automations", made.id, mode_with(s, packs))
+    return s.automations.get(made.id)
 
 
 def backdate(s, automation, expr: str, reached: str) -> None:
@@ -117,16 +128,18 @@ def runs(s, schedule_id: int) -> list[dict]:
 def test_an_automation_keeps_its_packs_and_policies_and_checks_them(s):
     schedule = plan(s, per_run=True, missed="latest", overlap="replace", model="local:fake")
     described = s.automations.describe(schedule)
-    assert described["packs"] == ["second_brain", "day_conversations", "ask_person", "discord_thread"]
+    assert described["mode_packs"] == ["second_brain", "day_conversations", "ask_person", "discord_thread"]
+    assert "packs" not in described and "tools" not in described and "effective_tools" not in described
     assert (described["per_run"], described["catch_up"], described["overlap"], described["model"]) == (True, "latest", "replace", "local:fake")
-    changed = s.automations.update(schedule.id, packs=["web"], overlap="queue", per_run=False, model="")
-    assert changed.packs == ("web",) and changed.overlap == "queue" and not changed.per_run and changed.model == ""
-    for bad in ({"packs": ["bogus"]}, {"packs": ["web", "ask_person", "nope"]}, {"catch_up": "never"}, {"overlap": "sometimes"}):
+    changed = s.automations.update(schedule.id, overlap="queue", per_run=False, model="")
+    assert changed.overlap == "queue" and not changed.per_run and changed.model == ""
+    for bad in ({"packs": ["web"]}, {"tools": ["notify"]}, {"catch_up": "never"}, {"overlap": "sometimes"}):  # the mode gives the packs
         with pytest.raises(AutomationError):
             s.automations.update(schedule.id, **bad)
     with pytest.raises(AutomationError):
-        plan(s, name="Autre", packs=["bogus"])
-    assert plan(s, name="Simple", packs=None).packs == ()  # nothing asked for: no pack, not even web
+        s.automations.create("Autre", DAILY, prompt="x", packs=["web"])
+    simple = plan(s, name="Simple", packs=None)
+    assert simple.mode is None and s.automations.mode_packs(simple) == () and s.automations.mode_name(simple) == "default"
 
 
 async def test_every_run_has_its_own_conversation_with_the_packs_and_the_model(s, llm, clock):
@@ -144,7 +157,7 @@ async def test_every_run_has_its_own_conversation_with_the_packs_and_the_model(s
     names = {tool["function"]["name"] for tool in llm.seen[0]["tools"]}
     assert {"ask_person", "finish_run", "day_conversations", "vault_daily_block"} <= names
     assert "discord_thread" not in names  # the bot is not connected in this test
-    assert "web_search" not in names  # its packs do not include the web
+    assert "web_search" not in names  # a run has its mode's packs only: a pack on by default in a chat is not on in a run
 
 
 async def test_a_run_is_shown_on_discord_by_its_name_and_its_due_time_and_the_model_reads_the_whole_prompt(s, llm, clock):
@@ -195,7 +208,7 @@ async def test_a_shared_conversation_is_kept_and_follows_the_schedule(s, llm, cl
     first, second = runs(s, schedule.id)
     assert first["conversation"] == second["conversation"] == s.automations.get(schedule.id).conversation_id
     assert s.conversations.get(first["conversation"]).kind == "schedule"
-    s.automations.update(schedule.id, packs=["web"])
+    s.modes.set_stored("automations", schedule.id, mode_with(s, ["web"]))  # another mode: it follows the automation at once
     llm.replies = ["Trois."]
     await run_due(s, clock, "2026-10-20T21:59:30")
     assert "day_activity" not in {tool["function"]["name"] for tool in llm.seen[-1]["tools"]}
@@ -387,7 +400,7 @@ def test_the_daily_note_schedule_is_made_once_with_its_packs(s, clock):
     assert schedule.name == "Bilan du jour" and schedule.enabled and schedule.tree["of"] == [{"type": "cron", "expr": "59 23 * * *", "as": "instant"}]
     assert schedule.timezone == PARIS
     assert schedule.next_at == datetime(2026, 10, 18, 21, 59, tzinfo=UTC)  # tonight, 23:59 in Paris
-    assert set(schedule.packs) == set(daily_note.PACKS) and schedule.per_run and schedule.catch_up == "latest"
+    assert schedule.mode == daily_note.MODE and set(s.automations.mode_packs(schedule)) == set(daily_note.PACKS) and schedule.per_run and schedule.catch_up == "latest"
     assert schedule.overlap == "replace" and "vault_daily_block" in schedule.prompt and "ask_person" in schedule.prompt
     assert daily_note.seed(s) is None  # once
     s.automations.delete(schedule_id)
@@ -462,18 +475,23 @@ async def client(s, token):
         yield http
 
 
-async def test_the_api_creates_an_automation_with_packs_and_policies(client, s):
+async def test_the_api_creates_an_automation_with_policies_and_refuses_tools_and_packs(client, s):
     body = {"name": "Bilan", "prompt": "Fais le bilan.", "when": DAILY, "timezone": PARIS,
-            "packs": ["day_conversations", "ask_person"], "per_run": True, "catch_up": "latest", "overlap": "replace",
+            "per_run": True, "catch_up": "latest", "overlap": "replace",
             "model": "local:fake"}
     made = await client.post("/v1/automations", json=body)
     assert made.status_code == 201
     shown = made.json()
-    assert (shown["packs"], shown["per_run"], shown["catch_up"], shown["overlap"], shown["model"]) == (
-        ["day_conversations", "ask_person"], True, "latest", "replace", "local:fake")
-    changed = await client.patch(f"/v1/automations/{shown['id']}", json={"packs": [], "model": "", "overlap": "queue"})
-    assert changed.json()["packs"] == [] and changed.json()["model"] == "" and changed.json()["overlap"] == "queue"
-    assert (await client.post("/v1/automations", json={**body, "packs": ["bogus"]})).status_code == 422
+    assert (shown["mode"], shown["mode_packs"], shown["per_run"], shown["catch_up"], shown["overlap"], shown["model"]) == (
+        None, [], True, "latest", "replace", "local:fake")
+    changed = await client.patch(f"/v1/automations/{shown['id']}", json={"model": "", "overlap": "queue"})
+    assert changed.json()["model"] == "" and changed.json()["overlap"] == "queue"
+    for gone in ("packs", "tools"):  # an automation has none of its own: the mode gives them (a 422, not silently ignored)
+        assert (await client.post("/v1/automations", json={**body, gone: []})).status_code == 422
+        assert (await client.patch(f"/v1/automations/{shown['id']}", json={gone: []})).status_code == 422
+    s.modes.create("Waiting", ["day_conversations", "ask_person"])
+    assert (await client.put(f"/v1/automations/{shown['id']}/mode", json={"mode": "Waiting"})).status_code == 200
+    assert (await client.get(f"/v1/automations/{shown['id']}")).json()["mode_packs"] == ["day_conversations", "ask_person"]
     assert (await client.post("/v1/automations", json={**body, "model": "not a model"})).status_code == 422
     assert (await client.post("/v1/automations", json={**body, "overlap": "later"})).status_code == 422
     assert (await client.post(f"/v1/automations/{shown['id']}/close")).status_code == 409  # nothing waits
@@ -541,7 +559,7 @@ def test_a_version_3_database_upgrades_and_keeps_its_runs_and_recap_days(tmp_pat
         ("ok", "Three items.", 4, None), ("missed", "off", 0, None)]
     connection.execute("INSERT INTO automation_runs (automation_id, due_at, queued_at, status) VALUES (1, 'x', 'x', 'waiting')")
     connection.execute("INSERT INTO automation_runs (automation_id, due_at, queued_at, status) VALUES (1, 'y', 'y', 'queued')")
-    assert connection.execute("SELECT packs, per_run, catch_up, overlap, model FROM automations").fetchone()[:] == ('["web"]', 0, "skip", "skip", "")
+    assert connection.execute("SELECT mode, per_run, catch_up, overlap, model FROM automations").fetchone()[:] == ("News", 0, "skip", "skip", "")  # its `["web"]` packs: a mode (version 43)
     assert connection.execute("SELECT packs FROM conversations").fetchone()[0] == '["web"]'
     assert connection.execute("SELECT in_history FROM automations").fetchone()[0] == 0  # hidden from the history until switched on
     assert connection.execute("SELECT day, status FROM recaps_legacy").fetchone()[:] == ("2026-10-17", "asked")

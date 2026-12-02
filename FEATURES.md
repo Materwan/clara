@@ -66,7 +66,7 @@ you point at them and can be dismissed (an error stays 8 seconds; on a phone the
 | Conversations list | In the rail under the pages, on every page: one list shared by every client, searchable; pinned ones first, then the **projects** and the **automations** that are switched on, each a group that opens on its conversations (the latest 5, then "Show more"; open or closed is remembered in the browser), then the loose conversations, newest first; pin, rename, delete. A project or an automation shows its conversations here only when its **Show in history** button is on (all start off); a search looks through all of them, and a pinned conversation stays in Pinned whatever its group. A switch in the account menu, **Discord conversations** (on at first, kept in the browser), leaves out of the list what Discord started; a search and the pinned ones still show them. A conversation made by an automation's run belongs to that automation even when it has a project |
 | Memory (Settings) | The global memory's facts: live, unconfirmed, expired, superseded, all; search; add, edit, pin, confirm, forget; source and dates shown. The memory of a project or an automation is on its own page |
 | Tasks & reminders | Tasks with sub-tasks, due dates and reminders (list and calendar views); reminders to come; add and cancel; the **Booked calls** tab: the tool calls Clara booked to run later (what each does, when, and how it ended), with **Cancel** for one that still waits |
-| Automation | One page for what Clara does by herself, unattended, with three tabs: **Automations** (what follows), **Event sources** (see *Event sources*; `#/automation?tab=sources` opens it) and **Feeds** (see *Feeds*; `#/automation?tab=feeds` opens it). One list (the name, the trigger in one line, the next time or the kinds of event, the last run and its status) and one form. **The form:** the name and what Clara does (**Run Clara** or **Only notify me**); **When: it starts a run when any of these happens**, a tree editor whose top is an Or of branches: **+ Event** (a kind of event, then a filter added field by field: a regular expression with the ticks *must not match* and *case-sensitive*, up to 5 conditions on a field with **+ condition**, a Yes/No control for a yes-or-no field), **+ Time** (*Once*: a date and time; *Window*: from, to, the weekdays; *Cron*, the advanced choice, with the engine's message on save) and **+ All of group** (one event with conditions of time, a window or a cron: a second event is refused on the spot, « An All of group holds at most one event: put two events in separate branches of the Or. »); the time zone; the tools and packs (without a list, a run started by a time can only notify you; an event gives its own read tools), the project, the model, documents, *Local only*; the result (a short notice to every client, Discord included, **Show in history**, **Tell me when a run ends**); and an **Advanced** fold (if a time was missed, the answers offered follow the tree: *digest* needs an event; if the last run is not over; the pace; cleaning up). The editor is flat: a trigger saved with an Or inside an All of group, or a date inside one (from a chat or the API), is shown in words and kept as it is until you replace it. **Test** (a button on each automation) opens a dialog that tries the trigger on a stored event or on a moment and shows, node by node, whether it holds and why, whether a run would start, the message Clara would receive, the tools and whether the run is tainted. **Runs** lists its runs (events, status, what happened, skipped ones included); **Run now**, **Pause**/**Resume**, **Close it** and **Answer** for a run that waits. Each item has a **Mode** selector, the mode its runs have (empty: its project's, else the default mode), and a **Memory** button that opens the facts it keeps (the scope `automation:<id>`); deleting an item says how many facts go with it. An automation that waits for an event source that was revoked says so on its line and in its form (a *Source revoked* tag; its kind is listed as *(revoked)* in the event select, and the form asks you to choose another event or remove the branch before it saves). Clara can do the same from a chat when its **Automations** special tool is on (the "+" menu): each change she makes is an approval request you read first, with the trigger written in words, and the tool has no mode field, so she cannot give an automation a mode: it gets the default mode, or its project's |
+| Automation | One page for what Clara does by herself, unattended, with three tabs: **Automations** (what follows), **Event sources** (see *Event sources*; `#/automation?tab=sources` opens it) and **Feeds** (see *Feeds*; `#/automation?tab=feeds` opens it). One list (the name, the trigger in one line, the next time or the kinds of event, the last run and its status) and one form. **The form:** the name and what Clara does (**Run Clara** or **Only notify me**); **When: it starts a run when any of these happens**, a tree editor whose top is an Or of branches: **+ Event** (a kind of event, then a filter added field by field: a regular expression with the ticks *must not match* and *case-sensitive*, up to 5 conditions on a field with **+ condition**, a Yes/No control for a yes-or-no field), **+ Time** (*Once*: a date and time; *Window*: from, to, the weekdays; *Cron*, the advanced choice, with the engine's message on save) and **+ All of group** (one event with conditions of time, a window or a cron: a second event is refused on the spot, « An All of group holds at most one event: put two events in separate branches of the Or. »); the time zone; the project, the model, documents, *Local only*; the result (a short notice to every client, Discord included, **Show in history**, **Tell me when a run ends**); and an **Advanced** fold (if a time was missed, the answers offered follow the tree: *digest* needs an event; if the last run is not over; the pace; cleaning up). The editor is flat: a trigger saved with an Or inside an All of group, or a date inside one (from a chat or the API), is shown in words and kept as it is until you replace it. **Test** (a button on each automation) opens a dialog that tries the trigger on a stored event or on a moment and shows, node by node, whether it holds and why, whether a run would start, the message Clara would receive, the mode and its packs and whether the run is tainted. **Runs** lists its runs (events, status, what happened, skipped ones included); **Run now**, **Pause**/**Resume**, **Close it** and **Answer** for a run that waits. Each item has a **Mode** selector, the mode its runs have, which gives them their packs and their verdicts (empty: its project's, else the default mode; 2026-12-02: an automation has no tools or packs of its own any more, so the form's old fields for them are to go and a body that sends them is refused with a 422 until the form is changed), and a **Memory** button that opens the facts it keeps (the scope `automation:<id>`); deleting an item says how many facts go with it. An automation that waits for an event source that was revoked says so on its line and in its form (a *Source revoked* tag; its kind is listed as *(revoked)* in the event select, and the form asks you to choose another event or remove the branch before it saves). Clara can do the same from a chat when its **Automations** special tool is on (the "+" menu): each change she makes is an approval request you read first, with the trigger written in words, and the tool has no mode field, so she cannot give an automation a mode: it gets the default mode, or its project's |
 | Projects | **New project** opens a stepped form like an automation's: *Basics* (name, description, instructions), *Content* (a card for each way to start: upload files, a folder, a GitHub repository, or start empty), *Tools* (a card for each special tool: the ones its new conversations start with) and *Review*; the project and its files are made when you confirm. On a project's page: upload files and archives, add a GitHub repository snapshot, sync or remove it, read files, set instructions, and the **Special tools** panel (a card per tool, **Save the tools**); the **Mode** of the conversations that follow the project; **Show in history** lists its conversations in the rail. Its card in the list says which tools beyond web search it starts with and how many facts it remembers (and how many wait for you). Its **Memory** panel is the same list of facts as the Memory page, for this project only: add, edit, pin, confirm (a fact Clara saved after reading outside content waits there, hidden from every conversation, until you confirm it) and forget; deleting the project says how many facts go with it |
 | Library | One page for the files Clara keeps, with a switch at its top between its views: **Workspace** (the default) and **Vault** (`#/library?view=vault`). The old addresses `#/workspace` and `#/vault` still lead there. A link can name what to open: `#/library?path=notes/plan.md` opens that file in the Workspace view, `#/library?view=vault&note=Ideas/Kayak.md` that note in the Vault view (the chat's side panel uses them). Another place is one more view |
 | Library → Workspace | File tree, read and edit files, upload, delete, git log with each commit's diff, undo, script runs and their logs (three small tabs: Files, History, Script runs). A file marked as coming from outside and not trusted is shown with its raw text and a note that says so (« This is the raw text of a file that came from outside. Clara reads it through a quarantined reader. ») |
@@ -385,7 +385,7 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
   notes**, **Automations** (chats only, off until you switch it on: Clara reads, creates, changes, pauses and deletes your
   automations, see the Automation page; every change asks you first and an automation's run is never offered it; and follows a feed
   you named, after a request that shows it, see « Feeds » in section 5),
-  **Booked calls** (off until you switch it on, in a chat or in the packs or the tools of an automation: Clara
+  **Booked calls** (off until you switch it on, in a chat or in the mode of an automation: Clara
   books a tool call to run later, see *Booked calls* in section 5), **Plan** (off until you switch it on, in a chat or in an automation: Clara
   keeps a plan for her work, see *Plan* in section 5), and, for the runs of automations only, **Ask you** and **Discord thread**. The "+" menu of the web chat, `/tools` on
   Discord and in the terminal, and `PATCH /v1/conversations/{id}` switch them for a conversation; the choice is saved with
@@ -394,7 +394,9 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
   new conversation of the project, from any client, unless the request names its own; a conversation already begun keeps
   its tools, and changing the project's list changes only the next ones. A pack that
   cannot be used says why (no vault, Discord bot not connected). A pack decides which tools exist, and a mode's lines about a pack's tools
-  count only while the pack is in that mode's list (below); a pack grants no permission. `GET /v1/packs` lists them.
+  count only while the pack is in that mode's list (below); a pack grants no permission. **2026-12-02:** an automation has no list of packs
+  or of tools of its own: the packs of its mode (unchanged: added to the run's conversation at each turn and when a mode is set)
+  start the conversation of each run (a pack that is on by default in a chat, `web`, is on in a run only when its mode lists it), and a trigger no longer narrows the tools. `GET /v1/packs` lists them.
 - **Clara loads a pack herself (2026-12-01):** in a chat, `load_pack(pack)` switches on a pack **her conversation's mode lists** (the
   mode's packs are no longer switched on by themselves there), and `unload_pack(pack)` switches one off. The pack is saved with the
   conversation, as the « + » menu saves it (the menu shows it and can switch it off), and stays on until she or you switch it off; its
@@ -403,7 +405,7 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
   calls the tool**, not only left out of the list, and only you switch it on. Both tools have the class `pack_load`: approved, **also after
   outside content** (a loaded pack grants no permission: each call of its tools follows the mode's verdicts). They are offered **only in a
   chat or a sub agent's conversation that a person can read**: not in a run nobody watches (a sub agent of a scheduled run included) or an
-  automation's conversation (those keep getting their mode's packs at each turn),
+  automation's conversation (those keep getting their mode's packs at each turn: 2026-12-02, an automation's mode is the only list it has, its run's conversation starts with the mode's packs and the packs on by default),
   and `load_pack` only when the mode lists a pack that is off. The chat draws « Loaded the tool pack PACK » or « Removed the tool pack
   PACK » (Discord's line: « Loaded a tool pack »). The « + » menu still switches any pack on or off.
 - **Titles and summaries:** a title is written after the first answer (by the side-jobs model). When a conversation
@@ -618,7 +620,7 @@ The same sentence may stand in several memories.
 - **Clara chooses where a fact goes.** `remember` takes a `scope` (`global`, `project`, `automation`); when the
   conversation has a project or an automation she must say it, and nothing is chosen for her (a conversation without
   either needs no `scope`). `recall_facts` searches the global memory and the memories of the conversation; `forget` reaches only
-  those. An automation's runs have `remember` only when its list of tools names it (or its packs give it).
+  those. An automation's runs have `remember` as any conversation does (it is in no pack): its mode's verdicts decide it.
 - **What the prompt says:** below the global facts, one block for the project and one for the automation, each within
   `CLARA_SCOPE_FACTS_TOKEN_BUDGET` (1,000 tokens; pinned facts always), shown even when empty so Clara sees the memory
   exists. They are told as your standing wishes for that project or automation, which never give a tool or a permission.
@@ -656,7 +658,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
   optional documents), or a text with no model (`action` `notify`). A schedule (at a time) and a hook (when something happens) were
   two kinds until schema version 32; they are one now, with one list, one API (`/v1/automations`), one console command
   (`/automations`) and one set of tools (the Automations pack). 150 at most; a name is unique, 1 to 100 characters; a prompt
-  20,000 characters; documents 150,000 characters in all; a project, a model of its own, `local_only`, `packs` and `tools` (below).
+  20,000 characters; documents 150,000 characters in all; a project, a model of its own, `local_only` and a mode (below); it has no `tools` or `packs` of its own (2026-12-02).
   - **The trigger** (`when`) is a tree of AND and OR. The top is an **OR**: a run starts when any branch holds. The nodes are
     `event` (a kind of event and a filter), `cron` (the full five-field syntax, with names, lists, ranges, steps, `?`, `L` for
     the last day of the month, and the macros `@daily`, `@hourly`, `@weekly`, `@monthly`, `@yearly`), `once` (a local date and time),
@@ -685,10 +687,17 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     cron every hour in a window would write twenty rows a day).
   - **What started the run decides what it is told and may use.** A run is **tainted** when an event of a kind that carries what a
     stranger wrote started it (mail, pull request, push: from its first word, as before); a cron instant, a date and *Run now* do
-    not taint it. Its **tools**: its own `tools` list (names or globs); else its `packs` (every tool of each pack, as a schedule's
-    packs always were); else, with neither, the tools of what started it and no more: the kind's read tools and `notify` (mail:
-    `mail_search`, `mail_read`, `mail_attachment_read`; GitHub: `github_read`), and `notify` alone for an instant or *Run now*. The
-    limits hold for the turn that follows one of its approvals.
+    not taint it. Its **tools** are its **mode's** (2026-12-02): the
+    mode (its own, else its project's, else the default mode) lists the packs its runs get, and its verdicts decide each call, a tainted
+    run's `(if tainted)` ones included. The run's conversation starts with the mode's packs only (a pack on by default in a chat, such as web search, is on in a run only when its mode lists it), and
+    gets the mode's packs added at each turn. **A trigger narrows nothing**: a mail run has the Mail pack only when its mode lists it
+    (the Automation page and `missing_packs` say when it does not: « A mail run reads mails with the Mail pack: this mode does not list
+    it »). Without a mode a run has what a conversation without a mode has, the default mode's packs. A run's later turns (the one that
+    follows an approval, the closing turn, a sub agent's) keep its taint. **An automation has no `tools` and no `packs`:** the mode's list
+    replaces the allow-list of a hook and the packs of a schedule. **Migration 43** gave each automation that had a list a mode that
+    keeps what it could do: its packs, and a `refuse` line (normal and tainted) for each tool it could not use; an automation with no list
+    got the read tools of its trigger's kinds and `notify`, so its mode refuses the rest; equal results share one mode (named for the
+    first automation, or `Notify only`, `Mail hook`…), and these modes are in the Modes page like any other.
   - **Missed and late** (`catch_up`: `all`, `latest`, `digest` or `skip`): what the server missed while it was off, or an event found
     late. For **instants** the instants since the place the automation had reached are worked out again from its cron expressions and
     dates (at most 31 in a pass; the others are said in one line): one found more than an hour late is a backlog: `skip` records
@@ -706,9 +715,9 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     that had done nothing starts again; one that had begun is `interrupted` unless `rerun_interrupted`. Every run is recorded
     (`ok`, `failed`, `closed`, `interrupted`, `skipped`, `missed`, `expired`) with its summary, its note and its conversation; the
     `Test` dry run says whether a trigger holds for an event or a moment, branch by branch and why, without doing anything.
-  - **Asking and waiting:** an automation with the *Ask you* pack may ask you one question (`ask_person`: an `ask` event on
+  - **Asking and waiting:** an automation whose mode lists the *Ask you* pack may ask you one question (`ask_person`: an `ask` event on
     the web site and Discord) and end its turn; the run is then `waiting`, your answer arrives in the run's conversation
-    like in any chat (with the same packs), and `finish_run` ends it. A waiting run is reminded once, at
+    like in any chat (with the packs of its mode), and `finish_run` ends it. A waiting run is reminded once, at
     `CLARA_WAITING_REMIND_AT` (09:00) after at least three hours; closing it (`POST /v1/automations/{automation_id}/close`, or the next
     run with `overlap` `replace`) closes it from what Clara has: she is told no answer came, does what the task says for that case
     and finishes, in a turn with the run's own limits (tainted when an event started it, and only its tools).
@@ -727,12 +736,12 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     shown in the history. (Until schema 32 a `deliver` setting chose between notice, web, discord and both: `discord` and `both`
     became **Show in history**, and all four became the notification.)
   - **The daily note** is an automation made once at start when there is a vault ("Bilan du jour", every day at 23:59, one
-    conversation per run, `catch_up` `latest`, overlap `replace`, packs second brain, day conversations, day activity, files
-    created, ask you, Discord thread). Its prompt (French, yours to edit) has Clara read the day, ask you one question,
+    conversation per run, `catch_up` `latest`, overlap `replace`, in a mode named `Daily note` that lists the packs second brain, day
+    conversations, day activity, files created, ask you and Discord thread, and has no line: the default mode decides each call). Its prompt (French, yours to edit) has Clara read the day, ask you one question,
     wait for your answer, write the day into a block of that day's daily note (`vault_daily_block`), mark the tasks you
     confirmed done and finish; unanswered, she writes it from what she read, the uncertain points under « À confirmer ».
     Delete or pause it as any automation; it is not made again.
-- **Booked calls (deferred tool calls):** with the **Booked calls** pack, in a chat or in a scheduled or hook run, Clara decides now that one of her tools
+- **Booked calls (deferred tool calls):** with the **Booked calls** pack, in a chat or in a run of an automation whose mode lists the pack, Clara decides now that one of her tools
   runs later: « trash this mail in two days » is `deferred_book` with the tool `mail_trash`, its arguments and a date
   (`at`, in the time zone of the chat or of the schedule, between a minute and 366 days ahead; 50 booked calls waiting at most). The request
   (class `deferred`, at the level of the booked call, so Discord cannot allow a destructive one) shows the whole call
@@ -754,7 +763,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
   person or a conversation (`ask_person`, `ask_questions`, `qcm`, `finish_run`, `open_second_brain`, `load_pack`, `unload_pack`, `discord_say`, `discord_thread`, `plan_set`, `plan_update`, `delegate`),
   those run by your browser (the computer folder) and a tool that the conversation is not offered.
 - **Plan (the `plan` pack):** with the **Plan** pack (off in a new conversation; for chats and for the runs of automations, a hook's run gets it
-  when its list of tools names `plan_set` or `plan_update`), Clara keeps **one plan per conversation** with `plan_set` (create or replace it:
+  when its mode lists the pack), Clara keeps **one plan per conversation** with `plan_set` (create or replace it:
   a title and a flat list of steps, each `{text, status, note}`; an empty list removes the plan) and `plan_update` (the status or the note
   of steps, by number: `{step, status, note}`). The statuses are `todo`, `doing`, `done` and `dropped`; several steps may be `doing`; there are no sub-steps. Limits: 30 steps, 100 characters
   for the title, 200 for a step, 300 for a note; a longer text is an error that says the limit, never a cut. Every answer is the numbered plan.
@@ -884,8 +893,8 @@ adds a kind and nothing else changes (the engine knows no kind by name).
   a course**, only a hash of each grade line (with the line it belongs to), the ids of the activities seen, the time of the last look at
   the quizzes, and, for the planning, each entry's start, end, room, teachers and title (what an event says as before and after).
   Every event is **tainted** (course names, grade comments and teachers' names are written by other people), so a run it starts is
-  tainted from its first word and has only the read tools of its kind and `notify` by default; reading these sites with the tools
-  still does not taint a turn (section 8). The kinds, with their fields (all text) and their default read tools:
+  tainted from its first word, with the tools of its mode (its read tools are in the School pack: `missing_packs` says when the mode lacks it); reading these sites with the tools
+  still does not taint a turn (section 8). The kinds, with their fields (all text) and their read tools (the ones a run reads the event with):
   - `moodle.quiz_opens` and `moodle.quiz_closes` (`course`, `quiz`, `opens`, `closes`; `school_calendar`, `moodle_courses`): a quiz
     opens or closes at a time the site gives in advance, so the event is stored when that time has come and **dated that time**, not
     when the poll saw it; a time that passed during a long gap is an event too, once, found late (a backlog for `catch_up`); one found at the first look after it came is on time, not a backlog. A time
@@ -917,7 +926,7 @@ adds a kind and nothing else changes (the engine knows no kind by name).
   runs never have the pack). Clara gives **one `when` argument**, the tree of the form as JSON, checked by the code the API uses: a
   trigger that is wrong is told to her before you are asked. The request shows the trigger **in words**, on one line (`when: (between
   18:00 and 20:00 (Mon, Tue, Wed, Thu, Fri) and a push where branch matches “^main$”) or at cron “0 9 * * *”`), and, when she changes
-  one, `when: before → after`. She does not choose its mode. An event node has the fields of its kind (mail: `account`, `mailbox`,
+  one, `when: before → after`. She does not choose its mode, and has no `tools` or `packs` to give (the mode gives them: 2026-12-02); the request says which mode it follows (`mode: …`: its project's, else the default). An event node has the fields of its kind (mail: `account`, `mailbox`,
   `from`, `from_address`, `subject`, `snippet`, `has_attachment`, `unread`; GitHub: those above); a notification (`notify`) is a
   text with `{from}`, `{subject}`, `{snippet}`, `{mailbox}`… (GitHub: `{repo}`, `{number}`, `{action}`, `{title}`, `{author}`,
   `{branch}`, `{message}`, `{sha}`, `{url}`) and no model, with a default text for each kind (an instant: the text itself, else the
@@ -948,7 +957,7 @@ adds a kind and nothing else changes (the engine knows no kind by name).
   dry run still shows the event as it is.
 - **Looking.** `POST /v1/automations/{automation_id}/test` and `/automations test` show, for a stored event, a sample, the latest
   event of a kind it waits for, or a moment (`at`, an instant), whether the trigger holds **branch by branch and why**, the exact
-  message Clara would get, her tools and whether the run would be tainted, without running anything. The runs
+  message Clara would get, its `mode` and that mode's `packs`, and whether the run would be tainted, without running anything. The runs
   are recorded (section above) and tell you how they ended with a `schedule` event.
 
 ### Event sources: programs of yours that tell Clara something happened
@@ -2261,14 +2270,14 @@ keep-alive every 15 s.
 | `PATCH /v1/tasks/{task_id}` | Change one |
 | `DELETE /v1/tasks/{task_id}` | Delete one |
 | `GET /v1/packs` | The special tools (packs) for a chat or an automation (`where` = `chat` or `automation`), with whether each can be used now |
-| `GET /v1/automations` | The automations (each with its trigger `when` and `when_words`, its effective tools, its next instant, its last run) and the kinds of event (their fields, their default tools, whether they taint) |
-| `POST /v1/automations` | Make one: `name`, `when` (the trigger tree), `timezone`, `action`, `prompt`, `documents`, `packs`, `tools`, `project`, `model`, `local_only`, `per_run`, `catch_up`, `overlap`, `max_per_hour`, `max_age_hours`, `include_self`, `rerun_interrupted`, `attempts`, `announce`, `in_history`, `enabled`, `keep_days`, `keep_hours`, `keep_last` (what is left out follows its trigger); a trigger or a pattern that is wrong is a 422 saying why |
+| `GET /v1/automations` | The automations (each with its trigger `when` and `when_words`, its `mode` (null: its project's, else the default mode), `mode_packs` (the packs of its resolved mode), `missing_packs` (the packs holding the read tools of the events it waits for that its mode does not list), its next instant, its last run) and the kinds of event (their fields, their read tools, whether they taint); there are no `packs`, `tools` or `effective_tools` any more (2026-12-02) |
+| `POST /v1/automations` | Make one: `name`, `when` (the trigger tree), `timezone`, `action`, `prompt`, `documents`, `project`, `model`, `local_only`, `per_run`, `catch_up`, `overlap`, `max_per_hour`, `max_age_hours`, `include_self`, `rerun_interrupted`, `attempts`, `announce`, `in_history`, `enabled`, `keep_days`, `keep_hours`, `keep_last` (what is left out follows its trigger); a trigger or a pattern that is wrong is a 422 saying why, and so is a field that does not exist: `packs` and `tools` are gone (2026-12-02), the body is strict, so a client that still sends them is refused, not ignored; the mode is set with `PUT /v1/automations/{automation_id}/mode` |
 | `GET /v1/automations/{automation_id}` | One automation with its latest runs (`history`) |
 | `PATCH /v1/automations/{automation_id}` | Change, pause or resume one (`enabled`); `when` replaces the trigger; `in_history` lists its conversations in the web history; `keep_days` with `keep_hours`, and `keep_last`, are the limits on its conversations (`null` follows the settings) |
-| `POST /v1/automations/{automation_id}/run` | Run it now (not an event: not tainted, and with `notify` as its only tool if it lists none) |
+| `POST /v1/automations/{automation_id}/run` | Run it now (not an event: not tainted; its tools are its mode's) |
 | `POST /v1/automations/{automation_id}/close` | Close the run that waits for your answer, from what Clara has |
 | `DELETE /v1/automations/{automation_id}` | Delete one (its runs and its memory go; the conversations they made stay, no longer grouped under it) |
-| `POST /v1/automations/{automation_id}/test` | Whether its trigger holds for a stored event, a sample (`event`) or a moment (`at`, an instant), branch by branch and why (`tree`), with the message, the tools and whether the run would be tainted; nothing is done |
+| `POST /v1/automations/{automation_id}/test` | Whether its trigger holds for a stored event, a sample (`event`) or a moment (`at`, an instant), branch by branch and why (`tree`), with the message, the `mode` (its name) and its `packs`, and whether the run would be tainted; nothing is done |
 | `GET /v1/automations/{automation_id}/runs` | Its runs |
 | `GET /v1/trigger-events` | The events stored |
 | `GET /v1/events/stream` | Live events (after your cursor) |

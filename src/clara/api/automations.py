@@ -10,7 +10,9 @@ first (packs/automations.py).
                                          moment, branch by branch and why; nothing is done
     GET /v1/automations/{id}/runs        its runs          GET /v1/trigger-events    the events stored
 
-The memory of an automation is the scope `automation:<id>` of /v1/memory; its mode is PUT /v1/automations/{id}/mode.
+The memory of an automation is the scope `automation:<id>` of /v1/memory; its mode is PUT /v1/automations/{id}/mode. The mode
+gives its runs their packs and their verdicts (an automation has no `tools` or `packs` of its own: a body that sends them is
+refused with a 422); `mode_packs` and `missing_packs` on an automation say what its mode lists and what its trigger needs.
 """
 
 from __future__ import annotations
@@ -52,6 +54,7 @@ class AutomationDocument(BaseModel):
 
 
 class NewAutomation(KeepLimits):
+    model_config = {"extra": "forbid"}  # `tools` and `packs` are gone: a client that still sends them gets a 422
     name: str = Field(min_length=1, max_length=100)
     when: dict | list = Field(
         description='The trigger: a tree of {"type": "or"|"and", "of": [...]} over {"type": "event", "kind", "filter"}, '
@@ -64,8 +67,6 @@ class NewAutomation(KeepLimits):
     action: Literal["run", "notify"] = "run"
     prompt: str = Field(default="", max_length=20_000)
     documents: list[AutomationDocument] = Field(default_factory=list, max_length=20)
-    packs: list[str] = Field(default_factory=list, max_length=20, description="The tool packs its runs get")
-    tools: list[str] = Field(default_factory=list, max_length=40, description="The only tools its runs may use")
     project: int | Literal["none"] = "none"
     model: str = Field(default="", max_length=200, description="'': the default model")
     local_only: bool = False
@@ -94,8 +95,6 @@ class AutomationChange(KeepLimits):
     action: Literal["run", "notify"] | None = None
     prompt: str | None = Field(default=None, max_length=20_000)
     documents: list[AutomationDocument] | None = Field(default=None, max_length=20)
-    packs: list[str] | None = Field(default=None, max_length=20)
-    tools: list[str] | None = Field(default=None, max_length=40)
     project: int | Literal["none"] | None = None
     model: str | None = Field(default=None, max_length=200)
     local_only: bool | None = None

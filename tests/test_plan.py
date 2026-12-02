@@ -252,12 +252,6 @@ def test_the_tools_are_hidden_where_the_pack_is_off(services, cid):
     assert not {"plan_set", "plan_update"} & services.packs.hidden(services.conversations.get(cid))
 
 
-def test_a_hooks_run_gets_the_pack_only_when_its_list_names_a_plan_tool(services):
-    assert "plan" not in services.packs.starting_with(["notify"])
-    assert "plan" in services.packs.starting_with(["plan_update", "notify"])
-    assert "plan" in services.packs.starting_with(["plan_*"])
-
-
 def test_the_plan_tools_cannot_be_booked():
     assert {"plan_set", "plan_update"} <= set(BOOKED_NEVER)
 

@@ -102,6 +102,10 @@ def row(connection, sql: str, *params):
     return None if found is None else found[0]
 
 
+def mode_packs(connection, name: str) -> list[str]:
+    return [r[0] for r in connection.execute("SELECT pack FROM mode_packs WHERE mode = ?", (name,))]
+
+
 def test_every_schedule_and_hook_is_converted_with_the_ids_it_had_or_an_offset(old, tmp_path):
     before, after, backup = migrate(old, tmp_path / "backups")
     assert (before, after) == (31, len(migrations())) and backup is not None  # the automatic backup was taken first
@@ -136,7 +140,8 @@ def test_a_schedule_becomes_the_cron_expression_of_its_repeat_and_keeps_its_sett
     daily = connection.execute("SELECT * FROM automations WHERE id = 1").fetchone()
     assert (daily["catch_up"], daily["overlap"], daily["per_run"], daily["rerun_interrupted"], daily["attempts"], daily["model"]) == (
         "latest", "replace", 1, 1, 2, "local:fake")
-    assert json.loads(daily["packs"]) == ["second_brain", "ask_person"] and json.loads(daily["tools"]) == []
+    # version 43 then gave its packs to a mode of its own (tests/test_migration_automation_modes.py)
+    assert daily["mode"] == "Daily note" and {"second_brain", "ask_person"} <= set(mode_packs(connection, daily["mode"]))
     assert (daily["keep_days"], daily["keep_hours"], daily["keep_last"], daily["timezone"]) == (2, 0, 5, PARIS)
     assert daily["in_history"] == 1 and daily["announce"] == 1 and daily["kinds"] == ","  # both: ticked "Show in history"
     assert [row(connection, "SELECT in_history FROM automations WHERE id = ?", n) for n in (1, 2, 4, 5, 6)] == [1, 0, 1, 0, 0]  # web: no; discord: yes
@@ -175,7 +180,8 @@ def test_a_hook_becomes_an_event_node_with_escaped_expressions_that_match_what_i
     assert (first["catch_up"], first["max_per_hour"], first["max_age_hours"], first["include_self"], first["rerun_interrupted"],
             first["announce"], first["per_run"], first["overlap"], first["in_history"], first["timezone"], first["kinds"]) == (
         "latest", 6, 24, 1, 1, 0, 1, "queue", 1, "", ",mail.received,")  # a hook follows the server's zone, and queues
-    assert json.loads(first["tools"]) == ["mail_read"] and first["keep_last"] == 3 and first["project_id"] == 1
+    assert first["mode"] == "Invoices" and "mail" in mode_packs(connection, "Invoices")  # its `mail_read` list, as a mode (version 43)
+    assert first["keep_last"] == 3 and first["project_id"] == 1
     second = connection.execute("SELECT enabled, action, prompt, in_history FROM automations WHERE id = 8").fetchone()
     assert tuple(second) == (0, "notify", "{repo}", 0)
 

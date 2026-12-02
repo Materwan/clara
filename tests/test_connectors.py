@@ -145,10 +145,7 @@ def test_the_github_pack_is_unusable_without_a_token_and_holds_the_five_tools(se
     assert services.packs.check(["github", "web"], "schedule") == ["web", "github"]  # a schedule or a project may list it
 
 
-def test_a_hook_that_names_a_github_tool_gets_the_pack_and_a_new_chat_does_not(services):
-    assert services.packs.starting_with(["notify"]) == ["web"]
-    assert services.packs.starting_with(["github_read", "notify"]) == ["web", "github"]
-    assert services.packs.starting_with(["github_*"]) == ["web", "github"]
+def test_a_new_chat_does_not_start_with_the_github_pack(services):
     assert services.packs.active(None) == ["web"]
 
 
@@ -183,7 +180,10 @@ def test_the_github_pack_migration_gives_it_to_what_already_called_a_github_tool
     old.close()
     assert migrate_module.migrate(path, tmp_path / "backups")[:2] == (ours - 1, migrate_module.LATEST_VERSION)
     new = connect(path)
-    schedules = {row["id"]: json.loads(row["packs"]) for row in new.execute("SELECT id, packs FROM automations")}
+    schedules = {  # the packs of a schedule became those of its mode (migration 43)
+        row["id"]: [r[0] for r in new.execute("SELECT pack FROM mode_packs WHERE mode = ? ORDER BY rowid", (row["mode"],))]
+        for row in new.execute("SELECT id, mode FROM automations")
+    }
     assert schedules == {1: ["web", "github"], 2: ["web"], 3: ["web", "github"]}  # schedule 3 keeps one pack, not two
     chats = {row["id"]: json.loads(row["packs"]) for row in new.execute("SELECT id, packs FROM conversations")}
     assert chats == {"c1": ["web", "github"], "c2": ["web"], "c3": ["web", "github"], "c4": ["web", "github"], "c5": ["web"]}

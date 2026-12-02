@@ -115,7 +115,7 @@ class SubAgents:
 
     def limits_of(self, conversation_id: str) -> dict:
         """What a sub agent keeps of the limits of the conversation that started it, for every later turn of Clara's in its
-        conversation (the one that follows an approval): the tools a hook's run was given, and its taint."""
+        conversation (the one that follows an approval): its taint (a run an event started)."""
         parent = self.parent_of(conversation_id)
         found: dict = {}
         if parent:

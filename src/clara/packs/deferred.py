@@ -10,9 +10,8 @@ arguments, no model turn and no conversation open (timekeeping/deferred.py). You
 ask then: a mode that now refuses the call, the floor and the local-only rule still stop it, and a call that now says
 something else than what you read is not run (`Toolbox.call_booked`).
 
-The pack is for chats and for the runs of automations (registry.py): a schedule lists it among its packs, a hook gets it
-when its allow-list names one of the tools. A run does not wait for the answer: its request is held for you like any
-other, and the call is booked when you allow it. A run that read untrusted content (a mail, a page) is a tainted turn,
+The pack is for chats and for the runs of automations (registry.py): the mode of an automation lists it to give it to its runs.
+A run does not wait for the answer: its request is held for you like any other, and the call is booked when you allow it. A run that read untrusted content (a mail, a page) is a tainted turn,
 so its booking asks you whatever its mode says. A booked call itself never books another one (`BOOKED_NEVER`): it is run
 by the server with no model turn.
 """

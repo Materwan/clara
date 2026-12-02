@@ -16,7 +16,7 @@ from modeset import at_level, default, line
 NAMES = {"automation_list", "automation_create", "automation_update", "automation_delete"}
 LATER = "2099-01-05T09:00"
 WEEKLY = {"type": "cron", "expr": "0 9 * * 1"}
-SCHEDULE = {"name": "Weekly review", "prompt": "Summarise my week.", "when": WEEKLY, "packs": ["web"]}
+SCHEDULE = {"name": "Weekly review", "prompt": "Summarise my week.", "when": WEEKLY}
 INVOICE = {"type": "event", "kind": "mail.received", "filter": {"subject": {"pattern": "invoice"}}}
 HOOK = {"name": "Invoices", "prompt": "Add a task for each invoice.", "when": INVOICE}
 
@@ -97,7 +97,7 @@ async def test_a_creation_asks_and_makes_nothing_until_you_allow_it(services):
     settled = await services.approvals.decide(result.approval.id, "allow_once", tester)
     assert settled.status == "done"
     made = services.automations.listing()
-    assert [(item.name, item.tree["of"][0]["expr"], item.packs, item.enabled) for item in made] == [("Weekly review", "0 9 * * 1", ("web",), True)]
+    assert [(item.name, item.tree["of"][0]["expr"], item.mode, item.enabled) for item in made] == [("Weekly review", "0 9 * * 1", None, True)]
 
 
 async def test_an_answer_makes_no_rule_so_the_next_one_asks_again(services):
@@ -143,8 +143,8 @@ async def test_the_list_says_what_each_one_does_and_one_is_read_in_full(services
     schedule = services.automations.create("Bilan", {"type": "cron", "expr": "59 23 * * *"}, prompt="Recap the day.", timezone="Europe/Paris")
     hook = services.automations.create("Invoices", INVOICE, prompt="Add a task.")
     text = (await call(services, "automation_list", {})).text
-    assert f"automation {schedule.id} “Bilan”: at cron “59 23 * * *” (Europe/Paris); runs Clara with notify; enabled" in text
-    assert f"automation {hook.id} “Invoices”: a mail where subject matches “invoice” (Europe/Paris);" in text and "runs Clara with mail_search" in text
+    assert f"automation {schedule.id} “Bilan”: at cron “59 23 * * *” (Europe/Paris); runs Clara in the mode of its project or the default; enabled" in text
+    assert f"automation {hook.id} “Invoices”: a mail where subject matches “invoice” (Europe/Paris);" in text and "runs Clara in the mode of its project or the default" in text
     detail = json.loads((await call(services, "automation_list", {"id": schedule.id})).text)
     assert detail["prompt"] == "Recap the day." and detail["id"] == schedule.id
     assert detail["when"]["of"][0]["expr"] == "59 23 * * *" and detail["when_words"] == "at cron “59 23 * * *”"
@@ -169,30 +169,33 @@ async def test_an_automation_on_mail_is_made_with_its_filter_and_the_safe_defaul
     hook = services.automations.listing()[0]
     assert (hook.name, hook.kinds, hook.action, hook.enabled) == ("Invoices", ("mail.received",), "run", True)
     assert hook.tree["of"][0]["filter"] == {"subject": {"pattern": "invoice", "not": False, "case_sensitive": False}}
-    assert hook.tools == () and "notify" in services.automations.effective_tools(hook) and hook.per_run
+    assert hook.mode is None and hook.per_run  # Clara chooses no mode: it follows the project's, else the default one
 
 
-async def test_the_request_says_when_in_words_and_which_tools_it_gets(services):
+async def test_the_request_says_when_in_words_and_which_mode_it_follows(services):
     result = await call(services, "automation_create", HOOK)
     assert "when: a mail where subject matches “invoice”" in result.approval.summary
-    assert "tools: by default mail_search, mail_read, mail_attachment_read, notify" in result.approval.summary
-    chosen = await call(services, "automation_create", {**HOOK, "tools": ["mail_search", "add_task"]})
-    assert "tools: mail_search, add_task" in chosen.approval.summary
+    assert "mode: default" in result.approval.summary  # she chooses none: no `tools`, `packs` or `mode` to show
+    mode = services.modes.create("Home mode")
+    project = services.projects.create("Home")
+    services.modes.set_stored("projects", project.id, mode.name)
+    follows = await call(services, "automation_create", {**HOOK, "name": "Home hook", "project": project.id})
+    assert "mode: Home mode" in follows.approval.summary
     tree = {"type": "or", "of": [{"type": "and", "of": [{"type": "window", "from": "18:00", "to": "20:00"}, {"type": "event", "kind": "github.push", "filter": {"branch": "^main$"}}]}, WEEKLY]}
     both = await call(services, "automation_create", {**HOOK, "name": "Evening pushes", "when": json.dumps(tree)})  # the JSON text works too
     assert ("when: (between 18:00 and 20:00 (every day) and a push where branch matches “^main$”) or at cron “0 9 * * 1”"
             in both.approval.summary)
 
 
-async def test_an_automation_can_be_made_paused_with_packs_and_a_project(services):
+async def test_an_automation_can_be_made_paused_with_a_project(services):
     allow(services, "automation_create")
     project = services.projects.create("Home")
-    result = await call(services, "automation_create", {**SCHEDULE, "enabled": False, "packs": ["web", "day_activity"],
+    result = await call(services, "automation_create", {**SCHEDULE, "enabled": False,
                                                         "project": project.id, "in_history": True,
                                                         "when": {"type": "cron", "expr": "0 9 * * mon,fri"}})
     assert result.ran, result.text
     made = services.automations.listing()[0]
-    assert (made.enabled, made.packs, made.project_id, made.in_history) == (False, ("web", "day_activity"), project.id, True)
+    assert (made.enabled, made.project_id, made.in_history) == (False, project.id, True)
     assert made.next_at is None
 
 
@@ -203,7 +206,9 @@ async def test_an_automation_can_be_made_paused_with_packs_and_a_project(service
     ({"name": "x", "prompt": "p", "when": WEEKLY, "at": LATER}, "Unknown field: at"),
     ({"name": "x", "prompt": "p", "when": WEEKLY, "colour": "red"}, "Unknown field: colour"),
     ({"name": "x", "prompt": "p", "when": WEEKLY, "deliver": "web"}, "Unknown field: deliver"),
-    ({"name": "x", "prompt": "p", "when": WEEKLY, "packs": ["ask_person", "automations"]}, "Not for"),
+    ({"name": "x", "prompt": "p", "when": WEEKLY, "packs": ["web"]}, "Unknown field: packs"),  # the mode gives the packs
+    ({"name": "x", "prompt": "p", "when": WEEKLY, "tools": ["notify"]}, "Unknown field: tools"),
+    ({"name": "x", "prompt": "p", "when": WEEKLY, "mode": "Work"}, "Unknown field: mode"),  # Clara never chooses a mode
     ({"name": "x", "prompt": "p", "when": WEEKLY, "model": "nonsense"}, "provider"),
     ({"name": "x", "prompt": "p", "when": "not json"}, "when must be the trigger as JSON"),
     ({"name": "x", "prompt": "p", "when": {"type": "event", "kind": "mail.received", "filter": {"colour": "red"}}}, "not a field"),
@@ -212,7 +217,6 @@ async def test_an_automation_can_be_made_paused_with_packs_and_a_project(service
     ({"name": "x", "prompt": "p", "when": {"type": "window", "from": "18:00", "to": "20:00"}}, "holds no event"),
     ({"name": "x", "prompt": "p", "when": {"type": "cron", "expr": "0 9 * *"}}, "five fields"),
     ({"name": "x", "when": INVOICE}, "needs a prompt"),
-    ({"name": "x", "prompt": "p", "when": INVOICE, "tools": ["no_such_tool"]}, "matches no tool"),
 ])
 async def test_a_bad_creation_is_told_to_clara_before_you_are_asked(services, arguments, error):
     result = await call(services, "automation_create", arguments)

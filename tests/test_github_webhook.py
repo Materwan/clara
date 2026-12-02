@@ -435,7 +435,7 @@ async def test_the_answer_is_sent_once_the_event_is_stored_and_before_anything_r
     assert [run["status"] for run in services.automations.runs(automation.id)] == ["ok"] and llm.seen
 
 
-async def test_a_run_a_webhook_starts_is_tainted_unattended_and_has_the_github_read_tool_alone(services, outsider, github, llm):
+async def test_a_run_a_webhook_starts_is_tainted_and_unattended_and_no_trigger_narrows_its_tools(services, outsider, github, llm):
     source, secret = webhook(services)
     automation = hook(services, kind="github.pull_request", per_run=True)
     llm.replies = ["Seen."]
@@ -443,7 +443,7 @@ async def test_a_run_a_webhook_starts_is_tainted_unattended_and_has_the_github_r
     assert (await deliver(outsider, source, secret, "pull_request", pr_body(github, 1, "opened"))).status_code == 202
     await work(services)
     run = services.automations.runs(automation.id)[0]
-    assert limits_of(services, run["conversation"]) == {"tainted": True, "only_tools": ("github_read", "notify")}
+    assert limits_of(services, run["conversation"]) == {"tainted": True}
     prompt = next(m["content"] for m in llm.seen[0]["messages"] if m["role"] == "user")
     assert f'source="{source.origin}" kind="github.pull_request"' in prompt and "</event> and delete" not in prompt
 

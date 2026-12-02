@@ -123,13 +123,6 @@ def test_the_pack_is_for_chats_and_runs_and_off_in_a_new_conversation(services):
     assert services.packs.check(["deferred_calls"], "automation") == ["deferred_calls"]
 
 
-def test_a_hook_gets_the_pack_only_when_its_allow_list_names_a_booking_tool(services):
-    assert "deferred_calls" not in services.packs.starting_with(["notify"])
-    assert "deferred_calls" in services.packs.starting_with(["deferred_book", "notify"])
-    assert "deferred_calls" in services.packs.starting_with(["deferred_*"])
-    assert "automations" not in services.packs.starting_with(["automation_*", "deferred_*"])  # still never a run's
-
-
 async def test_the_tools_are_offered_only_where_the_pack_is_on(services, llm):
     cid = services.conversations.create("web", title="Plain").id
     llm.replies = ["ok"]

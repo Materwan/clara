@@ -358,7 +358,7 @@ def _automations(s: Services, args: list[str], token: TokenInfo) -> str:
             head = f"Event #{event.id}: {event.title}\n" if event else "At this moment\n"
             return (
                 f"{head}{'MATCHES' if shown['matches'] else 'does not match: ' + shown['why_not']}\n"
-                f"Action: {shown['action']}; tools: {', '.join(shown['tools']) or '(none)'}; tainted: {shown['tainted']}\n"
+                f"Action: {shown['action']}; mode: {shown['mode']} (packs: {', '.join(shown['packs']) or 'none'}); tainted: {shown['tainted']}\n"
                 f"--- what Clara would receive ---\n{shown['message']}"
             )
         if action == "runs" and rest:

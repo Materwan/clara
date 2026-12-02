@@ -1,8 +1,8 @@
 """The daily note, as an automation: every day at 23:59 Clara reads the day with the packs' tools, asks you one question on the
 web site and Discord, waits for your answer, then writes the day into a block of the daily note of the vault.
 
-It is made once at start (when there is a vault), as an ordinary automation: its prompt, time and packs are yours to
-change on the Automation page, or to delete (it is not made again). The days of the earlier, built-in recap (table
+It is made once at start (when there is a vault), as an ordinary automation, with a mode of its own that lists its packs: its
+prompt, time and mode are yours to change on the Automation page, or to delete (it is not made again). The days of the earlier, built-in recap (table
 `recaps_legacy`) become runs of it.
 """
 
@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 NAME = "Bilan du jour"
 AT = "23:59"
 SEED_KEY = "daily_note_schedule"
+MODE = "Daily note"  # the mode that gives its runs these packs; its verdicts are the default mode's
 PACKS = ["second_brain", "day_conversations", "day_activity", "files_created", "ask_person", "discord_thread"]
 LEGACY = {"asked": "waiting", "written": "ok", "closed": "closed", "failed": "failed", "skipped": "skipped"}
 
@@ -86,6 +87,16 @@ def _legacy(s: Services, automation_id: int, packs: list[str]) -> int:
     return moved
 
 
+def _free(s: Services, name: str) -> str:
+    """`name`, or `name 2`, `name 3`… when a mode of that name exists (a mode of yours is never reused or changed)."""
+    taken = {each.lower() for each in s.modes.names()}
+    candidate, number = name, 1
+    while candidate.lower() in taken:
+        number += 1
+        candidate = f"{name} {number}"
+    return candidate
+
+
 def seed(s: Services) -> int | None:
     """Make the daily-note automation, once, when there is a vault. Returns its id, or None when nothing was done."""
     if s.vault is None or s.db.one("SELECT 1 FROM settings WHERE key = ?", (SEED_KEY,)):
@@ -97,11 +108,13 @@ def seed(s: Services) -> int | None:
         {"type": "cron", "expr": f"{int(minute)} {int(hour)} * * *"},
         prompt=PROMPT,
         timezone=tz,
-        packs=PACKS,
         per_run=True,
         catch_up="latest",
         overlap="replace",
     )
+    found = s.modes.get(MODE)
+    mode = found if found is not None and set(found.packs) == set(PACKS) else s.modes.create(_free(s, MODE), PACKS)
+    s.modes.set_stored("automations", automation.id, mode.name)
     moved = _legacy(s, automation.id, PACKS)
     s.db.execute(
         "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)",

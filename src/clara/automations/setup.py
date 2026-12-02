@@ -49,23 +49,15 @@ async def gists_of(s: Services, automation: Automation, events: list[StoredEvent
     return {int(key): gist for key, gist in found.items()}
 
 
-def _packs(s: Services, automation: Automation, only_tools: tuple[str, ...]) -> list[str]:
-    """The packs a run's conversation has: the automation's own, and the ones its tools need (the allow-list is the switch, as in
-    a chat's "+")."""
-    wanted = automation.tools or (only_tools if not automation.packs else ())
-    needed = s.packs.starting_with(wanted) if s.packs is not None and wanted else []
-    return list(dict.fromkeys([*automation.packs, *needed]))
-
-
 async def run_automation(
     s: Services, automation: Automation, run_id: int, due: datetime, events: list[StoredEvent]
 ) -> str:
-    """One run: a turn in a conversation (its own for each run, or the automation's shared one), unattended, with the tools its
-    trigger gives it, tainted when what started it is. The run remembers its conversation, which is where your answer comes back
+    """One run: a turn in a conversation (its own for each run, or the automation's shared one), unattended, with the packs of
+    its mode, tainted when what started it is. The run remembers its conversation, which is where your answer comes back
     when it asks something. A run is tried again when the model was busy or unreachable and the attempt had stored nothing."""
     zone_name = automation.timezone or s.settings.timezone
-    only_tools = s.automations.tools_for(automation, events)
-    packs = _packs(s, automation, only_tools)
+    # the mode alone decides what a run has: a pack that is on by default in a chat (`web`) is not on in a run unless the mode lists it
+    packs = list(s.automations.mode_packs(automation))
     if automation.per_run:
         if events:
             title = (  # never the event's own title: a stranger wrote it (a mail's subject), and a title outlives the run
@@ -117,7 +109,7 @@ async def run_automation(
         message=message_of(automation, events, await gists_of(s, automation, events, conversation_id)),
         client="server",
         conversation=conversation_id,
-        instructions=instructions_of(automation, events),
+        instructions=instructions_of(automation, events, s.automations.asks(automation)),
         prefix=f"[Automation “{automation.name}”, run {number}]",
         shown=shown_of(automation, due, events, zone_name),
         timezone=zone_name,
@@ -126,7 +118,6 @@ async def run_automation(
         quiet=True,
         model=automation.model or None,
         tainted=tainted,
-        only_tools=only_tools,
         trusted_text=owner_text(automation),  # not the events: they were written by someone else
     )
     attempt = 1
@@ -165,7 +156,7 @@ async def close_run(s: Services, automation: Automation, run) -> None:
                 kind="schedule",
                 quiet=True,
                 model=automation.model or None,
-                **_limits(s, run),  # the run's own: tainted by what started it, with only its tools
+                **_limits(s, run),  # the run's own: tainted by what started it
             )
         )
     except ServerStopping:
@@ -174,7 +165,7 @@ async def close_run(s: Services, automation: Automation, run) -> None:
 
 def limits_of(s: Services, conversation_id: str) -> dict:
     """What an automation run's conversation keeps for any later turn of Clara's in it (the one that follows an approval): the
-    run was started by what started it, and had only its tools; her next turn there has the same."""
+    run was started by what started it; her next turn there has the same."""
     row = s.db.one(
         "SELECT * FROM automation_runs WHERE conversation_id = ? ORDER BY id DESC LIMIT 1", (conversation_id,)
     )
@@ -186,12 +177,7 @@ def _limits(s: Services, run) -> dict:
     if automation is None:
         return {}
     events = s.automations.events_of(run)
-    found: dict = {}
-    if s.automations.is_tainted(events):
-        found["tainted"] = True
-    if tools := s.automations.tools_for(automation, events):
-        found["only_tools"] = tools
-    return found
+    return {"tainted": True} if s.automations.is_tainted(events) else {}
 
 
 def install(s: Services) -> None:
@@ -200,7 +186,6 @@ def install(s: Services) -> None:
     automations = s.automations
     automations.runner = lambda automation, run_id, due, events: run_automation(s, automation, run_id, due, events)
     automations.closer = lambda automation, run: close_run(s, automation, run)
-    automations.check_packs = lambda ids: s.packs.check(ids, "automation") if s.packs is not None else list(ids)
     hours, minutes = s.settings.waiting_remind_at.split(":")
     automations.remind_at = time(int(hours), int(minutes))
     automations.waiting = s.approvals.pending_count

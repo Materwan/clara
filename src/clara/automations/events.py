@@ -5,9 +5,9 @@ and Auriga, polled by connectors/school_watch.py; the feeds you follow, polled b
 them to `Automations.ingest`. An event is stored once: (source, key) is unique, so the same one seen twice, after a restart or a
 replay, is one event.
 
-A kind declares its own fields (what a filter may look at), the tools a run may use when the automation lists none, the text
-of a notification, and whether what it carries is tainted (written by someone else). The engine knows no kind by name: a
-new source adds a kind to `KINDS` and nothing else changes.
+A kind declares its own fields (what a filter may look at), the tools a run reads what happened with (the Automation page says
+when the mode of an automation lacks their pack), the text of a notification, and whether what it carries is tainted (written by
+someone else). The engine knows no kind by name: a new source adds a kind to `KINDS` and nothing else changes.
 
 Everything in `data` was written by someone else. It is never trusted: it reaches a model only inside an `<event>` block that
 says so, and a run an event started is tainted from its first word (see message.py and the rule gate) when its kind says so.
@@ -55,7 +55,7 @@ class EventKind:
     kind: str
     label: str
     fields: dict[str, str]  # filterable field -> "text" or "bool"
-    read_tools: tuple[str, ...]  # what a run may use when the automation lists no tools (and `notify`)
+    read_tools: tuple[str, ...]  # what a run reads what happened with (`missing_packs`)
     template: str = "{from}: {subject}"  # the text of a notification automation that has none of its own
     noun: str = "an event"  # how a sentence names it: "a mail", "a push"
     tainted: bool = True  # what it carries was written by someone else: a run it starts is tainted from its first word
@@ -172,4 +172,3 @@ KINDS: dict[str, EventKind] = {
         noun="a new feed item",
     ),
 }
-NOTIFY = "notify"

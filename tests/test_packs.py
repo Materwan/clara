@@ -509,7 +509,7 @@ async def test_the_tool_without_a_date_means_the_day_of_the_run(s, llm):
     from clara.tools.base import ToolContext, TurnState
     from clara.tools.days import resolve_day
 
-    schedule = s.automations.create("Bilan", {"type": "cron", "expr": "59 23 * * *"}, prompt="x", timezone=PARIS, packs=["day_conversations"])
+    schedule = s.automations.create("Bilan", {"type": "cron", "expr": "59 23 * * *"}, prompt="x", timezone=PARIS)
     conversation = chat(s, "Run")
     run = s.db.insert("INSERT INTO automation_runs (automation_id, due_at, queued_at, status, conversation_id) VALUES (?, '2026-10-18T21:59:00+00:00',"
                       " '2026-10-18T21:59:00+00:00', 'running', ?)", (schedule.id, conversation))

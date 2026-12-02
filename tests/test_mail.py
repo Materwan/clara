@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-import json
 import random
 import re
 import time
@@ -342,12 +341,8 @@ def test_labels_and_the_trash_have_their_own_defaults(services):
     assert decide("mail_label", local, "write").effect == decide("mail_trash", local, "destructive").effect == "refuse"
 
 
-def test_the_mail_pack_holds_every_mail_tool_and_a_hook_that_names_one_gets_the_pack(services):
+def test_the_mail_pack_holds_every_mail_tool(services):
     assert {name for name in services.toolbox.names if name.startswith("mail_")} == MAIL_TOOLS
-    assert services.packs.starting_with(["notify"]) == ["web"]
-    assert services.packs.starting_with(["mail_search", "notify"]) == ["web", "mail"]
-    assert services.packs.starting_with(["mail_*"]) == ["web", "mail"]
-    assert services.packs.starting_with(["automation_*", "ask_person"]) == ["web"]  # never a run's packs
 
 
 async def test_a_label_is_made_and_put_on_a_message_and_only_your_own_labels_are_used(services, world):
@@ -873,7 +868,10 @@ def test_migration_16_gives_the_mail_pack_to_a_schedule_whose_runs_called_a_mail
     old.close()
     assert migrate_module.migrate(path, tmp_path / "backups")[:2] == (15, migrate_module.LATEST_VERSION)
     new = connect(path)
-    packs = {row["id"]: json.loads(row["packs"]) for row in new.execute("SELECT id, packs FROM automations")}
+    packs = {  # the packs of a schedule became those of its mode (migration 43)
+        row["id"]: [r[0] for r in new.execute("SELECT pack FROM mode_packs WHERE mode = ? ORDER BY rowid", (row["mode"],))]
+        for row in new.execute("SELECT id, mode FROM automations")
+    }
     assert packs == {1: ["web", "mail"], 2: ["web"], 3: ["web", "mail"]}  # schedule 3 keeps one mail pack, not two
 
 

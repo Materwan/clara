@@ -123,29 +123,64 @@ def test_a_cron_expression_follows_the_clock_of_the_zone_through_the_change_of_s
 # ----------------------------------------------------------------------
 # What started the run decides what it is told and may use
 # ----------------------------------------------------------------------
-async def test_a_run_is_tainted_and_limited_by_what_started_it(s, llm, clock):
+def names_offered(llm) -> list[set[str]]:
+    return [{tool["function"]["name"] for tool in call["tools"]} for call in llm.seen if call["tools"]]
+
+
+async def test_a_run_is_tainted_by_what_started_it_and_has_the_packs_of_its_mode(s, llm, clock):
+    s.modes.create("Daily", ["day_activity"])
     automation = made(s, {"type": "or", "of": [PUSH, {"type": "cron", "expr": "0 15 * * *"}]}, per_run=True)
+    s.modes.set_stored("automations", automation.id, "Daily")
     llm.replies = ["Pushed.", "Ticked."]
     s.automations.ingest([push("k1", clock.now)])
     await settle(s, clock, "2026-11-13T14:00:10")
     await settle(s, clock, "2026-11-13T14:00:10")  # the run of the instant waits for the push's run to end
     by_push, by_time = [run for run in reversed(s.automations.runs(automation.id))]
     assert (by_push["event_count"], by_time["event_count"]) == (1, 0)
-    assert limits_of(s, by_push["conversation"]) == {"tainted": True, "only_tools": ("github_read", "notify")}
-    assert limits_of(s, by_time["conversation"]) == {"only_tools": ("notify",)}  # an instant taints nothing and has notify alone
-    offered = [{tool["function"]["name"] for tool in call["tools"]} for call in llm.seen if call["tools"]]
-    assert offered[0] <= {"github_read", "notify"} and offered[-1] == {"notify"}
-    s.automations.update(automation.id, tools=["notify", "remember"])
-    assert limits_of(s, by_time["conversation"]) == {"only_tools": ("notify", "remember")}  # its own list, whatever started the run
+    assert limits_of(s, by_push["conversation"]) == {"tainted": True}  # a push is written by someone else
+    assert limits_of(s, by_time["conversation"]) == {}  # an instant taints nothing, and no trigger narrows the tools any more
+    offered = names_offered(llm)
+    assert len(offered) == 2 and all("day_activity" in names and "remember" in names for names in offered)  # the mode's packs, both runs
+    assert not any("github_read" in names for names in offered)  # the trigger's read tools are not given: the mode lists no GitHub pack
 
 
-async def test_listed_packs_decide_the_tools_as_a_schedule_always_did(s, llm, clock):
-    automation = made(s, {"type": "cron", "expr": "0 15 * * *"}, packs=["web"], per_run=True)
+async def test_without_a_mode_a_run_has_the_packs_of_the_default_mode(s, llm, clock):
+    from dataclasses import replace
+
+    automation = made(s, PUSH, per_run=True)
+    assert automation.mode is None and s.automations.mode_name(automation) == "default"
+    llm.replies = ["one", "two"]
+    s.automations.ingest([push("k1", clock.now)])
+    await settle(s, clock, "2026-11-13T14:00:10")
+    assert "day_activity" not in names_offered(llm)[0] and "mail_read" not in names_offered(llm)[0]
+    s.modes.default = replace(s.modes.default, packs=("day_activity",))  # what the default mode lists, a run without a mode gets
+    s.automations.ingest([push("k2", clock.now)])
+    await settle(s, clock, "2026-11-13T14:00:20")
+    assert "day_activity" in names_offered(llm)[-1]
+
+
+async def test_the_packs_of_the_mode_decide_the_tools_as_a_schedule_always_did(s, llm, clock):
+    s.modes.create("Web", ["web"])
+    automation = made(s, {"type": "cron", "expr": "0 15 * * *"}, per_run=True)
+    s.modes.set_stored("automations", automation.id, "Web")
     llm.replies = ["ok"]
     await settle(s, clock, "2026-11-13T14:00:10")
     run = s.automations.runs(automation.id)[0]
     assert limits_of(s, run["conversation"]) == {}  # no restriction: every tool of its packs
     assert "web_search" in {tool["function"]["name"] for call in llm.seen for tool in call["tools"]}
+
+
+async def test_a_mode_may_list_the_packs_for_runs_only_and_a_chat_never_gets_them(s, llm, clock):
+    s.modes.create("Everything", ["plan", "ask_person", "automations"])  # `automations` is for chats, `ask_person` for runs
+    automation = made(s, {"type": "cron", "expr": "0 15 * * *"}, per_run=True)
+    s.modes.set_stored("automations", automation.id, "Everything")
+    assert s.automations.asks(s.automations.get(automation.id))
+    llm.replies = ["ok"]
+    await settle(s, clock, "2026-11-13T14:00:10")
+    run = names_offered(llm)[0]
+    assert {"plan_set", "ask_person", "finish_run"} <= run and "automation_create" not in run  # a run never manages automations
+    chat = s.conversations.create("web", packs=["web", "ask_person"])
+    assert {"ask_person", "finish_run"} <= s.packs.hidden(chat)  # and a chat never gets the run-only pack, whatever it lists
 
 
 async def test_running_it_now_is_no_event(s, llm, clock):
@@ -155,7 +190,7 @@ async def test_running_it_now_is_no_event(s, llm, clock):
     await s.automations.wait_running()
     run = s.automations.runs(automation.id)[0]
     assert run["status"] == "ok" and run["event_count"] == 0
-    assert limits_of(s, run["conversation"]) == {"only_tools": ("notify",)}  # nothing that fired it: not tainted, never more than notify
+    assert limits_of(s, run["conversation"]) == {}  # nothing that fired it: not tainted
 
 
 # ----------------------------------------------------------------------
@@ -187,7 +222,7 @@ def test_saving_the_trigger_unchanged_keeps_the_place_it_had_reached_and_changin
 
 
 async def test_the_pace_limits_instants_too(s, llm, clock):
-    automation = made(s, {"type": "cron", "expr": "* * * * *"}, max_per_hour=2, packs=["web"], overlap="queue", per_run=True)
+    automation = made(s, {"type": "cron", "expr": "* * * * *"}, max_per_hour=2, overlap="queue", per_run=True)
     llm.replies = ["ok"] * 10
     for minute in range(1, 6):
         await settle(s, clock, f"2026-11-13T12:0{minute}:10")
@@ -218,7 +253,7 @@ def test_the_dry_run_says_branch_by_branch_whether_the_trigger_holds_and_why(s, 
     wrong = s.automations.test(automation, push("k", clock.now, branch="dev"))
     assert wrong["why_not"] == "The trigger does not match." and not wrong["tree"]["of"][0]["of"][1]["ok"]
     moment = s.automations.test(automation, None, datetime(2026, 11, 14, 8, 0, tzinfo=UTC))  # an instant: 09:00 on a Saturday
-    assert moment["matches"] and not moment["tainted"] and moment["tools"] == ["notify"]
+    assert moment["matches"] and not moment["tainted"] and (moment["mode"], moment["packs"]) == ("default", [])
     assert not s.automations.test(automation, None, datetime(2026, 11, 14, 9, 0, tzinfo=UTC))["matches"]
     sample = SourceEvent(source="github", kind="github.push", key="s", occurred_at="", title="x", data={"branch": "main"})
     assert s.automations.test(automation, sample)["at"]  # a sample with no time is judged now (13:00: outside)

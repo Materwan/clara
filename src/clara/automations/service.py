@@ -2,7 +2,7 @@
 
 * a **trigger**: a tree of AND and OR over events (a mail, a push, a pull request…), instants (a cron time, a date) and
   conditions of time (a window, a cron condition) (tree.py);
-* an **action**: `run` (a turn of Clara's with a prompt, its documents, and its tools) or `notify` (a text, no model);
+* an **action**: `run` (a turn of Clara's with a prompt, its documents, and the packs and verdicts of its mode) or `notify` (a text, no model);
 * **limits**: the pace (`max_per_hour`), what becomes of what was missed (`catch_up`), what happens when a run comes due while the
   last is not over (`overlap`), when a waiting run expires (`max_age_hours`), the tries when the model is busy (`attempts`), one
   conversation for each run or one shared (`per_run`), how long the conversations are kept (memory/retention.py).
@@ -30,14 +30,13 @@ The pieces, and what keeps each safe through a stop:
 from __future__ import annotations
 
 import asyncio
-import fnmatch
 import json
 import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..db import Database
 from ..events import Events, delivery
@@ -46,8 +45,11 @@ from ..timekeeping.clock import MomentError, local_text, zone_of
 from ..timekeeping.dueloop import DueLoop
 from ..timeutil import iso, now_iso, parse_iso, resolve_local, utcnow, zone
 from . import tree as trees
-from .events import KINDS, NOTIFY, EventKind, SourceEvent, StoredEvent
+from .events import KINDS, EventKind, SourceEvent, StoredEvent
 from .message import fill
+
+if TYPE_CHECKING:
+    from ..gate.modes import Modes
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +61,8 @@ MAX_DOCUMENTS_CHARS = 150_000
 MAX_QUEUED = 500  # runs waiting per automation for events; more are recorded as skipped, with an alert
 MAX_BACKLOG = 31  # instants looked at in one pass, and runs of instants kept waiting
 MAX_PARALLEL = 2  # runs of events at once (the model has its own slots too)
-MAX_PARALLEL_INSTANTS = 1  # runs of instants (cron, date, run now) at once: a pool of their own, so an event backlog never delays one
+# runs of instants (cron, date, run now) at once: a pool of their own, so an event backlog never delays one
+MAX_PARALLEL_INSTANTS = 1
 STALE_AFTER = timedelta(minutes=15)  # an event found later than this after it happened is a backlog
 LATE_SKIP_SECONDS = 3600  # an instant found later than this after it was due is a backlog
 EVENTS_KEPT_DAYS = 30
@@ -91,8 +94,6 @@ class Automation:
     action: str
     prompt: str
     documents: tuple[dict, ...]
-    packs: tuple[str, ...]  # the tool packs its runs get (a schedule's way)
-    tools: tuple[str, ...]  # the only tools its runs may use, names or globs (a hook's way)
     conversation_id: str | None  # the one shared by its runs (not per_run)
     project_id: int | None
     model: str
@@ -123,10 +124,6 @@ class Automation:
         """The kinds of event from a source that its trigger waits for."""
         return tuple(trees.kinds_of(self.tree))
 
-    @property
-    def asks(self) -> bool:
-        return "ask_person" in self.packs
-
 
 def _automation(row) -> Automation:
     return Automation(
@@ -138,8 +135,6 @@ def _automation(row) -> Automation:
         row["action"],
         row["prompt"],
         tuple(json.loads(row["documents"])),
-        tuple(json.loads(row["packs"] or "[]")),
-        tuple(json.loads(row["tools"] or "[]")),
         row["conversation_id"],
         row["project_id"],
         row["model"],
@@ -201,8 +196,6 @@ DEFAULTS: dict[str, Any] = {
     "action": "run",
     "prompt": "",
     "documents": None,
-    "packs": None,
-    "tools": None,
     "model": "",
     "local_only": False,
     "per_run": None,  # None: by its trigger (see `_defaults_for`)
@@ -245,14 +238,13 @@ class Automations(DueLoop):
         home_zone: str,
         clock: Callable[[], datetime] = utcnow,
         projects: Any = None,
-        tool_names: Callable[[], frozenset[str]] = lambda: frozenset(),
     ):
         super().__init__(clock)
         self.db = db
         self.events = events
         self.home_zone = home_zone
         self.projects = projects
-        self.tool_names = tool_names
+        self.modes: Modes | None = None  # set when the services are wired (app.py)
         # the kinds of the event sources that exist (automations/sources.py keeps it)
         self.custom: dict[str, EventKind] = {}
         self.runner: Runner | None = None
@@ -262,7 +254,6 @@ class Automations(DueLoop):
         self.late_after = 300.0
         self.alert: Callable[[Automation, str], None] | None = None
         self.remind_at = time(9, 0)
-        self.check_packs: Callable[[list[str]], list[str]] = lambda ids: list(ids)
         self._running: dict[int, asyncio.Task] = {}
         self._instant_runs: dict[int, bool] = {}  # running automation -> started by an instant (its own pool of places)
         self._closing: dict[int, asyncio.Task] = {}
@@ -287,22 +278,6 @@ class Automations(DueLoop):
     def kind(self, name: str) -> EventKind | None:
         """A kind of event that exists: the built-in ones, and the sources of events you made (one that was revoked is none)."""
         return KINDS.get(name) or self.custom.get(name)
-
-    def tools_for(self, automation: Automation, events: list[StoredEvent]) -> tuple[str, ...]:
-        """The only tools a run may use; () means every tool of the packs it has. Its list, else its packs; and when it lists none,
-        those of the trigger that started the run (the read tools of the events' kinds, and `notify`: an instant has `notify`
-        alone), never more than that trigger."""
-        if automation.action != "run":
-            return ()
-        if automation.tools:
-            return automation.tools
-        if automation.packs:
-            return ()
-        found: list[str] = []
-        for name in dict.fromkeys(event.kind for event in events):
-            kind = self.kind(name)
-            found += kind.read_tools if kind else ()
-        return (*dict.fromkeys(found), NOTIFY)
 
     def is_tainted(self, events: list[StoredEvent]) -> bool:
         """A run is tainted for what started it: an event whose kind carries what a stranger wrote (a source you trust does not;
@@ -374,20 +349,6 @@ class Automations(DueLoop):
             raise AutomationError(f"The documents are too long: at most {MAX_DOCUMENTS_CHARS:,} characters in all.")
         return found
 
-    def _tools(self, raw: Any) -> list[str]:
-        if raw in (None, ""):
-            return []
-        if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
-            raise AutomationError("tools is a list of tool names or globs (mail_*).")
-        found = list(dict.fromkeys(item.strip() for item in raw if item.strip()))
-        if len(found) > 40:
-            raise AutomationError("At most 40 tools.")
-        known = self.tool_names()
-        for item in found:
-            if len(item) > 100 or not any(fnmatch.fnmatchcase(name, item) for name in known):
-                raise AutomationError(f"{item!r} matches no tool of Clara's.")
-        return found
-
     def _project(self, project: Any) -> int | None:
         if project in (None, "none", 0):
             return None
@@ -424,14 +385,8 @@ class Automations(DueLoop):
             raise AutomationError("An automation that runs Clara needs a prompt: what to do when it starts.")
         if len(prompt) > (MAX_PROMPT if action == "run" else MAX_TEMPLATE):
             raise AutomationError(f"The {'prompt' if action == 'run' else 'text'} is too long.")
-        tools = self._tools(values["tools"])
-        packs = values["packs"] or []
-        try:
-            packs = self.check_packs(list(packs))
-        except ValueError as error:
-            raise AutomationError(str(error)) from None
-        if action == "notify" and (tools or packs or docs):
-            raise AutomationError("A notification uses no tools, no packs and no documents.")
+        if action == "notify" and docs:
+            raise AutomationError("A notification uses no documents.")
         if action == "notify" and values["in_history"]:
             raise AutomationError("A notification has no conversation: it cannot be shown in the history.")
         if values["catch_up"] not in CATCH_UPS:
@@ -464,8 +419,6 @@ class Automations(DueLoop):
             "action": action,
             "prompt": prompt,
             "documents": json.dumps(docs, ensure_ascii=False),
-            "packs": json.dumps(packs),
-            "tools": json.dumps(tools),
             "model": model,
             "catch_up": values["catch_up"],
             "overlap": values["overlap"],
@@ -550,8 +503,6 @@ class Automations(DueLoop):
             "action": current.action,
             "prompt": current.prompt,
             "documents": list(current.documents),
-            "packs": list(current.packs),
-            "tools": list(current.tools),
             "model": current.model,
             "local_only": current.local_only,
             "per_run": current.per_run,
@@ -618,19 +569,29 @@ class Automations(DueLoop):
     # ------------------------------------------------------------------
     # Describing
     # ------------------------------------------------------------------
-    def effective_tools(self, automation: Automation) -> tuple[str, ...]:
-        """What a run may use as the automation stands: its list, else the read tools of the events it waits for and `notify`."""
+    def mode_name(self, automation: Automation) -> str:
+        """The mode its runs have: its own, else its project's, else the default mode."""
+        return self.modes.of_automation(automation.mode, automation.project_id) if self.modes else "default"
+
+    def mode_packs(self, automation: Automation) -> tuple[str, ...]:
+        """The packs of its mode: the ones its runs get, and the only ones."""
+        found = self.modes.get(self.mode_name(automation)) if self.modes else None
+        return found.packs if found else ()
+
+    def asks(self, automation: Automation) -> bool:
+        """Whether a run may ask you a question (its mode lists the pack `ask_person`)."""
+        return "ask_person" in self.mode_packs(automation)
+
+    def missing_packs(self, automation: Automation) -> list[str]:
+        """The packs that hold the read tools of the events it waits for and that its mode does not list (`web` too: a run has it only
+        when its mode lists it). A run started by a mail reads mails with the Mail pack."""
+        from ..packs.registry import PACKS
+
         if automation.action != "run":
-            return ()
-        if automation.tools:
-            return automation.tools
-        if automation.packs:
-            return ()
-        found: list[str] = []
-        for name in automation.kinds:
-            kind = self.kind(name)
-            found += kind.read_tools if kind else ()
-        return (*dict.fromkeys(found), NOTIFY)
+            return []
+        wanted = {tool for name in automation.kinds if (kind := self.kind(name)) for tool in kind.read_tools}
+        have = self.mode_packs(automation)
+        return [pack.id for pack in PACKS if pack.tools & wanted and pack.id not in have]
 
     def words(self, automation: Automation) -> str:
         return trees.words(automation.tree, self.kind)
@@ -664,9 +625,6 @@ class Automations(DueLoop):
             "action": automation.action,
             "prompt": automation.prompt,
             "documents": [{"name": d["name"], "chars": len(d["text"])} for d in automation.documents],
-            "packs": list(automation.packs),
-            "tools": list(automation.tools),
-            "effective_tools": list(self.effective_tools(automation)),
             "conversation": automation.conversation_id,
             "project": automation.project_id,
             "model": automation.model,
@@ -682,6 +640,8 @@ class Automations(DueLoop):
             "announce": automation.announce,
             "in_history": automation.in_history,
             "mode": automation.mode,
+            "mode_packs": list(self.mode_packs(automation)),
+            "missing_packs": self.missing_packs(automation),
             "keep_days": automation.keep_days,
             "keep_hours": automation.keep_hours,
             "keep_last": automation.keep_last,
@@ -1025,7 +985,9 @@ class Automations(DueLoop):
         if value:
             soon.append(parse_iso(value))
         now = self._clock()
-        if self._has_slot(True) or self._has_slot(False):  # else nothing can start until a run ends, and its end wakes the loop
+        if self._has_slot(True) or self._has_slot(
+            False
+        ):  # else nothing can start until a run ends, and its end wakes the loop
             seen: set[int] = set()
             for row in self.db.all(
                 "SELECT r.automation_id, r.event_ids FROM automation_runs r JOIN automations a ON a.id = r.automation_id"
@@ -1398,7 +1360,7 @@ class Automations(DueLoop):
 
     def test(self, automation: Automation, event: StoredEvent | SourceEvent | None, at: datetime | None = None) -> dict:
         """What would happen for this event (or, with none, at this moment), without doing it: whether the trigger holds, branch
-        by branch and why, what the run would be told, what it could use, whether it would be tainted."""
+        by branch and why, what the run would be told, its mode and the packs it gives, whether it would be tainted."""
         from .message import message_of
 
         tz = self.tz(automation)
@@ -1424,7 +1386,8 @@ class Automations(DueLoop):
             "tree": verdict.describe(),
             "action": automation.action,
             "message": message,
-            "tools": list(self.tools_for(automation, events) or self.effective_tools(automation)),
+            "mode": self.mode_name(automation),
+            "packs": list(self.mode_packs(automation)),
             "tainted": self.is_tainted(events) and automation.action == "run",
         }
 
