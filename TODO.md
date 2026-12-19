@@ -435,149 +435,45 @@ What the current design already sets:
 - RE2 (`google-re2`) is already a dependency (`automations/matching.py`). Ruff's `ASYNC` catches blocking calls, not CPU work.
 - mypy is a dev dependency, not enforced: 157 errors at `e4918e4`. Rust and Kotlin have never been compiled on this machine.
 
-## Web site: loading time
+## Context breakdown of a conversation
 
-The owner asked for the web site to load faster. Its start-up bundle is one JavaScript file of about 800 KB (minified, not
-compressed), plus 109 KB of CSS, and KaTeX is loaded at start from `web/src/main.ts`. A first pass was merged on 2026-11-01
-(commit `885c2c5`: retries, status off the event loop). The wait is felt when opening a long conversation and when switching pages.
-
-What the owner decided:
-
-- **Where the wait is:** opening a long conversation, and switching pages (Settings, Library, Admin).
-
-What I corrected or added to the owner's plan:
-
-- **Measure before any design:** the cause is not known. Both screens are timed in a real browser first, and the numbers are kept in
-  this item.
-- **What is left of the first pass:** this item starts from what the merged pass did not change.
-
-Not decided:
-
-- The target: how fast is fast enough, in seconds or as a score.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- How the bundle and KaTeX are split, the data requests of each page, and the tests.
-
-What the current design already sets:
-
-- A long conversation is already windowed (`Chat.svelte`, `range`, `padTop`, `padBottom`).
-- The bundle is built into `src/clara/web/dist/` (checked on 2026-11-29).
-
-## Web site: notifications
-
-The web site shows notices as toasts and an alert count. They are easy to miss or to misread, and nothing reaches the owner when the
-tab is hidden.
+The chat header shows « N % of the context » with a ring, and its tooltip gives only the token count and the window. Clicking it
+does nothing. The owner wants a small panel that opens on click and says what fills the context of the last reply: the
+instructions, the tools, the skills, the summary and the messages.
 
 What the owner decided:
 
-- **Too many:** several notifications of the same kind are grouped into one line with a count.
-- **Not seen when the tab is hidden:** a browser notification, switched on from a switch in Settings or the account tab.
-- **Unclear:** the wording is made exact, and each notification opens the thing it is about.
+- **Parts:** five groups, each with its size: instructions (the system prompt), tools, skills, summary, and messages (including the
+  results of tools). Tools and skills show their count by default; a click on the part expands the names.
+- **Exactness:** each group is an estimate, rescaled so that the groups add up to the total the provider reported for the last reply,
+  and shown with « about ».
+- **When it is computed:** stored at the end of each turn with the total, not recomputed on click, so it matches what was sent.
+- **Who sees it:** the same people who can read the conversation. Never the text of an instruction or of a skill: only names and sizes.
+- **Model changed since the last reply:** the panel shows the last reply, with its model and its window, and says so.
 
 What I corrected or added to the owner's plan:
 
-- **The browser path already exists but never asks:** `web/src/lib/live.ts` sends a browser notification when the tab is hidden and
-  permission is granted, but nothing calls `requestPermission`. This item adds the switch, not a second path.
-- **The permission is asked from a click:** browsers generally block a prompt that is not made by a click. Not checked in a browser;
-  to verify when built.
-- **Secure context:** the Notification API needs HTTPS, and the site is reached over an HTTPS tailnet address
-  (`docs/OPERATIONS.md`). Not tested.
+- **Last reply, not the whole conversation:** the figure is the prompt of the last request, not a sum over the conversation. The panel
+  says so, so that a reader does not take it for a total.
+- **Estimates:** the local estimate counts about 3.5 characters per token. Providers do not report the parts, so the parts cannot be
+  exact; the provider's total wins.
+- **Skills:** the skills block is built on every turn. The line « Skills run in this conversation » of a summary is a record of the
+  skills run, and is not counted twice.
 
 Not decided:
 
-- Which kinds of notification are grouped together.
-- A history of notifications: not chosen, so not in this item.
+- Whether the summary button appears in the panel.
 
 Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
 
-- The design of the grouped line, the place of the switch, and the wording of each notification.
+- The place, the look and the narrow-screen behaviour of the panel, the column and migration that keep the breakdown, the labels, and
+  the tests (the split and the rescaling, then a check in a browser).
 
 What the current design already sets:
 
-- Toasts last 4 s (8 s for an error) and wait while you point at them (`FEATURES.md`).
-- The server's « save, then tell » is in « The code's structure: what to change »; this item does not touch it.
-
-## Web site: model action readability
-
-Clara's tool calls show as run lines that open to their arguments and results. A long run takes too much space, and the arguments and
-results are raw data.
-
-What the owner decided:
-
-- **Too many lines for one answer:** a long run of tool calls takes too much space.
-- **Raw data:** arguments and results are shown as they come, not in a readable form for each tool.
-
-What I corrected or added to the owner's plan:
-
-- Readability is partly built (`FEATURES.md`, « Web site readability »: sizes and contrast). This item does not change those.
-- It shares `Chat.svelte` with the split in « The code's structure: what to change »: it is built after that split, or rebased on it.
-
-Not decided:
-
-- The state marks (`refused`, `failed`, `waiting`): not chosen as a problem, so not in this item.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- The summary form of a run, the readable form for each tool, and the tests.
-
-What the current design already sets:
-
-- A run of calls is one line that opens to each call's arguments and result (`FEATURES.md`).
-
-## Web site: UI/UX feedback
-
-Four places where the site gives no signal that something happened.
-
-What the owner decided:
-
-- Clara is working but shows nothing.
-- A save or an action finishes with no visible result.
-- An error says too little.
-- A button is pressed and nothing changes yet.
-
-What I corrected or added to the owner's plan:
-
-- The first point overlaps « model action readability »; the boundary between the two is set when they are built, so that neither
-  repeats the other.
-- `aria-busy` on a button already exists as a state (`docs/WEB-DESIGN.md`, rule 3); the last point extends it to every action.
-
-Not decided:
-
-- Which actions get a confirmation text.
-- The rule for the wording of an error.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- The form of each signal and where it appears.
-
-What the current design already sets:
-
-- Errors are `role="alert"` toasts from `toast(text, kind)` in `web/src/lib/state.svelte.ts` (`docs/WEB-DESIGN.md`).
-
-## Web site: colour palette
-
-The colours are the « Cyanotype » design, recorded by the owner as the first decision of `docs/DECISIONS.md` (line 17).
-
-What the owner decided:
-
-- Nothing yet: the owner left it open.
-
-What I corrected or added to the owner's plan:
-
-- Replacing Cyanotype reverses that recorded decision: the item must say so and record the new one. Refining its values reverses
-  nothing.
-- A new colour needs a light and a dark side and a contrast check (`docs/WEB-DESIGN.md`).
-
-Not decided:
-
-- Whether the palette is refined or replaced.
-- What it must improve: contrast, the look, or both.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- The values, and the tokens they change.
-
-What the current design already sets:
-
-- Every colour is a token written once as `light-dark()` (`docs/WEB-DESIGN.md`); no literal colour is written outside the token block.
+- The badge is in `web/src/pages/Chat.svelte`. Its data is the conversation's `context` in the API (`api/conversations.py`, from
+  `Agent.context_info` in `agent/turn.py`).
+- `context_tokens` is written at the end of each round (`agent/turn.py`): the larger of the provider's count and the local estimate
+  (`agent/estimate.py`, 3.5 characters per token).
+- The skills block is built per turn (`agent/turn.py`, from `skills/store.py`).
+- Compaction already computes the fixed part of the context (`agent/turn.py`, the `fixed` value): the split can reuse that idea.
