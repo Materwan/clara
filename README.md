@@ -11,6 +11,7 @@ single route: [the threat model](docs/THREAT-MODEL.md)): Clara 1.0 is a rewrite 
 broader server, following [the rebuild plan](clara-rebuild-plan.md) and answering
 [its critical review](docs/REVIEW-RESPONSE.md).
 
+- **Developer guide:** [Clara architecture, capabilities, connections and client behavior](docs/CLARA.md).
 - **What it does, precisely:** [FEATURES.md](FEATURES.md) (every tool, route, setting, rule default, alert and limit;
   a test keeps it in step with the code).
 - **What it deliberately does not do:** [docs/NON-GOALS.md](docs/NON-GOALS.md).
