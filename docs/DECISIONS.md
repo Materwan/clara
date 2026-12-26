@@ -1207,3 +1207,13 @@ Audit theme 4: one event loop serves everything, and nothing said where parsing 
 | **mypy checks a list of packages that have no error** (`auth`, `gate`, `secrets`, `workspace` to start), one line per package; other packages are followed for their types, their errors not reported | The rest of the code still has errors: the list grows as they are fixed | `[tool.mypy]`, `ci.yml` |
 | **Only a part that can stay `None` while the server runs is `X \| None`** (vault, Tailscale, events door, Discord bot, monitors, mirror) | — | `services.py` |
 | **A part `app.extend` always installs is typed `X`**, with `# type: ignore[assignment]` on its `None` default, as `toolbox` and `agent` already were | `X \| None` made 76 errors at places that cannot see `None` once the server is built. The checks for `None` that exist stay (a server built without `extend`) | `services.py` |
+
+## The automations service is four files (2026-12-26)
+
+A pure move: no behaviour changed, and every name still imports from `clara.automations.service`.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **`Automations` is made of three mixins**, one file each: rows, CRUD, describing and pruning (`store.py`); triggers, `ingest`, instants and which run may start (`scheduler.py`); running, telling and waiting (`execution.py`). The class, its set-up and the dry run `test` stay in `service.py` | The methods keep calling each other through `self`, so none was rewritten and no import cycle appears | `automations/` |
+| **A limit lives with the code that reads it** (`MAX_QUEUED` and `STALE_AFTER` in `scheduler.py`, `RETRY_WAITS` in `execution.py`); `service.py` re-exports them | A test that shortens one patches the file that reads it | `automations/service.py` |
+| **The log lines keep the name `clara.automations.service`** | Nothing that filters the log changes | `automations/execution.py` |

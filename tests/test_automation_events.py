@@ -13,6 +13,7 @@ import pytest
 
 from clara import console
 from clara.automations import AutomationError, SourceEvent, Stopping
+from clara.automations import scheduler as automations_scheduler
 from clara.automations import service as automations_service
 from clara.automations.setup import close_run, limits_of
 from clara.connectors.mail_watch import MailWatch
@@ -243,7 +244,7 @@ def test_events_and_runs_and_the_place_are_one_transaction(services):
 
 
 def test_a_queue_that_is_full_records_and_alerts_instead_of_growing(services, monkeypatch):
-    monkeypatch.setattr(automations_service, "MAX_QUEUED", 3)
+    monkeypatch.setattr(automations_scheduler, "MAX_QUEUED", 3)
     trigger = make(services)
     services.automations.ingest([event(f"m{n}") for n in range(5)])
     assert runs(services, trigger) == [("queued", 1)] * 3 + [("skipped", 1)] * 2
@@ -643,7 +644,7 @@ async def test_mail_that_arrived_while_off_becomes_runs_oldest_first_with_the_ba
     base = int(time.time() * 1000) - 30_000  # arrived 30 s ago, after the place the poll had noted (a minute back)
     for n in range(6):
         world.gmail[f"m{n}"] = gmail_message(f"m{n}", "Billing <b@acme.example>", f"Invoice {n}", "x", base + 1000 * n)
-    monkeypatch.setattr(automations_service, "STALE_AFTER", timedelta(seconds=1))  # as if the clock had run on while it was off
+    monkeypatch.setattr(automations_scheduler, "STALE_AFTER", timedelta(seconds=1))  # as if the clock had run on while it was off
     await watch.poll()
     assert runs(services, trigger) == [("queued", 6)]
 

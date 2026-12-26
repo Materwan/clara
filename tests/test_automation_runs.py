@@ -12,8 +12,7 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.app import build_services, create_app, extend, open_database
-from clara.automations import AutomationError
-from clara.automations import service as automations_module
+from clara.automations import AutomationError, execution
 from clara.knowledge.vault.git import init_repository
 from clara.llm.types import LlmError
 from clara.packs import daily_note
@@ -572,7 +571,7 @@ def test_a_version_3_database_upgrades_and_keeps_its_runs_and_recap_days(tmp_pat
 # ----------------------------------------------------------------------
 @pytest.fixture
 def no_wait(monkeypatch):
-    monkeypatch.setattr(automations_module, "RETRY_WAITS", (0, 0))
+    monkeypatch.setattr(execution, "RETRY_WAITS", (0, 0))
 
 
 def asked(llm) -> int:
