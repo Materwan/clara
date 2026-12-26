@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**Fixed: Ask again, Edit and the version arrows appear on a message you have just sent,** without reloading the page. Web only.
+
 **Real types for the parts of the server (structure review, « Medium »).** The 17 `Any` fields of `Services` have their classes, and CI runs mypy on `auth`, `gate`, `secrets` and `workspace`, with no error. No behaviour change, no migration, no new setting.
 
 **Save, then tell (structure review).** A notification is now written in the same transaction as what it reports (reminders, tasks, new mail, automation runs, booked calls, approval requests, the Discord stop alert), so a failure between the two no longer loses it. The web site, `clara-chat` and the Discord bot move their event cursor only after showing an event (`GET /v1/events/stream?ack=client`), so an outage of Discord or a dropped connection brings it again, at the price of a possible repeat. One conversation that Discord refuses no longer stops the mirror, and a mirrored message deleted by hand is posted again. The island and the phone are unchanged. No migration, no new setting.

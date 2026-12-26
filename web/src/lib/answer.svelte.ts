@@ -275,10 +275,12 @@ export function answerStream(page: Page) {
       user.upload = files;
       user.attachments.push(...files.map((file) => ({ name: file.name })));
       const answer = blank('assistant');
-      answer.question = user;
       answer.streaming = true;
       page.messages.push(user, answer);
       current = page.messages[page.messages.length - 1];
+      // the list's reactive copy, not `user`: what follow writes on it (the id, the versions) has to redraw
+      const asked = page.messages[page.messages.length - 2];
+      current.question = asked;
       page.draft = '';
       page.attached = [];
       page.scrollDown(true);
@@ -287,7 +289,7 @@ export function answerStream(page: Page) {
         message: text, conversation: id, attachments: files, timezone: zone, fork_of: forkOf ?? undefined, keep_running: true,
         folder: granted ? { id: granted.id, name: granted.name, budget_bytes: budgetBytes(granted.budgetMb) } : undefined,
       };
-      await follow(stream('POST', '/v1/chat/stream', body, mine.signal), user, current, id);
+      await follow(stream('POST', '/v1/chat/stream', body, mine.signal), asked, current, id);
       current.streaming = false;
       page.messages = [...page.messages];
     } catch (error) {
@@ -343,14 +345,17 @@ export function answerStream(page: Page) {
         page.draw(found, history.slice(0, began), []);
         kept = false;
       }
-      const user = kept ? page.messages[page.messages.length - 1] : yours(resumed, goalLine(resumed) ?? undefined);
+      let user = kept ? page.messages[page.messages.length - 1] : yours(resumed, goalLine(resumed) ?? undefined);
       for (const name of first.value.attachments ?? []) {
         if (!user.attachments.some((file) => file.name === name)) user.attachments.push({ name });
       }
       const answer = blank('assistant');
-      answer.question = user;
       answer.streaming = true;
-      if (!kept) page.messages.push(user);
+      if (!kept) {
+        page.messages.push(user);
+        user = page.messages[page.messages.length - 1]; // the reactive copy, as in send
+      }
+      answer.question = user;
       if (said) page.messages.push(lineOf(said));
       page.messages.push(answer);
       current = page.messages[page.messages.length - 1];
