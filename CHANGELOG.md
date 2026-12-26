@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**Fixed: what a client tool returns now taints the conversation** (`clara-chat --local-tools` and the client-tools protocol). Its text is private and outside content, so afterwards the `(if tainted)` verdicts apply and a search that repeats it asks. No migration, no new setting. Earlier conversations are not marked.
+
 **Fixed: Ask again, Edit and the version arrows appear on a message you have just sent,** without reloading the page. Web only.
 
 **A tool declares its own words.** The Discord label and the web line of each tool are written with the tool and served by `GET /v1/tools`; the two hand-kept tables are gone. No text or icon changes, no migration, no new setting.

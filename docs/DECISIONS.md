@@ -1250,3 +1250,8 @@ The mirror's `LABELS` and the web's `NOTES` had to follow the toolbox by hand, a
 | **Each `Tool` has a `label` (Discord) and a `note` (web).** A test fails on a tool without them | The words are written where the tool is; some tools are in no pack, so the pack cannot hold them | `tools/base.py`, `tests/test_twin_tables.py` |
 | **`GET /v1/tools` lists every tool there can be** (`static_tools()`), not only the set up ones | A stored call of a tool that is off (no vault) keeps its words | `api/tools.py`, `Services.catalogue` |
 | **The web asks once, when the chat opens.** Before that, and for a name it does not get, the line is the tool's name with a bolt | A conversation does not wait for the list | `web/src/lib/toolNotes.svelte.ts` |
+## A client tool's result is outside content (2026-12-26)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **The result of a client tool taints the turn and writes the conversation's `conversation_taint` row, and is private text** | It carries whatever is in a file of your machine. A client tool is not in the toolbox, so no `taints` flag exists for it and the stored tool rows do not tell later turns; the row does. Not read by the quarantined reader, as folder files are not | `agent/turn_tools.py` |

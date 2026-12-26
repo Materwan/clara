@@ -5,6 +5,7 @@ carry out what the conversation read in private; a file that came from outside c
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -22,6 +23,7 @@ from clara.ops.alerts import Alerts
 from clara.textutil import json_object
 from clara.tools.base import ToolContext, TurnState
 from clara.workspace.sandbox import RunResult
+from conftest import parse_sse
 from fakes import calls
 from mailworld import connect_mailbox, gmail_message
 from modeset import default, line, make
@@ -1235,3 +1237,29 @@ async def test_a_local_only_conversation_does_not_change_a_task_shown_on_discord
         assert "local only" in refused.text and "the secret" not in (firewall.tasks.get(task.id).description or "")
     assert "Task updated" in (await call(firewall, "update_task", {"task_id": web.id, "description": "the secret"}, local)).text
     assert "Task updated" in (await call(firewall, "update_task", {"task_id": every.id, "description": "fine"})).text
+
+
+async def test_the_result_of_a_client_tool_taints_the_turn_and_the_conversation(client, services, llm):
+    """Sent back over the API: private in the running turn, and the conversation stays tainted in the next ones."""
+    secret = "Account FR7612345678901234567890 belongs to the person"
+    services.web = Pages(results=[{"title": "T", "url": "https://r.example/1", "snippet": "S"}])
+    llm.replies = [calls(("local_read", {"path": "a.txt"})),
+                   calls(("web_search", {"query": "FR7612345678901234567890 account"})), "done"]
+    chat = services.conversations.create("cli", packs=["web"]).id
+    tool = {"type": "function", "function": {"name": "local_read", "description": "Read a file",
+                                             "parameters": {"type": "object", "properties": {}}}}
+    stream = asyncio.create_task(client.post("/v1/chat/stream", json={"message": "read a.txt", "client": "cli",
+                                                                      "conversation": chat, "tools": [tool]}))
+    async with asyncio.timeout(5):
+        while not services.agent._pending:  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+    [turn_id] = services.agent._pending
+    assert not services.agent.starts_tainted(chat)
+    answered = await client.post(f"/v1/turns/{turn_id}/tool-results",
+                                 json={"results": [{"id": "call_0_0", "content": secret}]})
+    assert answered.status_code == 200
+    done = parse_sse((await stream).text)[-1]
+    assert done["tainted"]
+    [asked] = services.approvals.list("pending")  # the same turn: a search that repeats what the client sent asks
+    assert asked.tool == "web_search" and not services.web.searched
+    assert services.agent.starts_tainted(chat)  # read from the stored rows, by the next turn

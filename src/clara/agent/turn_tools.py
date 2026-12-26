@@ -166,6 +166,10 @@ class TurnTools:
                 ],
             }
             results.update(await self._wait_for_client(state.turn_id))
+            # a client's tool is not in the toolbox, so no `taints` flag says it: the row is what later turns see
+            for call_id, call in remote:
+                ToolContext(self.s, state).taint(f"client tool {call.name}")
+                state.private.add(results[call_id])
         except Exception:
             for _, _, _, approval_id in sent:  # an allowed call that the page never answered: not done
                 if approval_id:

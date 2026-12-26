@@ -95,7 +95,8 @@ strict Content-Security-Policy (scripts, styles, fonts and connections from the 
   r: refuse once).
 - `--local-tools` gives Clara two client-side tools, `local_list` and `local_read`, limited to the folder you started
   in; each call is shown and needs your yes unless `--yes`. They run on your machine, not on the server (the
-  client-side tools protocol: `tool_requests` events, then `POST /v1/turns/{turn_id}/tool-results`).
+  client-side tools protocol: `tool_requests` events, then `POST /v1/turns/{turn_id}/tool-results`). A result taints the
+  conversation for good, as other outside content does.
 
 | Command | Does |
 | --- | --- |
@@ -1798,7 +1799,8 @@ vault, no GitHub, Drive, Gmail, Moodle or Auriga connection, a pack that is off,
 | `vault_move` | Rename or move a note, updating every link | vault_destroy / destructive |
 
 Client-side tools (`clara-chat --local-tools`: `local_list`, `local_read`) are declared by the client per request
-and run on the client.
+and run on the client. Their results are private, outside content: the turn and the conversation are tainted for
+good.
 
 ## 11. Models
 
