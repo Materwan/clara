@@ -35,7 +35,7 @@ from ..knowledge.projects import (
     Source,
 )
 from ..llm import NoModel
-from .common import ApiError, services
+from .common import ApiError, needs, services
 
 router = APIRouter(prefix="/v1/projects", tags=["projects"])
 
@@ -145,7 +145,7 @@ def _packs(request: Request, packs: list[str]) -> list[str]:
         raise ApiError(422, str(error)) from None
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[needs("any")])
 def create(body: NewProject, request: Request) -> dict:
     packs = _packs(request, body.packs) if body.packs is not None else None
     try:
@@ -169,7 +169,7 @@ class ProjectChange(BaseModel):
     in_history: bool | None = None
 
 
-@router.patch("/{project_id}")
+@router.patch("/{project_id}", dependencies=[needs("any")])
 def change(project_id: int, body: ProjectChange, request: Request) -> dict:
     _project(request, project_id)
     projects = services(request).projects
@@ -187,7 +187,7 @@ def change(project_id: int, body: ProjectChange, request: Request) -> dict:
     return _details(request, project_id)
 
 
-@router.delete("/{project_id}")
+@router.delete("/{project_id}", dependencies=[needs("any")])
 def delete(project_id: int, request: Request) -> dict:
     _project(request, project_id)
     return {"deleted": True, "conversations_moved": services(request).projects.delete(project_id)}
@@ -217,7 +217,7 @@ def _read_upload(files: list[UploadedFile]) -> tuple[list[ExtractedFile], list[S
     return extracted, skipped
 
 
-@router.post("/{project_id}/files")
+@router.post("/{project_id}/files", dependencies=[needs("any")])
 async def upload(project_id: int, body: Upload, request: Request) -> dict:
     _project(request, project_id)
     projects = services(request).projects
@@ -236,7 +236,7 @@ def read_file(project_id: int, request: Request, path: str = Query(min_length=1,
     return {"path": info.path, "kind": info.kind, "size": info.size, "source": info.source_id, "content": content}
 
 
-@router.delete("/{project_id}/files")
+@router.delete("/{project_id}/files", dependencies=[needs("any")])
 def remove_files(project_id: int, request: Request, path: str = Query(max_length=400), folder: bool = False) -> dict:
     _project(request, project_id)
     if not path.strip("/") and not folder:
@@ -263,7 +263,7 @@ async def _sync(request: Request, source: Source) -> Added:
     return await asyncio.to_thread(s.projects.replace_source_files, source, files, skipped, snapshot.commit_sha)
 
 
-@router.post("/{project_id}/github")
+@router.post("/{project_id}/github", dependencies=[needs("any")])
 async def add_repository(project_id: int, body: Repository, request: Request) -> dict:
     _project(request, project_id)
     projects = services(request).projects
@@ -291,13 +291,13 @@ def _source(request: Request, project_id: int, source_id: int) -> Source:
     return source
 
 
-@router.post("/{project_id}/sources/{source_id}/sync")
+@router.post("/{project_id}/sources/{source_id}/sync", dependencies=[needs("any")])
 async def sync(project_id: int, source_id: int, request: Request) -> dict:
     result = await _sync(request, _source(request, project_id, source_id))
     return {**describe_added(result), "project": _details(request, project_id)}
 
 
-@router.delete("/{project_id}/sources/{source_id}")
+@router.delete("/{project_id}/sources/{source_id}", dependencies=[needs("any")])
 def remove_repository(project_id: int, source_id: int, request: Request) -> dict:
     removed = services(request).projects.remove_source(_source(request, project_id, source_id))
     return {"removed": removed, "project": _details(request, project_id)}

@@ -12,7 +12,7 @@ from ..auth import CLIENTS
 from ..memory.conversations import ANY, ConversationError
 from ..panel.forms import forms_in, with_answers
 from ..workspace.present import PRESENT, cards_for
-from .common import ApiError, caller, failure, refuse_when_stopping, services
+from .common import ApiError, caller, failure, needs, refuse_when_stopping, services
 from .modes import settable
 
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
@@ -71,7 +71,7 @@ def _packs(s, packs: list[str]) -> list[str]:
         raise ApiError(422, str(error)) from None
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[needs("any")])
 def create(body: NewConversation, request: Request) -> dict:
     s = services(request)
     if body.project is not None and s.projects.get(body.project) is None:
@@ -122,7 +122,7 @@ class ConversationChange(BaseModel):
     packs: list[str] | None = Field(default=None, max_length=20, description="The tool packs switched on, all of them")
 
 
-@router.patch("/{conversation_id}")
+@router.patch("/{conversation_id}", dependencies=[needs("any")])
 def change(conversation_id: str, body: ConversationChange, request: Request) -> dict:
     _get(request, conversation_id)
     s = services(request)
@@ -149,7 +149,7 @@ def change(conversation_id: str, body: ConversationChange, request: Request) -> 
         raise ApiError(409, str(error)) from None
 
 
-@router.delete("/{conversation_id}")
+@router.delete("/{conversation_id}", dependencies=[needs("any")])
 def delete(conversation_id: str, request: Request) -> dict:
     s = services(request)
     if s.agent.answering(conversation_id):
@@ -193,7 +193,7 @@ class Compact(BaseModel):
     focus: str = Field(default="", max_length=500)
 
 
-@router.post("/{conversation_id}/compact")
+@router.post("/{conversation_id}/compact", dependencies=[needs("any")])
 async def compact(conversation_id: str, body: Compact, request: Request) -> dict:
     refuse_when_stopping(request)
     _get(request, conversation_id)
@@ -204,7 +204,7 @@ async def compact(conversation_id: str, body: Compact, request: Request) -> dict
     return {"before": round(before, 1), "after": round(after, 1)}
 
 
-@router.post("/{conversation_id}/title")
+@router.post("/{conversation_id}/title", dependencies=[needs("any")])
 async def title(conversation_id: str, request: Request) -> dict:
     _get(request, conversation_id)
     try:
@@ -217,7 +217,7 @@ class Version(BaseModel):
     message_id: int
 
 
-@router.post("/{conversation_id}/version")
+@router.post("/{conversation_id}/version", dependencies=[needs("any")])
 def version(conversation_id: str, body: Version, request: Request) -> dict:
     _get(request, conversation_id)
     s = services(request)

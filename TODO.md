@@ -380,6 +380,7 @@ Small (hours; about one file and a test each). **All done (2026-12-01)**, on `fi
 Medium (days; several modules):
 
 - Declared authorization (above), deciding on the token's kind rather than the `X-Clara-Client` header (API-2).
+  **Done on `feat/route-scopes` (2026-12-26):** `needs()` in `api/common.py`, `tests/test_route_scopes.py`; API-2 was done on 2026-12-01.
 - One helper to move slow work off the event loop (attachments, HTML and PDF, vault walks, size walks), and RE2 for every regex a
   model or a stranger supplies (theme 4).
 - The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
@@ -417,7 +418,7 @@ What I corrected or added to the owner's plan:
 
 Not decided:
 
-- Which approval scope the connections writes need (open to every token today, with no recorded reason).
+- ~~Which approval scope the connections writes need~~ **Done (2026-12-26):** scope `all` (owner's decision, `docs/DECISIONS.md`).
 - The order of the medium changes.
 - Whether the island and phone types are generated from the OpenAPI schema or read from one shared fixture file.
 

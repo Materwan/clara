@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from ..gate import ANSWERS, AlreadyAnswered, ApprovalError, GrantError
 from ..gate.actions import NOT_PUBLISHED
 from ..gate.approvals import Approval
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1", tags=["gate"])
 
@@ -44,7 +44,7 @@ class Decision(BaseModel):
     answer: Literal[ANSWERS]  # type: ignore[valid-type]
 
 
-@router.post("/approvals/{approval_id}/decide")
+@router.post("/approvals/{approval_id}/decide", dependencies=[needs("any")])
 async def decide(approval_id: int, body: Decision, request: Request) -> dict:
     s = services(request)
     who = caller(request)
@@ -64,7 +64,7 @@ async def decide(approval_id: int, body: Decision, request: Request) -> dict:
     return approval.describe()
 
 
-@router.post("/approvals/{approval_id}/grant")
+@router.post("/approvals/{approval_id}/grant", dependencies=[needs("any")])
 async def grant(approval_id: int, request: Request) -> dict:
     """Approve all next: allow this request, and the next ones of its tool in its conversation that would ask, for a while."""
     s = services(request)
@@ -94,7 +94,7 @@ def grants(conversation_id: str, request: Request) -> dict:
     return services(request).grants.state(conversation_id)
 
 
-@router.delete("/conversations/{conversation_id}/grants")
+@router.delete("/conversations/{conversation_id}/grants", dependencies=[needs("any")])
 def stop_grants(conversation_id: str, request: Request) -> dict:
     return {"stopped": services(request).grants.stop(conversation_id)}
 

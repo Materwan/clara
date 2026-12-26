@@ -19,11 +19,11 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
 from ..automations.sources import ID_PATTERN
 from . import event_sources as event_sources_api
-from .common import install_error_handlers
+from .common import closed_by_default, install_error_handlers, needs
 from .middleware import BodyLimitMiddleware
 
 if TYPE_CHECKING:
@@ -67,11 +67,13 @@ class Door:
 
 
 def create_door_app(s: Services) -> Door:
-    route = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    route = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(closed_by_default)])
     route.state.services = s
     install_error_handlers(route)
     router = APIRouter(prefix="/v1")
-    router.add_api_route("/events/{source_id}", event_sources_api.receive, methods=["POST"], status_code=202)
+    router.add_api_route(
+        "/events/{source_id}", event_sources_api.receive, methods=["POST"], status_code=202, dependencies=[needs("public")]
+    )
     route.include_router(router)
     # 64 KB: answered 413 from the declared length before a byte is read, else by counting
     route.add_middleware(BodyLimitMiddleware)

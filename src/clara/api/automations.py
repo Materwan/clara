@@ -27,7 +27,7 @@ from ..automations.service import MAX_ATTEMPTS
 from ..llm import ProviderError, split_ref
 from ..memory.retention import KEEP_FIELDS
 from ..timekeeping.clock import MomentError, read_moment
-from .common import ApiError, services
+from .common import ApiError, needs, services
 from .retention import KeepLimits
 
 router = APIRouter(prefix="/v1", tags=["automations"])
@@ -117,7 +117,7 @@ def automations(request: Request) -> dict:
     return {"automations": [service.describe(item) for item in service.listing()], "kinds": service.kinds_listing()}
 
 
-@router.post("/automations", status_code=201)
+@router.post("/automations", status_code=201, dependencies=[needs("any")])
 def add_automation(body: NewAutomation, request: Request) -> dict:
     service = services(request).automations
     fields = body.model_dump(exclude={"name", "when", "project"})
@@ -137,7 +137,7 @@ def get_automation(automation_id: int, request: Request) -> dict:
     return {**service.describe(found), "history": service.runs(automation_id)}
 
 
-@router.patch("/automations/{automation_id}")
+@router.patch("/automations/{automation_id}", dependencies=[needs("any")])
 async def change_automation(
     automation_id: int, body: AutomationChange, request: Request
 ) -> dict:  # async: it wakes the server's loop
@@ -159,7 +159,7 @@ async def change_automation(
     return s.automations.describe(changed)
 
 
-@router.delete("/automations/{automation_id}")
+@router.delete("/automations/{automation_id}", dependencies=[needs("any")])
 async def delete_automation(
     automation_id: int, request: Request
 ) -> dict:  # async: it cancels a task of the server's loop
@@ -168,7 +168,7 @@ async def delete_automation(
     return {"deleted": True}
 
 
-@router.post("/automations/{automation_id}/run")
+@router.post("/automations/{automation_id}/run", dependencies=[needs("any")])
 async def run_automation(
     automation_id: int, request: Request
 ) -> dict:  # async: starting a run needs the server's event loop
@@ -179,7 +179,7 @@ async def run_automation(
         raise ApiError(404 if str(error).startswith("No automation") else 409, str(error)) from None
 
 
-@router.post("/automations/{automation_id}/close")
+@router.post("/automations/{automation_id}/close", dependencies=[needs("any")])
 async def close_automation(automation_id: int, request: Request) -> dict:
     """Close the run that waits for your answer, from what Clara has (she finishes it in the background)."""
     service = services(request).automations
@@ -204,7 +204,7 @@ class Probe(BaseModel):
     )
 
 
-@router.post("/automations/{automation_id}/test")
+@router.post("/automations/{automation_id}/test", dependencies=[needs("any")])
 def test_automation(automation_id: int, body: Probe, request: Request) -> dict:
     service = services(request).automations
     try:

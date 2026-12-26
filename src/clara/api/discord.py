@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from ..agent.turn import ChatRequest
 from ..mirror.service import INCOGNITO, MAIN
 from ..tools.discord_tools import scope_of
-from .common import ApiError, caller, event_stream, refuse_when_stopping, services, sse, with_keepalive
+from .common import ApiError, caller, event_stream, needs, refuse_when_stopping, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["discord"])
 
@@ -43,7 +43,7 @@ class Report(BaseModel):
     error: str | None = Field(default=None, max_length=500)
 
 
-@router.post("/discord/report")
+@router.post("/discord/report", dependencies=[needs("any")])
 def report(body: Report, request: Request) -> dict:
     _bot(request)
     payload = body.model_dump(exclude_unset=True)
@@ -72,7 +72,7 @@ class DiscordEvent(BaseModel):
     text: str = Field(default="", max_length=2_000)
 
 
-@router.post("/discord/event")
+@router.post("/discord/event", dependencies=[needs("any")])
 async def event(body: DiscordEvent, request: Request) -> dict:
     _bot(request)
     s = services(request)
@@ -153,7 +153,7 @@ async def _edited(request: Request, body: DiscordEvent) -> dict:
     return {"conversation": conversation}
 
 
-@router.post("/admin/discord/resume")
+@router.post("/admin/discord/resume", dependencies=[needs("any")])
 def resume(request: Request) -> dict:
     services(request).mirror.resume()
     return {"ok": True}

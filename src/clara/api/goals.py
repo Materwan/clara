@@ -14,7 +14,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from ..agent.goals import GoalError, command
-from .common import ApiError, caller, error_event, refuse_when_stopping, services
+from .common import ApiError, caller, error_event, needs, refuse_when_stopping, services
 
 router = APIRouter(prefix="/v1/conversations", tags=["goals"])
 
@@ -39,7 +39,7 @@ def show(conversation_id: str, request: Request) -> dict:
     return _state(request, conversation_id)
 
 
-@router.post("/{conversation_id}/goal")
+@router.post("/{conversation_id}/goal", dependencies=[needs("any")])
 async def run_command(conversation_id: str, body: GoalText, request: Request) -> dict:
     refuse_when_stopping(request)
     who = caller(request)

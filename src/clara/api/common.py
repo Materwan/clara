@@ -13,9 +13,9 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -107,6 +107,42 @@ def caller(request: Request) -> Caller:
     if found is None:
         raise ApiError(401, "Sign in first: send Authorization: Bearer <token>.")
     return found
+
+
+WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# the approval scopes a token may have for each declaration; "public" is a route reached with no token
+ALLOWED = {"all": ("all",), "safe": ("all", "safe"), "any": ("all", "safe", "none")}
+NOT_DECLARED = "This token may not do this: it takes a token with the approval scope `all`."
+
+
+class Needs:
+    """What one write route asks of the token that calls it (see `needs`)."""
+
+    def __init__(self, scope: Literal["all", "safe", "any", "public"], refusal: str = NOT_DECLARED):
+        self.scope = scope
+        self.refusal = refusal
+
+    async def __call__(self, request: Request) -> None:
+        if self.scope != "public" and caller(request).token.approvals not in ALLOWED[self.scope]:
+            raise ApiError(403, self.refusal)
+
+
+def needs(scope: Literal["all", "safe", "any", "public"], refusal: str = NOT_DECLARED):
+    """For `dependencies=[...]` of a write route. Declare it on the route itself, not on a router: `declared` reads the route."""
+    return Depends(Needs(scope, refusal))
+
+
+def declared(route: object) -> Needs | None:
+    for found in getattr(route, "dependencies", ()):
+        if isinstance(found.dependency, Needs):
+            return found.dependency
+    return None
+
+
+async def closed_by_default(request: Request) -> None:
+    """A dependency of the whole application: a write route that declares nothing is open to scope `all` only."""
+    if request.method in WRITES and declared(request.scope.get("route")) is None:
+        await Needs("all")(request)
 
 
 def services(request: Request) -> Services:

@@ -22,8 +22,7 @@ from ..ops.upkeep import DISCORD_SILENCE
 from ..runtime import KNOBS
 from ..secrets import CONNECTION_TOKENS, KNOWN_SECRETS, SecretError
 from ..secrets.store import EVENT_SOURCE_PREFIX
-from .common import ApiError, caller, event_stream, services, sse, with_keepalive
-from .modes import settled_by_you
+from .common import ApiError, caller, event_stream, needs, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["admin"])
 
@@ -49,9 +48,8 @@ class NewToken(BaseModel):
     approvals: Literal["all", "safe", "none"] | None = None
 
 
-@router.post("/admin/tokens", status_code=201)
+@router.post("/admin/tokens", status_code=201, dependencies=[needs("all", ADMIN_REFUSAL)])
 def create_token(body: NewToken, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     try:
         info, secret = services(request).tokens.create(body.name, body.client, body.approvals)
     except TokenError as error:
@@ -63,18 +61,16 @@ class TokenChange(BaseModel):
     approvals: Literal["all", "safe", "none"]
 
 
-@router.patch("/admin/tokens/{name}")
+@router.patch("/admin/tokens/{name}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def change_token(name: str, body: TokenChange, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     try:
         return services(request).tokens.set_approvals(name, body.approvals).describe()
     except TokenError as error:
         raise ApiError(404, str(error)) from None
 
 
-@router.delete("/admin/tokens/{name}")
+@router.delete("/admin/tokens/{name}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def revoke_token(name: str, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     if name == caller(request).name:
         raise ApiError(409, "This is the token you are using: revoke it from another client.")
     try:
@@ -95,9 +91,8 @@ class SecretValue(BaseModel):
     value: str = Field(min_length=1, max_length=10_000)
 
 
-@router.put("/admin/secrets/{name}")
+@router.put("/admin/secrets/{name}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def set_secret(name: str, body: SecretValue, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if name not in KNOWN_SECRETS or name in CONNECTION_TOKENS:
         raise ApiError(
@@ -111,9 +106,8 @@ def set_secret(name: str, body: SecretValue, request: Request) -> dict:
     return {"name": name, "set": True}
 
 
-@router.delete("/admin/secrets/{name}")
+@router.delete("/admin/secrets/{name}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def unset_secret(name: str, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if name.startswith(
         EVENT_SOURCE_PREFIX
@@ -136,9 +130,8 @@ class SettingValue(BaseModel):
     value: object = None
 
 
-@router.put("/admin/settings/{key}")
+@router.put("/admin/settings/{key}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def set_setting(key: str, body: SettingValue, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     if key not in KNOBS or key in ("debug_until", "sandbox_image"):
         raise ApiError(404, f"Unknown or read-only setting {key}.")
     try:
@@ -151,9 +144,8 @@ class Debug(BaseModel):
     on: bool
 
 
-@router.post("/admin/debug")
+@router.post("/admin/debug", dependencies=[needs("all", ADMIN_REFUSAL)])
 def debug(body: Debug, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     return {"debug_until": set_debug(services(request), body.on)}
 
 
@@ -166,7 +158,7 @@ class CommandLine(BaseModel):
     line: str = Field(min_length=1, max_length=20_000)
 
 
-@router.post("/admin/command")
+@router.post("/admin/command", dependencies=[needs("any")])
 async def command(body: CommandLine, request: Request) -> dict:
     return {"output": await console.run(services(request), body.line, caller(request).token)}
 
@@ -223,15 +215,13 @@ class Stop(BaseModel):
     now: bool = False
 
 
-@router.post("/admin/stop")
+@router.post("/admin/stop", dependencies=[needs("all", ADMIN_REFUSAL)])
 def stop(body: Stop, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     return {"message": services(request).lifecycle.stop(force=body.now)}
 
 
-@router.post("/admin/restart")
+@router.post("/admin/restart", dependencies=[needs("all", ADMIN_REFUSAL)])
 def restart(body: Stop, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.updater is None or not s.updater.launched:
         raise ApiError(409, "Restarting needs the launcher (clara-launcher under systemd).")
@@ -246,9 +236,8 @@ def backups(request: Request) -> dict:
     return {**s.backups.describe(), "files": s.backups.listing()}
 
 
-@router.post("/admin/backups")
+@router.post("/admin/backups", dependencies=[needs("all", ADMIN_REFUSAL)])
 async def backup_now(request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.backups is None:
         raise ApiError(404, "Backups are not available.")
@@ -272,9 +261,8 @@ class Update(BaseModel):
     tag: str = Field(min_length=1, max_length=64)
 
 
-@router.post("/admin/update")
+@router.post("/admin/update", dependencies=[needs("all", ADMIN_REFUSAL)])
 async def update(body: Update, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     if s.updater is None:
         raise ApiError(404, "Updates are not available.")
@@ -309,7 +297,7 @@ class Heartbeat(BaseModel):
     test: TestReport | None = None
 
 
-@router.post("/clients/heartbeat")
+@router.post("/clients/heartbeat", dependencies=[needs("any")])
 def heartbeat(body: Heartbeat, request: Request) -> dict:
     who = caller(request)
     s = services(request)
@@ -382,7 +370,7 @@ class DiscordTest(BaseModel):
     channel: Literal["general", "notification", "approval", "alerts"]
 
 
-@router.post("/admin/discord/test", status_code=201)
+@router.post("/admin/discord/test", status_code=201, dependencies=[needs("any")])
 def discord_test(body: DiscordTest, request: Request) -> dict:
     """A message for one channel, whatever the routes say. The bot tells in its next heartbeat how it went."""
     s = services(request)

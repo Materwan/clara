@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request
 
 from ..knowledge.vault import VaultError
-from .common import ApiError, services
+from .common import ApiError, needs, services
 
 router = APIRouter(prefix="/v1/vault", tags=["vault"])
 
@@ -47,11 +47,11 @@ def note(request: Request, path: str = Query(min_length=1, max_length=400)) -> d
     return {"path": found, "content": (vault.root / found).read_text(encoding="utf-8", errors="replace")}
 
 
-@router.post("/sync")
+@router.post("/sync", dependencies=[needs("any")])
 async def sync(request: Request) -> dict:
     return {"message": await _vault(request).sync_now()}
 
 
-@router.post("/reindex")
+@router.post("/reindex", dependencies=[needs("any")])
 async def reindex(request: Request) -> dict:
     return {"indexed": await _vault(request).reindex(full=True)}

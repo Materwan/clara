@@ -33,10 +33,13 @@ from ..dictation.clients import SOURCE, Client
 from ..gate import ModeError
 from ..packs.registry import PackError
 from .chat import ChatBody, chat_request
-from .common import ApiError, caller, error_event, failure, refuse_when_stopping, services
-from .modes import settled_by_you
+from .common import ApiError, caller, error_event, failure, needs, refuse_when_stopping, services
 
 router = APIRouter(prefix="/v1/dictation", tags=["dictation"])
+SETTINGS_REFUSAL = (
+    "This token may not change dictation settings: automatic sending is an answer given in advance, and the mode "
+    "and packs decide what runs without your answer."
+)
 
 BUSY = "Clara is already answering in this conversation: follow it, or stop it."
 # the dictation clients each token kind may dictate as (audit API-2): `web` and `discord` are the web's and the bot's alone,
@@ -76,13 +79,13 @@ async def _transcript(request: Request, language: str | None) -> Transcript:
         ) from None
 
 
-@router.post("/transcribe")
+@router.post("/transcribe", dependencies=[needs("any")])
 async def transcribe(request: Request, language: str | None = Query(default=None, max_length=8)) -> dict:
     found = await _transcript(request, language)
     return {"text": found.text, "seconds": found.seconds}
 
 
-@router.post("")
+@router.post("", dependencies=[needs("any")])
 async def dictate(
     request: Request,
     client: Client,
@@ -157,13 +160,8 @@ class ClientChange(BaseModel):
     )
 
 
-@router.put("/clients/{client}")
+@router.put("/clients/{client}", dependencies=[needs("all", SETTINGS_REFUSAL)])
 def change(client: Client, body: ClientChange, request: Request) -> dict:
-    settled_by_you(
-        request,
-        "This token may not change dictation settings: automatic sending is an answer given in advance, and the mode "
-        "and packs decide what runs without your answer.",
-    )
     s = services(request)
     try:
         mode = s.modes.check_mode(body.mode)
@@ -177,7 +175,7 @@ def change(client: Client, body: ClientChange, request: Request) -> dict:
     return done
 
 
-@router.post("/clients/{client}/conversation", status_code=201)
+@router.post("/clients/{client}/conversation", status_code=201, dependencies=[needs("any")])
 def new_conversation(client: Client, request: Request) -> dict:
     made = services(request).dictation.clients.make_conversation(client)
     return {"conversation": made.id, "title": made.title}

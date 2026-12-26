@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from ..events import KINDS
 from ..events.routing import route
-from .common import ApiError, caller, event_stream, services, sse, with_keepalive
+from .common import ApiError, caller, event_stream, needs, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["events"])
 
@@ -82,7 +82,7 @@ class Ack(BaseModel):
     id: int = Field(ge=0)
 
 
-@router.post("/events/ack")
+@router.post("/events/ack", dependencies=[needs("any")])
 def ack(body: Ack, request: Request) -> dict:
     services(request).events.acknowledge(caller(request).token.id, body.id)
     return {"ok": True}
@@ -94,7 +94,7 @@ class Notification(BaseModel):
     targets: list[str] = Field(default_factory=list, max_length=5)
 
 
-@router.post("/notifications", status_code=201)
+@router.post("/notifications", status_code=201, dependencies=[needs("any")])
 def notify(body: Notification, request: Request) -> dict:
     now = time.monotonic()
     while _sent and _sent[0] < now - 60:

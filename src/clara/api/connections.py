@@ -26,10 +26,11 @@ from ..connectors.gmail import authorize_url as gmail_authorize_url
 from ..connectors.mail import MailError
 from ..connectors.moodle import MoodleError, launch_url
 from ..connectors.moodle import sign_in as moodle_sign_in
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1/connections", tags=["connections"])
 Mailbox = Literal["gmail"]
+CONNECTIONS_REFUSAL = "This token may not change connections: they open your accounts to Clara."
 
 
 def _connectors(request: Request):
@@ -114,7 +115,7 @@ class GitHubToken(BaseModel):
     token: str = Field(min_length=10, max_length=400)
 
 
-@router.put("/github")
+@router.put("/github", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def connect_github(body: GitHubToken, request: Request) -> dict:
     s, _ = _connectors(request)
     try:
@@ -127,7 +128,7 @@ async def connect_github(body: GitHubToken, request: Request) -> dict:
     return {"account": login}
 
 
-@router.delete("/github")
+@router.delete("/github", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def disconnect_github(request: Request) -> dict:
     s, _ = _connectors(request)
     s.secrets.unset("github_token")
@@ -140,7 +141,7 @@ class Repo(BaseModel):
     branch: str = Field(default="", max_length=200)
 
 
-@router.post("/github/repos", status_code=201)
+@router.post("/github/repos", status_code=201, dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def add_repo(body: Repo, request: Request) -> dict:
     s, connectors = _connectors(request)
     name = body.repo.strip().removeprefix("https://github.com/").strip("/")
@@ -156,7 +157,7 @@ async def add_repo(body: Repo, request: Request) -> dict:
     return s.connections.add("github", "github_repo", name, name, body.branch.strip()).describe()
 
 
-@router.delete("/resources/{resource_id}")
+@router.delete("/resources/{resource_id}", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def remove_resource(resource_id: int, request: Request) -> dict:
     s, _ = _connectors(request)
     if not s.connections.delete(resource_id):
@@ -167,7 +168,7 @@ def remove_resource(resource_id: int, request: Request) -> dict:
 # ----------------------------------------------------------------------
 # Google
 # ----------------------------------------------------------------------
-@router.post("/google/start")
+@router.post("/google/start", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def google_start(request: Request) -> dict:
     s, connectors = _connectors(request)
     who = caller(request)
@@ -207,7 +208,7 @@ class Finish(BaseModel):
     code: str = Field(min_length=1, max_length=2000)
 
 
-@router.post("/google/finish")
+@router.post("/google/finish", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def google_finish(body: Finish, request: Request) -> dict:
     s, connectors = _connectors(request)
     try:
@@ -232,7 +233,7 @@ class Confirm(BaseModel):
     state: str = Field(min_length=10, max_length=100)
 
 
-@router.post("/google/confirm")
+@router.post("/google/confirm", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def google_confirm(body: Confirm, request: Request) -> dict:
     s, connectors = _connectors(request)
     try:
@@ -259,7 +260,7 @@ async def google_confirm(body: Confirm, request: Request) -> dict:
     return {"account": flow.email}
 
 
-@router.delete("/google")
+@router.delete("/google", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def google_disconnect(request: Request) -> dict:
     s, connectors = _connectors(request)
     token = s.secrets.get("google_refresh_token")
@@ -273,7 +274,7 @@ async def google_disconnect(request: Request) -> dict:
 # ----------------------------------------------------------------------
 # Gmail
 # ----------------------------------------------------------------------
-@router.post("/mail/{mailbox}/start")
+@router.post("/mail/{mailbox}/start", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def mail_start(mailbox: Mailbox, request: Request) -> dict:
     s, connectors = _connectors(request)
     who = caller(request)
@@ -286,7 +287,7 @@ def mail_start(mailbox: Mailbox, request: Request) -> dict:
     return {"url": gmail_authorize_url(s.settings.google_client_id, _redirect_uri(request, "google"), state, challenge)}
 
 
-@router.post("/mail/{mailbox}/finish")
+@router.post("/mail/{mailbox}/finish", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def mail_finish(mailbox: Mailbox, body: Finish, request: Request) -> dict:
     """Exchange the code, and prove the token reaches a mailbox before anything is kept."""
     s, connectors = _connectors(request)
@@ -313,7 +314,7 @@ async def mail_finish(mailbox: Mailbox, body: Finish, request: Request) -> dict:
     return {"account": account, "confirm": f"Attach this {mailbox.capitalize()} mailbox to Clara?"}
 
 
-@router.post("/mail/{mailbox}/confirm")
+@router.post("/mail/{mailbox}/confirm", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def mail_confirm(mailbox: Mailbox, body: Confirm, request: Request) -> dict:
     s, connectors = _connectors(request)
     try:
@@ -335,7 +336,7 @@ async def mail_confirm(mailbox: Mailbox, body: Confirm, request: Request) -> dic
     return {"account": flow.email}
 
 
-@router.delete("/mail/{mailbox}")
+@router.delete("/mail/{mailbox}", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def mail_disconnect(mailbox: Mailbox, request: Request) -> dict:
     s, connectors = _connectors(request)
     secret = f"{mailbox}_refresh_token"
@@ -356,14 +357,14 @@ class MoodleLink(BaseModel):
     link: str = Field(min_length=10, max_length=2000)
 
 
-@router.post("/moodle/start")
+@router.post("/moodle/start", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def moodle_start(request: Request) -> dict:
     """The page to open, signed in to Moodle: it answers with the link `moodlemobile://token=…` to paste back."""
     _connectors(request)
     return {"url": launch_url()}
 
 
-@router.put("/moodle")
+@router.put("/moodle", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def moodle_connect(body: MoodleLink, request: Request) -> dict:
     """Read the token out of the pasted link, and keep it only if Moodle accepts it."""
     _, connectors = _connectors(request)
@@ -375,14 +376,14 @@ async def moodle_connect(body: MoodleLink, request: Request) -> dict:
     return {"account": name}
 
 
-@router.delete("/moodle")
+@router.delete("/moodle", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def moodle_disconnect(request: Request) -> dict:
     _, connectors = _connectors(request)
     connectors.school_disconnect("moodle")
     return {"connected": False}
 
 
-@router.post("/auriga/start")
+@router.post("/auriga/start", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def auriga_start(request: Request) -> dict:
     """The sign-in page to open. It sends the browser to a page of Auriga that shows nothing; the address of that page is
     pasted back (the sign-in belongs to this browser session)."""
@@ -400,7 +401,7 @@ class AurigaAddress(BaseModel):
     address: str = Field(min_length=10, max_length=4000)
 
 
-@router.post("/auriga/finish")
+@router.post("/auriga/finish", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 async def auriga_finish(body: AurigaAddress, request: Request) -> dict:
     """Swap the pasted code for tokens, and keep them only if Auriga's API answers with them."""
     _, connectors = _connectors(request)
@@ -417,7 +418,7 @@ async def auriga_finish(body: AurigaAddress, request: Request) -> dict:
     return {"account": account, "lasting": kept, "lapses": ends.isoformat() if ends else None}
 
 
-@router.delete("/auriga")
+@router.delete("/auriga", dependencies=[needs("all", CONNECTIONS_REFUSAL)])
 def auriga_disconnect(request: Request) -> dict:
     _, connectors = _connectors(request)
     connectors.school_disconnect("auriga")

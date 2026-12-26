@@ -21,7 +21,7 @@ import sys
 from collections.abc import AsyncIterator
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from . import __version__
 from .agent.goals import RESTARTED, Goals
@@ -57,7 +57,7 @@ from .api import time as time_api
 from .api import vault as vault_api
 from .api import web as web_api
 from .api import workspace as workspace_api
-from .api.common import install_error_handlers
+from .api.common import closed_by_default, install_error_handlers
 from .api.middleware import AuthMiddleware, BodyLimitMiddleware, SecurityHeadersMiddleware, TrafficMiddleware
 from .auth import FailureLimiter, Tokens, WebSessions
 from .automations import Automations
@@ -434,6 +434,7 @@ def create_app(s: Services) -> FastAPI:
 
     app = FastAPI(
         title="Clara",
+        dependencies=[Depends(closed_by_default)],
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if debug else None,

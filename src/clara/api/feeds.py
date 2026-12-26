@@ -21,8 +21,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from ..connectors.feeds import MAX_FEEDS, FeedsError
-from .common import ApiError, caller, services
-from .modes import settled_by_you
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1", tags=["feeds"])
 
@@ -43,27 +42,24 @@ def listing(request: Request) -> dict:
     return {"feeds": s.feeds.listing(), "limit": MAX_FEEDS, "poll_seconds": s.settings.feeds_poll_seconds}
 
 
-@router.post("/feeds/find")
+@router.post("/feeds/find", dependencies=[needs("all", BY_YOU)])
 async def find(body: FeedAddress, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     try:
         return await services(request).feeds.preview(body.url)
     except FeedsError as error:
         raise _failed(error) from None
 
 
-@router.post("/feeds", status_code=201)
+@router.post("/feeds", status_code=201, dependencies=[needs("all", BY_YOU)])
 async def add(body: FeedAddress, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     try:
         return {"feed": await services(request).feeds.add(body.url, by=caller(request).name)}
     except FeedsError as error:
         raise _failed(error) from None
 
 
-@router.delete("/feeds/{feed_id}")
+@router.delete("/feeds/{feed_id}", dependencies=[needs("all", BY_YOU)])
 async def remove(feed_id: int, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     if not services(request).feeds.remove(feed_id, by=caller(request).name):
         raise ApiError(404, f"No feed {feed_id}.")
     return {"removed": True}

@@ -31,7 +31,7 @@ from ..gate import Action, Line, Mode, ModeError, Situation
 from ..gate.actions import CLASSES
 from ..gate.modes import MAX_NAME, MissingRow, NeedsConfirmation, pack_of
 from ..tools.base import ToolContext, ToolError, TurnState
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1", tags=["modes"])
 
@@ -187,9 +187,8 @@ class NewMode(BaseModel):
     verdicts: list[LineBody] = Field(default_factory=list, max_length=500)
 
 
-@router.post("/modes", status_code=201)
+@router.post("/modes", status_code=201, dependencies=[needs("all", MODES_REFUSAL)])
 def create(body: NewMode, request: Request) -> dict:
-    settled_by_you(request)
     s = services(request)
     try:
         made = s.modes.create(body.name, body.packs, _lines(body.verdicts))
@@ -204,9 +203,8 @@ class ModeChange(BaseModel):
     verdicts: list[LineBody] | None = Field(default=None, max_length=500)
 
 
-@router.put("/modes/{name}")
+@router.put("/modes/{name}", dependencies=[needs("all", MODES_REFUSAL)])
 def change(name: str, body: ModeChange, request: Request) -> dict:
-    settled_by_you(request)
     s = services(request)
     try:
         made = s.modes.update(name, body.packs, _lines(body.verdicts) if body.verdicts is not None else None)
@@ -216,9 +214,8 @@ def change(name: str, body: ModeChange, request: Request) -> dict:
     return _described(request, made, effective=True)
 
 
-@router.put("/modes/{name}/verdicts")
+@router.put("/modes/{name}/verdicts", dependencies=[needs("all", MODES_REFUSAL)])
 def set_line(name: str, body: LineBody, request: Request) -> dict:
-    settled_by_you(request)
     s = services(request)
     try:
         line = body.line()
@@ -229,7 +226,7 @@ def set_line(name: str, body: LineBody, request: Request) -> dict:
     return _described(request, made, effective=True)
 
 
-@router.delete("/modes/{name}/verdicts")
+@router.delete("/modes/{name}/verdicts", dependencies=[needs("all", MODES_REFUSAL)])
 def remove_line(
     name: str,
     request: Request,
@@ -237,7 +234,6 @@ def remove_line(
     klass: str = Query(default="", alias="class", max_length=40),
     target: str = Query(default="", max_length=400),
 ) -> dict:
-    settled_by_you(request)
     s = services(request)
     try:
         made = s.modes.remove_line(name, tool, klass, target)
@@ -250,7 +246,7 @@ def remove_line(
     return _described(request, made, effective=True)
 
 
-@router.delete("/modes/{name}")
+@router.delete("/modes/{name}", dependencies=[needs("all", MODES_REFUSAL)])
 def delete(
     name: str,
     request: Request,
@@ -260,7 +256,6 @@ def delete(
     projects: int | None = Query(default=None, ge=0),
     dictation_clients: int | None = Query(default=None, ge=0),
 ) -> dict:
-    settled_by_you(request)
     s = services(request)
     given = {
         "conversations": conversations,
@@ -291,7 +286,7 @@ class ModeTest(BaseModel):
     mode: str | None = Field(default=None, description="A mode's name (default: the default mode)")
 
 
-@router.post("/modes/test")
+@router.post("/modes/test", dependencies=[needs("any")])
 def test(body: ModeTest, request: Request) -> dict:
     """The test box: which line would decide this call, and the verdicts it gives, without running it."""
     s = services(request)
@@ -356,9 +351,8 @@ def conversation_mode(conversation_id: str, request: Request) -> dict:
     return _conversation(request, conversation_id)
 
 
-@router.put("/conversations/{conversation_id}/mode")
+@router.put("/conversations/{conversation_id}/mode", dependencies=[needs("all", MODES_REFUSAL)])
 def set_conversation_mode(conversation_id: str, body: StoredMode, request: Request) -> dict:
-    settled_by_you(request)
     s = services(request)
     _conversation(request, conversation_id)
     try:
@@ -375,7 +369,6 @@ def set_conversation_mode(conversation_id: str, body: StoredMode, request: Reque
 
 
 def _set(request: Request, table: str, row_id: int, name: str | None, what: str) -> dict:
-    settled_by_you(request)
     s = services(request)
     try:
         s.modes.set_stored(table, row_id, name)
@@ -386,11 +379,11 @@ def _set(request: Request, table: str, row_id: int, name: str | None, what: str)
     return {"mode": shown}
 
 
-@router.put("/projects/{project_id}/mode")
+@router.put("/projects/{project_id}/mode", dependencies=[needs("all", MODES_REFUSAL)])
 def set_project_mode(project_id: int, body: StoredMode, request: Request) -> dict:
     return _set(request, "projects", project_id, body.mode, "project")
 
 
-@router.put("/automations/{automation_id}/mode")
+@router.put("/automations/{automation_id}/mode", dependencies=[needs("all", MODES_REFUSAL)])
 def set_automation_mode(automation_id: int, body: StoredMode, request: Request) -> dict:
     return _set(request, "automations", automation_id, body.mode, "automation")

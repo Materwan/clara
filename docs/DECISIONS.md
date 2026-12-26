@@ -1164,3 +1164,16 @@ The TODO item of that name (audit findings DUP-6, CON-31, CON-6, DUP-2, DUP-4, D
 | **The path doors share the split and the `..` refusal only** | Absolute paths, dot folders, NFC, control characters and lengths differ on purpose or by door; making them alike would change which names are accepted | `textutil.relative_parts` |
 | **The one-line cut is `textutil.cut`**. Left as they are: approval and booked-call summaries (one character over the limit), GitHub event text (no mark), log lines, compaction, block cuts | Their output differs | `textutil.py` |
 
+
+## Every write route declares its scope (owner's decision, 2026-12-26)
+
+The rest of audit finding API-1: the approval scope was checked by a call inside each handler, so a new write route was open to every live token unless its author remembered it.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **A write route of the main app and of the events door says what it needs:** `dependencies=[needs("all" \| "safe" \| "any" \| "public")]`, on the route itself (not on a router). `public` is a route with no token (`web-login`, `POST /v1/events/{source_id}`) | The scope is read beside the path, and a test lists every route | `api/common.py`, `tests/test_route_scopes.py` |
+| **A write route that declares nothing is open to scope `all` only**, by a dependency of the whole application | Forgetting closes a route instead of opening it | `closed_by_default`, `app.py`, `api/door.py` |
+| **Every write of `api/connections.py` needs scope `all`** (GitHub, Google, mail, Moodle, Auriga). Google's redirect is a `GET` with no token and is unchanged | The owner's choice: a connection opens an account to Clara. It was open to any token | `api/connections.py` |
+| **Every other route keeps the rule it had**, declared. What depends on the request stays in the handler: a mode named in a new conversation or a chat (`settable`), `fire` on a trusted source, the workspace's own trust of a file you write, the token's kind, the level of an approval | No recorded decision is reversed | the handlers |
+| **The 403 now comes before the body is validated** (and before a 404 or a 409 of the handler) | The check is a dependency | — |
+| **`safe` is declared by no route today** | No rule was « all or safe » | — |

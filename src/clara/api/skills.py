@@ -24,8 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..packs.registry import BY_ID, DEFAULT
 from ..skills import MAX_SKILLS, Parsed, SkillError, read_skill
 from ..skills.parse import MAX_PROJECTS, MAX_ZIP
-from .common import ApiError, caller, services
-from .modes import settled_by_you
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1", tags=["skills"])
 
@@ -98,15 +97,13 @@ def _preview(request: Request, parsed: Parsed) -> dict:
     }
 
 
-@router.post("/skills/preview")
+@router.post("/skills/preview", dependencies=[needs("all", BY_YOU)])
 def preview(body: Source, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     return _preview(request, read_skill(skill_md=body.skill_md, zip_base64=body.zip_base64, name=body.name))
 
 
-@router.post("/skills", status_code=201)
+@router.post("/skills", status_code=201, dependencies=[needs("all", BY_YOU)])
 def add(body: NewSkill, request: Request, response: Response) -> dict:
-    settled_by_you(request, BY_YOU)
     skills = services(request).skills
     parsed = read_skill(skill_md=body.skill_md, zip_base64=body.zip_base64, name=body.name)
     replaces = skills.exists(parsed.name)
@@ -181,9 +178,8 @@ def status(
     }
 
 
-@router.delete("/skills/{name}")
+@router.delete("/skills/{name}", dependencies=[needs("all", BY_YOU)])
 def remove(name: str, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     if not services(request).skills.remove(name, caller(request).name):
         raise ApiError(404, f"No skill {name[:60]!r}.")
     return {"removed": True}

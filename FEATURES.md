@@ -2220,6 +2220,11 @@ Everything is under `/v1`, needs `Authorization: Bearer <token>` (or the web coo
 which client is calling (an `X-Clara-Client` header is ignored), and the API answers errors as `{"error": {"code": …, "message": …}}`. Streams are server-sent events with a
 keep-alive every 15 s.
 
+Every write route (`POST`, `PUT`, `PATCH`, `DELETE`) declares the approval scope it needs (`all`, `safe`, any live token, or none
+for signing in and for an event source's own secret). One that declares nothing is open to a token with scope `all` only. A table
+row that says « scope `all` only » names a route that refuses every other token with 403; a route may also check more in its
+handler (a mode in a request, a trusted source, the kind of token).
+
 | Route | Does |
 | --- | --- |
 | `GET /health` | `{"status": "ok"}`, no token |
@@ -2393,25 +2398,25 @@ keep-alive every 15 s.
 | `POST /v1/dictation/clients/{client}/conversation` | Make a new dictation conversation for the client (tainted, with its mode and packs) and make it the client's current one: `{"conversation", "title"}` |
 | `POST /v1/dictation/transcribe` | The audio as the body (`audio/*` or `application/octet-stream`; optional `?language=fr`, or `auto`): returns `{"text", "seconds"}`. One at a time (a second one gets a 429 at once); see *Voice dictation* |
 | `GET /v1/connections` | GitHub, Drive, Gmail, Moodle and Auriga: state, repositories (with since when automations look at each); for Drive, whether the connection has the old narrow permission (`old_scope`); the mail notification settings; the school poll interval (`school.poll_seconds`) |
-| `PUT /v1/connections/github` | Set the GitHub token |
-| `DELETE /v1/connections/github` | Forget it |
-| `POST /v1/connections/github/repos` | Add a repository |
-| `DELETE /v1/connections/resources/{resource_id}` | Remove a repository |
-| `POST /v1/connections/google/start` | Start the Google consent (web session only) |
+| `PUT /v1/connections/github` | Set the GitHub token (scope `all` only) |
+| `DELETE /v1/connections/github` | Forget it (scope `all` only) |
+| `POST /v1/connections/github/repos` | Add a repository (scope `all` only) |
+| `DELETE /v1/connections/resources/{resource_id}` | Remove a repository (scope `all` only) |
+| `POST /v1/connections/google/start` | Start the Google consent (web session only) (scope `all` only) |
 | `GET /v1/connections/google/callback` | Google's redirect (forwards to the site; no token, does nothing else) |
-| `POST /v1/connections/google/finish` | Exchange the code; returns the Google address |
-| `POST /v1/connections/google/confirm` | Attach that account |
-| `DELETE /v1/connections/google` | Disconnect (revoke at Google) |
-| `POST /v1/connections/mail/{mailbox}/start` | Start the Gmail consent (web session only) |
-| `POST /v1/connections/mail/{mailbox}/finish` | Exchange the code and prove the mailbox is reachable; returns its address |
-| `POST /v1/connections/mail/{mailbox}/confirm` | Attach that mailbox |
-| `DELETE /v1/connections/mail/{mailbox}` | Disconnect (revoked at Google) |
-| `POST /v1/connections/moodle/start` | The address of Moodle's mobile sign-in page, to open signed in to Moodle |
-| `PUT /v1/connections/moodle` | Paste the `moodlemobile://token=…` link: the token is kept only if Moodle accepts it; returns the account |
-| `DELETE /v1/connections/moodle` | Forget the Moodle token |
-| `POST /v1/connections/auriga/start` | Start the Auriga sign-in (web session only): the Keycloak address and the `state` to finish with |
-| `POST /v1/connections/auriga/finish` | Paste the address of the page after the sign-in: swaps the code, proves the API answers, keeps the refresh token; returns the account, whether the token is an offline one and when the sign-in lapses (`lapses`) |
-| `DELETE /v1/connections/auriga` | Forget the Auriga token and the school password, if one is kept |
+| `POST /v1/connections/google/finish` | Exchange the code; returns the Google address (scope `all` only) |
+| `POST /v1/connections/google/confirm` | Attach that account (scope `all` only) |
+| `DELETE /v1/connections/google` | Disconnect (revoke at Google) (scope `all` only) |
+| `POST /v1/connections/mail/{mailbox}/start` | Start the Gmail consent (web session only) (scope `all` only) |
+| `POST /v1/connections/mail/{mailbox}/finish` | Exchange the code and prove the mailbox is reachable; returns its address (scope `all` only) |
+| `POST /v1/connections/mail/{mailbox}/confirm` | Attach that mailbox (scope `all` only) |
+| `DELETE /v1/connections/mail/{mailbox}` | Disconnect (revoked at Google) (scope `all` only) |
+| `POST /v1/connections/moodle/start` | The address of Moodle's mobile sign-in page, to open signed in to Moodle (scope `all` only) |
+| `PUT /v1/connections/moodle` | Paste the `moodlemobile://token=…` link: the token is kept only if Moodle accepts it; returns the account (scope `all` only) |
+| `DELETE /v1/connections/moodle` | Forget the Moodle token (scope `all` only) |
+| `POST /v1/connections/auriga/start` | Start the Auriga sign-in (web session only): the Keycloak address and the `state` to finish with (scope `all` only) |
+| `POST /v1/connections/auriga/finish` | Paste the address of the page after the sign-in: swaps the code, proves the API answers, keeps the refresh token; returns the account, whether the token is an offline one and when the sign-in lapses (`lapses`) (scope `all` only) |
+| `DELETE /v1/connections/auriga` | Forget the Auriga token and the school password, if one is kept (scope `all` only) |
 | `GET /v1/vault` | Vault status |
 | `GET /v1/vault/notes` | The notes |
 | `GET /v1/vault/search` | Search |

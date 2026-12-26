@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from ..timekeeping import NO_DUE, NO_PARENT, ReminderError, TaskError
 from ..timekeeping.deferred import MAX_PENDING as MAX_PENDING_CALLS
 from ..timekeeping.tasks import MAX_DESCRIPTION, MAX_TITLE
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1", tags=["time"])
 
@@ -34,7 +34,7 @@ def reminders(request: Request) -> dict:
     return {"reminders": [r.describe() for r in services(request).reminders.upcoming()]}
 
 
-@router.post("/reminders", status_code=201)
+@router.post("/reminders", status_code=201, dependencies=[needs("any")])
 def add_reminder(body: NewReminder, request: Request) -> dict:
     try:
         reminder = services(request).reminders.create(
@@ -51,7 +51,7 @@ def add_reminder(body: NewReminder, request: Request) -> dict:
     return reminder.describe()
 
 
-@router.delete("/reminders/{reminder_id}")
+@router.delete("/reminders/{reminder_id}", dependencies=[needs("any")])
 def cancel_reminder(reminder_id: int, request: Request) -> dict:
     if not services(request).reminders.cancel(reminder_id):
         raise ApiError(404, f"No reminder {reminder_id}.")
@@ -72,7 +72,7 @@ def deferred(request: Request) -> dict:
     }
 
 
-@router.delete("/deferred/{deferred_id}")
+@router.delete("/deferred/{deferred_id}", dependencies=[needs("any")])
 def cancel_deferred(deferred_id: int, request: Request) -> dict:
     service = services(request).deferred
     call = service.get(deferred_id)
@@ -106,7 +106,7 @@ def tasks(request: Request, status: Literal["open", "done", "all"] = "open") -> 
     return {"tasks": [service.describe(task) for task in found], "max_reminders": service.max_reminders}
 
 
-@router.post("/tasks", status_code=201)
+@router.post("/tasks", status_code=201, dependencies=[needs("any")])
 async def add_task(body: NewTask, request: Request) -> dict:
     service = services(request).tasks
     try:
@@ -145,7 +145,7 @@ class TaskChange(BaseModel):
     before_id: int | None = Field(default=None, description="0: last among its siblings")
 
 
-@router.patch("/tasks/{task_id}")
+@router.patch("/tasks/{task_id}", dependencies=[needs("any")])
 async def change_task(task_id: int, body: TaskChange, request: Request) -> dict:
     service = services(request).tasks
     given = body.model_fields_set
@@ -177,7 +177,7 @@ async def change_task(task_id: int, body: TaskChange, request: Request) -> dict:
         raise ApiError(404 if "No task" in str(error) else 422, str(error)) from None
 
 
-@router.delete("/tasks/{task_id}")
+@router.delete("/tasks/{task_id}", dependencies=[needs("any")])
 def delete_task(task_id: int, request: Request) -> dict:
     if not services(request).tasks.delete(task_id):
         raise ApiError(404, f"No task {task_id}.")

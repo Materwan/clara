@@ -252,6 +252,8 @@ def _school(s: Services, args: list[str], token: TokenInfo) -> str:
     if s.connectors is None:
         return "Moodle and Auriga are not available."
     if args and args[0] == "disconnect" and len(args) == 2 and args[1] in SCHOOL_SITES:
+        if token.approvals != "all":  # as for the API: changing a connection takes scope `all`
+            return "Error: this token may not change connections."
         forgotten = s.connectors.school_disconnect(args[1])
         return f"{SCHOOL_LABELS[args[1]]}: {'disconnected, its token forgotten' if forgotten else 'was not connected'}"
     if args == ["forget-password"]:  # the console only removes the school password: never sets it, never shows it

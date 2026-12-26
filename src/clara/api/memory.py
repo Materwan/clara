@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from ..memory.facts import MAX_CATEGORY, MAX_FACT_LENGTH, FactError
 from ..timekeeping.clock import MomentError, read_moment, zone_of
 from ..timeutil import iso
-from .common import ApiError, services
+from .common import ApiError, needs, services
 
 router = APIRouter(prefix="/v1/memory", tags=["memory"])
 
@@ -69,7 +69,7 @@ class NewFact(BaseModel):
     scope: str = Field(default="", max_length=40, description="'' (global), project:<id> or automation:<id>")
 
 
-@router.post("/facts", status_code=201)
+@router.post("/facts", status_code=201, dependencies=[needs("any")])
 def add(body: NewFact, request: Request) -> dict:
     scope = _scope(request, body.scope)
     try:
@@ -94,7 +94,7 @@ class FactChange(BaseModel):
     expires_at: str | None = Field(default=None, max_length=40, description="'' removes the expiry")
 
 
-@router.patch("/facts/{fact_id}")
+@router.patch("/facts/{fact_id}", dependencies=[needs("any")])
 def change(fact_id: int, body: FactChange, request: Request) -> dict:
     expires: str | None | bool = False
     if body.expires_at is not None:
@@ -109,7 +109,7 @@ def change(fact_id: int, body: FactChange, request: Request) -> dict:
         raise ApiError(404 if "No fact" in str(error) else 422, str(error)) from None
 
 
-@router.post("/facts/{fact_id}/confirm")
+@router.post("/facts/{fact_id}/confirm", dependencies=[needs("any")])
 def confirm(fact_id: int, request: Request) -> dict:
     try:
         return services(request).facts.confirm(fact_id).describe()
@@ -117,7 +117,7 @@ def confirm(fact_id: int, request: Request) -> dict:
         raise ApiError(404, str(error)) from None
 
 
-@router.delete("/facts/{fact_id}")
+@router.delete("/facts/{fact_id}", dependencies=[needs("any")])
 def forget(fact_id: int, request: Request) -> dict:
     if not services(request).facts.forget(fact_id):
         raise ApiError(404, f"No fact {fact_id}.")

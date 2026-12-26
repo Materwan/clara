@@ -35,7 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import ClientDisconnect
 
 from ..automations.sources import TRUSTED_FIRE, Source, SourceError
-from .common import ApiError, caller, refuse_when_stopping, services
+from .common import ApiError, caller, needs, refuse_when_stopping, services
 from .modes import settled_by_you
 
 router = APIRouter(prefix="/v1", tags=["event sources"])
@@ -96,7 +96,7 @@ async def _store(request: Request, source: Source) -> JSONResponse:
 # ----------------------------------------------------------------------
 # The call of a program
 # ----------------------------------------------------------------------
-@router.post("/events/{source_id}", status_code=202)
+@router.post("/events/{source_id}", status_code=202, dependencies=[needs("public")])
 async def receive(source_id: str, request: Request) -> JSONResponse:
     """An event from a source. A body is `{"key"?, "title"?, "occurred_at"?, "actor"?, "data": {the declared fields}}`; the answer
     is 202 `{"id"}`, or 200 `{"duplicate": true}` for an event with the same key."""
@@ -164,9 +164,8 @@ class NewSource(BaseModel):
     repo: str = Field(default="", max_length=201, description="kind github: the repository, owner/name")
 
 
-@router.post("/event-sources", status_code=201)
+@router.post("/event-sources", status_code=201, dependencies=[needs("all", BY_YOU)])
 async def make(body: NewSource, request: Request) -> JSONResponse:
-    settled_by_you(request, BY_YOU)
     registry = services(request).event_sources
     if (body.kind == "github") != bool(body.repo.strip()):
         raise ApiError(422, "A GitHub source takes a repo (owner/name), and only a GitHub source does.")
@@ -193,9 +192,8 @@ class SourceChange(BaseModel):
     trusted: bool
 
 
-@router.patch("/event-sources/{source}")
+@router.patch("/event-sources/{source}", dependencies=[needs("all", BY_YOU)])
 async def change(source: str, body: SourceChange, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     registry = services(request).event_sources
     found = _source(request, source)
     try:
@@ -204,16 +202,14 @@ async def change(source: str, body: SourceChange, request: Request) -> dict:
         raise _failed(error) from None
 
 
-@router.delete("/event-sources/{source}")
+@router.delete("/event-sources/{source}", dependencies=[needs("all", BY_YOU)])
 async def revoke(source: str, request: Request) -> dict:
-    settled_by_you(request, BY_YOU)
     services(request).event_sources.revoke(_source(request, source), caller(request).name)
     return {"revoked": True}
 
 
-@router.post("/event-sources/{source}/rotate")
+@router.post("/event-sources/{source}/rotate", dependencies=[needs("all", BY_YOU)])
 async def rotate(source: str, request: Request) -> JSONResponse:
-    settled_by_you(request, BY_YOU)
     registry = services(request).event_sources
     found = _source(request, source)
     secret = registry.rotate(found, caller(request).name)
@@ -228,7 +224,7 @@ async def rotate(source: str, request: Request) -> JSONResponse:
     )
 
 
-@router.post("/event-sources/{source}/fire", status_code=202)
+@router.post("/event-sources/{source}/fire", status_code=202, dependencies=[needs("any")])
 async def fire(source: str, request: Request) -> JSONResponse:
     """An event from this machine: your API token is the proof, the body is the public route's, and it is stored and handled the
     same way (the source's own flag decides whether the run is tainted). Any token may fire an event of a source that is not

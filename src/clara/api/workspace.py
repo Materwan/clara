@@ -18,9 +18,11 @@ from pydantic import BaseModel, Field
 
 from ..workspace.paths import PathError, clean
 from ..workspace.store import Workspace, WorkspaceError, looks_binary
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
+# trusting a file lets Clara read it as it is: an answer given in advance, as a mode is
+TRUST_REFUSAL = "This token may not trust a file: it decides what Clara reads without care."
 
 
 def _workspace(request: Request) -> Workspace:
@@ -40,12 +42,6 @@ def _marks(request: Request):
     if found is None:
         raise ApiError(404, "The workspace is not available.")
     return found
-
-
-def _settled_by_you(request: Request) -> None:
-    """Trusting a file lets Clara read it as it is: an answer given in advance, as a mode is."""
-    if caller(request).token.approvals != "all":
-        raise ApiError(403, "This token may not trust a file: it decides what Clara reads without care.")
 
 
 def _yours(request: Request, path: str) -> None:
@@ -113,7 +109,7 @@ class Upload(BaseModel):
     overwrite: bool = False
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[needs("any")])
 async def upload(body: Upload, request: Request) -> dict:
     workspace = _workspace(request)
     try:
@@ -135,7 +131,7 @@ class TextFile(BaseModel):
     content: str = Field(max_length=10_000_000)
 
 
-@router.put("/file")
+@router.put("/file", dependencies=[needs("any")])
 async def write(body: TextFile, request: Request) -> dict:
     try:
         change = await _workspace(request).write(
@@ -147,7 +143,7 @@ async def write(body: TextFile, request: Request) -> dict:
     return {"path": change.path, "action": change.action, "size": change.size, "commit": change.commit}
 
 
-@router.delete("/file")
+@router.delete("/file", dependencies=[needs("any")])
 async def delete(request: Request, path: str = Query(min_length=1, max_length=400)) -> dict:
     try:
         change = await _workspace(request).delete(path, message=f"delete by {caller(request).name}: {clean(path)}")
@@ -176,7 +172,7 @@ class Undo(BaseModel):
     commit: str | None = Field(default=None, max_length=40)
 
 
-@router.post("/undo")
+@router.post("/undo", dependencies=[needs("any")])
 async def undo(body: Undo, request: Request) -> dict:
     try:
         return {"message": f"Reverted {await _workspace(request).undo(body.commit)}"}
@@ -200,10 +196,9 @@ class Trust(BaseModel):
     path: str = Field(min_length=1, max_length=400, description="a marked file, or a folder (every marked file in it)")
 
 
-@router.post("/trust")
+@router.post("/trust", dependencies=[needs("all", TRUST_REFUSAL)])
 def trust(body: Trust, request: Request) -> dict:
     """Trust a marked file as it is now: Clara reads it as she reads your own files, until its content changes."""
-    _settled_by_you(request)
     try:
         count = _marks(request).trust(body.path)
     except PathError as error:
@@ -213,10 +208,9 @@ def trust(body: Trust, request: Request) -> dict:
     return {"trusted": count}
 
 
-@router.delete("/trust")
+@router.delete("/trust", dependencies=[needs("all", TRUST_REFUSAL)])
 def untrust(request: Request, path: str = Query(min_length=1, max_length=400)) -> dict:
     """Take your trust back: the file is read with care again."""
-    _settled_by_you(request)
     try:
         return {"untrusted": _marks(request).untrust(path)}
     except PathError as error:

@@ -20,7 +20,7 @@ from ..panel.forms import forms_in, with_answers
 from ..panel.quizzes import QuizError
 from ..services import Services
 from ..workspace.store import WorkspaceError
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1/conversations", tags=["forms"])
 questions_router = APIRouter(prefix="/v1", tags=["forms"])
@@ -88,7 +88,7 @@ class QuizSkip(BaseModel):
     question: int = Field(ge=1, le=100, description="The question's number, from 1")
 
 
-@router.post("/{conversation_id}/qcm/{ref}/answer")
+@router.post("/{conversation_id}/qcm/{ref}/answer", dependencies=[needs("any")])
 def qcm_answer(conversation_id: str, ref: str, body: QuizAnswer, request: Request) -> dict:
     form = _form(request, conversation_id, ref)
     try:
@@ -100,7 +100,7 @@ def qcm_answer(conversation_id: str, ref: str, body: QuizAnswer, request: Reques
     return done
 
 
-@router.post("/{conversation_id}/qcm/{ref}/skip")
+@router.post("/{conversation_id}/qcm/{ref}/skip", dependencies=[needs("any")])
 def qcm_skip(conversation_id: str, ref: str, body: QuizSkip, request: Request) -> dict:
     form = _form(request, conversation_id, ref)
     try:
@@ -110,7 +110,7 @@ def qcm_skip(conversation_id: str, ref: str, body: QuizSkip, request: Request) -
     return done
 
 
-@router.post("/{conversation_id}/qcm/{ref}/retry")
+@router.post("/{conversation_id}/qcm/{ref}/retry", dependencies=[needs("any")])
 def qcm_retry(conversation_id: str, ref: str, request: Request) -> dict:
     form = _form(request, conversation_id, ref)
     return {"progress": services(request).quizzes.retry(conversation_id, form)}
@@ -126,7 +126,7 @@ class QuestionReply(BaseModel):
     declined: bool = Field(default=False, description="true: dismiss the questions without answering")
 
 
-@router.post("/{conversation_id}/questions/{ask_id}")
+@router.post("/{conversation_id}/questions/{ask_id}", dependencies=[needs("any")])
 def reply_to_questions(conversation_id: str, ask_id: str, body: QuestionReply, request: Request) -> dict:
     if not caller(request).may_answer_questions:
         raise ApiError(403, QUESTIONS_REFUSED)

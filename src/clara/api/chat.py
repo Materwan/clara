@@ -32,6 +32,7 @@ from .common import (
     error_event,
     event_stream,
     failure,
+    needs,
     refuse_when_stopping,
     services,
     sse,
@@ -166,7 +167,7 @@ def _followed(events: AsyncIterator[dict]) -> AsyncIterator[str]:
     return lines()
 
 
-@router.post("/chat/stream")
+@router.post("/chat/stream", dependencies=[needs("any")])
 async def chat_stream(body: ChatBody, request: Request):
     refuse_when_stopping(request)
     agent = services(request).agent
@@ -225,7 +226,7 @@ async def follow_run(conversation_id: str, request: Request):
     return event_stream(_followed(events()))
 
 
-@router.delete("/conversations/{conversation_id}/run")
+@router.delete("/conversations/{conversation_id}/run", dependencies=[needs("any")])
 async def stop_run(conversation_id: str, request: Request) -> dict:
     run = _running(request, conversation_id)
     await services(request).agent.runs.stop(run, "you stopped it")
@@ -241,7 +242,7 @@ class WaitMessage(BaseModel):
     )
 
 
-@router.post("/conversations/{conversation_id}/run/messages")
+@router.post("/conversations/{conversation_id}/run/messages", dependencies=[needs("any")])
 async def message_during_wait(conversation_id: str, body: WaitMessage, request: Request) -> dict:
     """The one way to write to a conversation that is answering, and only while its answer waits (for a sub agent's report, an
     approval, the answers to `ask_questions`): Clara reads the message at the wait point and answers it, and the wait goes on. It is
@@ -260,7 +261,7 @@ async def message_during_wait(conversation_id: str, body: WaitMessage, request: 
     return {"ok": True}
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[needs("any")])
 async def chat_once(body: ChatBody, request: Request) -> dict:
     refuse_when_stopping(request)
     agent = services(request).agent
@@ -292,7 +293,7 @@ class ToolResults(BaseModel):
     results: list[ToolResult] = Field(max_length=64)
 
 
-@router.post("/turns/{turn_id}/tool-results")
+@router.post("/turns/{turn_id}/tool-results", dependencies=[needs("any")])
 def tool_results(turn_id: str, body: ToolResults, request: Request) -> dict:
     who = caller(request)
     try:
@@ -309,7 +310,7 @@ class Document(BaseModel):
     data: str = Field(max_length=MAX_ATTACHMENT_CHARS)
 
 
-@router.post("/documents/extract")
+@router.post("/documents/extract", dependencies=[needs("any")])
 def extract(body: Document) -> dict:
     try:
         raw = base64.b64decode(body.data, validate=True)

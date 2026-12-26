@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from ..auth import COOKIE, Blocked, client_address
 from ..auth.web import MAX_DAYS
-from .common import ApiError, caller, services
+from .common import ApiError, caller, needs, services
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
@@ -16,7 +16,7 @@ class WebLogin(BaseModel):
     token: str = Field(min_length=1, max_length=200)
 
 
-@router.post("/web-login")
+@router.post("/web-login", dependencies=[needs("public")])
 def web_login(body: WebLogin, request: Request, response: Response) -> dict:
     s = services(request)
     address = client_address(request.client.host if request.client else None, request.headers.get("x-forwarded-for"))
@@ -40,7 +40,7 @@ def web_login(body: WebLogin, request: Request, response: Response) -> dict:
     return {"token": token.name, "client": token.client, "approvals": token.approvals}
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[needs("any")])
 def logout(request: Request, response: Response) -> dict:
     who = caller(request)
     if who.web_session is not None:

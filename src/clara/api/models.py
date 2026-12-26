@@ -7,8 +7,7 @@ from pydantic import BaseModel, Field
 
 from ..llm import NoModel, ProviderError, split_ref
 from .admin import ADMIN_REFUSAL
-from .common import ApiError, services
-from .modes import settled_by_you
+from .common import ApiError, needs, services
 
 router = APIRouter(prefix="/v1", tags=["models"])
 
@@ -47,9 +46,8 @@ class Enabled(BaseModel):
     enabled: bool
 
 
-@router.put("/admin/providers/{provider_id}")
+@router.put("/admin/providers/{provider_id}", dependencies=[needs("all", ADMIN_REFUSAL)])
 def enable(provider_id: str, body: Enabled, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     s = services(request)
     try:
         enabled = s.providers.set_enabled(provider_id, body.enabled)
@@ -59,7 +57,7 @@ def enable(provider_id: str, body: Enabled, request: Request) -> dict:
     return {"enabled": enabled}
 
 
-@router.post("/admin/providers/{provider_id}/check")
+@router.post("/admin/providers/{provider_id}/check", dependencies=[needs("any")])
 async def check(provider_id: str, request: Request) -> dict:
     s = services(request)
     try:
@@ -88,9 +86,8 @@ class Shown(BaseModel):
     shown: bool
 
 
-@router.patch("/admin/models")
+@router.patch("/admin/models", dependencies=[needs("all", ADMIN_REFUSAL)])
 def show(body: Shown, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     try:
         services(request).catalog.set_shown(body.refs, body.shown)
     except ProviderError as error:
@@ -102,9 +99,8 @@ class Ref(BaseModel):
     ref: str = Field(default="", max_length=200)
 
 
-@router.put("/admin/models/default")
+@router.put("/admin/models/default", dependencies=[needs("all", ADMIN_REFUSAL)])
 def set_default(body: Ref, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     if not body.ref:
         raise ApiError(422, "Give the default model, as provider:model.")
     ref = _check_ref(request, body.ref)
@@ -112,9 +108,8 @@ def set_default(body: Ref, request: Request) -> dict:
     return {"default": ref}
 
 
-@router.put("/admin/models/upkeep")
+@router.put("/admin/models/upkeep", dependencies=[needs("all", ADMIN_REFUSAL)])
 def set_upkeep(body: Ref, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     ref = _check_ref(request, body.ref) if body.ref else ""
     services(request).runtime.set("upkeep_model", ref)
     return {"upkeep": ref}
@@ -124,9 +119,8 @@ class Fallbacks(BaseModel):
     refs: list[str] = Field(max_length=10)
 
 
-@router.put("/admin/models/fallbacks")
+@router.put("/admin/models/fallbacks", dependencies=[needs("all", ADMIN_REFUSAL)])
 def set_fallbacks(body: Fallbacks, request: Request) -> dict:
-    settled_by_you(request, ADMIN_REFUSAL)
     refs: list[str] = []
     for ref in body.refs:
         checked = _check_ref(request, ref)
