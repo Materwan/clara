@@ -435,6 +435,62 @@ What the current design already sets:
 - RE2 (`google-re2`) is already a dependency (`automations/matching.py`). Ruff's `ASYNC` catches blocking calls, not CPU work.
 - mypy is a dev dependency, not enforced: 157 errors at `e4918e4`. Rust and Kotlin have never been compiled on this machine.
 
+## One question tool, and asks that carry an action
+
+Clara asks the owner a question in two ways today: `ask_questions` (blocking, web chat) and `ask_person` (a run that waits, the answer
+arriving in its conversation). A yes/no about an action, such as trashing a Gmail message after a security alert, is hard to find: it
+sits in an automation's conversation, and an approval for the call is a separate card. The owner wants one tool, and a question that can
+carry an action, so that accepting the question runs the call it proposes.
+
+What the owner decided:
+
+- **One tool `ask`:** `ask_questions` and `ask_person` are merged into it. `qcm` stays separate: it is a quiz at the owner's pace, not a
+  question.
+- **The mode follows the context, not the model:** in a web conversation the turn waits for the answer; in an unattended run the run
+  waits and resumes when the answer arrives in its conversation. The model cannot choose to block a run.
+- **An ask may carry an action:** accepting the question runs the call it proposes. The call is frozen (tool and exact arguments) when
+  the question is made, as an approval is today.
+- **Clara's message is optional:** shown on the card, never part of what is authorised.
+- **The card shows, in order:** Clara's message (if there is one), the tool name, the arguments, the reason, and whether the turn was
+  tainted (shown only; a tainted turn already asks).
+- **Booked calls and asks with an action stay two mechanisms:** a booked call keeps its date and its own rule (`BOOKED_NEVER`, `packs/deferred.py`).
+  `ask`, `ask_person`, `ask_questions` and `qcm` stay out of booked calls.
+- **Deleting a mail can be accepted from Discord and the phone**, with a confirmation on that device. This lifts the rule that a
+  destructive request is answered only on the web site or in a terminal, for mail deletions only.
+
+What I corrected or added to the owner's plan:
+
+- **The Discord exception is a reversal.** It contradicts `docs/DECISIONS.md` (the mail trash row) and `src/clara/auth/tokens.py` (the
+  `approvals` scopes). Building it needs a new decision row and an update of `FEATURES.md`; the scope is mail deletions, not every
+  destructive action.
+- **The message is not authority:** what is authorised is the frozen call. A rewritten message is not detected. The reason shown on the
+  card is the gate's own text (`src/clara/gate/approvals.py`), never the model's.
+- **A message from the model may mislead** (it may have read hostile content). It is shown under a label that says Clara wrote it.
+
+Not decided:
+
+- The name and schema of the merged tool, and whether the message is required when there is an action (I would keep it optional).
+- The surfaces of the card: the web site, Discord, the Android app and the desktop island. Their card formats were not read here (they
+  live in the `coucou` repository).
+- How long an ask waits, how many asks a turn may make, and what happens when the answer comes after the wait.
+- Whether a refused or expired ask leaves a trace in the conversation.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The design of the card in each surface, and the wording of the labels.
+- The move of `panel/asks.py`, `panel/forms.py` and `panel/quizzes.py` named in « The code's structure » (the `qcm` and `ask_questions`
+  stores).
+
+What the current design already sets:
+
+- `ask_questions` blocks the turn, is kept in memory, and is never offered to an unattended run (`docs/DECISIONS.md`, « ask_questions blocks the turn »).
+- An answered request runs as it was shown, unless the mode now refuses it (`docs/DECISIONS.md`, « A request you answered runs as it was shown »).
+- A local-only conversation never reaches Discord's `#approval` (`docs/DECISIONS.md`, the local-only row).
+- Booked calls: `ask_person`, `ask_questions`, `qcm` and the booking tools are in `BOOKED_NEVER` (`docs/DECISIONS.md`, « Deferred tool calls »).
+- A Discord card holds 2,000 characters and an approval shows the whole call up to 24,000 (`src/clara/gate/discord_card.py`, `SUMMARY_FULL`
+  in `src/clara/gate/approvals.py`).
+- A tainted turn asks for every outside write whatever a rule says (`RAISED_WHEN_TAINTED`, `src/clara/gate/actions.py`).
+
 ## Context breakdown of a conversation
 
 The chat header shows « N % of the context » with a ring, and its tooltip gives only the token count and the window. Clicking it
