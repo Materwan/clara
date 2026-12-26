@@ -1230,3 +1230,13 @@ A pure move: no behaviour changed, and every name still imports from `clara.auto
 | --- | --- | --- |
 | **`ClaraBot` takes three mixins**: `ApprovalCards` (the card, its buttons, the sweep of #approval), `Delivery` (event relay, what each event posts, tidying), `Commands` (slash commands, `/tools` and `/skill` helpers). Pure helpers are in `text.py` | A pure move: methods keep `self` and their names. `bot.py` keeps `ClaraBot`, `main` and the names others import | `clara_discord/bot.py`, `cards.py`, `delivery.py`, `commands.py`, `text.py` |
 | **A tuning constant lives in the module that reads it** (a test patches it there) | A copy re-exported from `bot.py` would be patched with no effect | same |
+
+## The answer stream is out of the chat page (2026-12-26)
+
+`pages/Chat.svelte` was one of the four largest files. No behaviour or look changes.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **Sending, following a run, its events, stop and reconnect live in `answerStream(page)`.** It owns what only the stream sets (`busy`, `waiting`, `waitsFor`, the questions, the unread and queued messages, the abort controller); the page gives the rest as getters and setters, never as copies | One place for the stream, and Svelte 5 reactivity is kept: a value is read when an event arrives | `web/src/lib/answer.svelte.ts` |
+| **The message model and the grouping of the history are plain TypeScript** | The page and the stream both build messages | `web/src/lib/messages.ts` |
+| **The older rows that name `Chat.svelte` for `follow`, `attach`, `stop` or `group` now mean these two files** | Past entries are not rewritten | above |

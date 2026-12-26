@@ -14,77 +14,24 @@
   import SidePanel from '../components/SidePanel.svelte';
   import SkillHint from '../components/SkillHint.svelte';
   import SkillMenu from '../components/SkillMenu.svelte';
-  import { ApiError, type ReadOptions, api, fileToBase64, stream, zone } from '../lib/api';
-  import { answerFolderCall, budgetBytes, isFolderTool } from '../lib/folders';
-  import { type Document, repack, unpack } from '../lib/documents';
+  import { type Folder, answerStream } from '../lib/answer.svelte';
+  import { ApiError, type ReadOptions, api, zone } from '../lib/api';
+  import { repack } from '../lib/documents';
   import { type Answer, outcome, withText } from '../lib/dictation';
-  import { type Goal, WAITING, afterEvent, goalArgs, goalLine, goalRunStart, isGoalCommand, startsGoal } from '../lib/goal';
+  import { type Goal, WAITING, afterEvent, startsGoal } from '../lib/goal';
   import { load as loadGrants } from '../lib/grants.svelte';
-    import { markdown } from '../lib/markdown';
+  import { markdown } from '../lib/markdown';
+  import { type Message, type Shown, group, lineOf } from '../lib/messages';
   import { type Plan, afterEvent as planAfter, afterRead } from '../lib/plan';
-  import { type PanelFile, type PanelNote, type Presented, arrived, fold, panel, remember } from '../lib/panel.svelte';
-  import { type Form, type Progress, newForm, quizMessage } from '../lib/qcm';
+  import { type PanelFile, type PanelNote, arrived, fold, panel, remember } from '../lib/panel.svelte';
+  import { type Form, type Progress, newForm } from '../lib/qcm';
   import { type SubAgent } from '../lib/subagents';
-  import { type Chip, type Command, chipsFor, commandOf, drawn, filterSkills, insertSkill, isCommand, menuKey, mirrorOf, optionId, resendOf, slashWord, typedCommand } from '../lib/skills';
+  import { type Chip, type Command, chipsFor, commandOf, drawn, filterSkills, insertSkill, menuKey, mirrorOf, optionId, resendOf, slashWord } from '../lib/skills';
   import { conversations, go, live, narrow, route, toast, ui } from '../lib/state.svelte';
-  import { type Call, type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
-  import { isKeptQuestion, splitTurns } from '../lib/turns';
-  import { type WaitItem, waitingLine } from '../lib/waiting';
+  import { type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
+  import { splitTurns } from '../lib/turns';
+  import { waitingLine } from '../lib/waiting';
 
-  type Shown = Call & { open?: boolean };
-  // Clara's reply in the order she made it: text, runs of tool calls (calls with no text between them), requests, forms
-  type Part =
-    | { kind: 'text'; text: string }
-    | { kind: 'run'; calls: Shown[]; open: boolean }
-    | { kind: 'approval'; approval: any }
-    | { kind: 'form'; form: any };
-  type Message = {
-    key: number; // what the list is keyed by: a message keeps it while older ones are added above it
-    id?: number;
-    role: 'user' | 'assistant';
-    content: string; // the message as it is stored: what you wrote, and the documents in it (a reply's text is in its parts)
-    shown?: string; // your words alone: what the bubble draws (the documents are chips)
-    command?: boolean; // a skill command the server expanded: `content` is the instructions it became, `shown` what you typed (sent again as typed)
-    quiz?: { label: string; body: string }; // an answer sent from the QCM panel: drawn as a label and what was answered
-    documents?: Document[]; // the documents of a stored message, kept to put them back when you edit it
-    attachments: { name: string; chars?: number }[];
-    parts: Part[];
-    thinking?: string;
-    thinkingOpen?: boolean;
-    presented: Presented[]; // files Clara handed over: cards at the end of the answer
-    notes: string[];
-    versions?: number[];
-    version?: number;
-    line?: { text: string; note?: boolean }; // a thin divider instead of a bubble: a stored goal message (« Goal, turn 3 of 10 »), or a note from /goal that is not stored
-    question?: Message; // a reply: the question it answers (the message before it), so that no reply reads its place in the list
-    heard?: 'sent' | 'read'; // a message written while Clara waited: sent (she has not read it yet) or read at the wait point
-    streaming?: boolean;
-    compacting?: boolean; // the answer is complete and stored; the conversation is being summarised after it
-    error?: string;
-    interrupted?: boolean; // the stored reply was cut off (its text says why)
-    upload?: { name: string; data: string }[]; // the files of a question not stored yet, to send again with it
-  };
-
-  let keys = 0;
-  const blank = (role: Message['role'], content = ''): Message => ({ key: ++keys, role, content, attachments: [], parts: [], presented: [], notes: [] });
-  /** Your message as the site draws it: your words in the bubble, a chip for each document in it. `said`: what the server says you typed, for a skill command. */
-  function yours(content: string, said?: string): Message {
-    const command = isCommand(said);
-    const sent = command ? typedCommand(said, content) : unpack(content);
-    const message = blank('user', content);
-    message.command = command;
-    const goalRow = goalLine(said);
-    if (goalRow) message.line = { text: goalRow }; // a turn of a goal: not something you wrote
-    message.quiz = quizMessage(content) ?? undefined;
-    message.shown = sent.text;
-    message.documents = sent.documents;
-    message.attachments = sent.documents.map(({ name, chars }) => ({ name, chars }));
-    return message;
-  }
-  const SILENT = new Set(['qcm']); // the form is its own card
-  // calls that can leave a file or a note for the side panel
-  const WRITES = new Set(['ws_write', 'ws_edit', 'ws_move', 'ws_delete', 'ws_run', 'vault_write', 'vault_edit', 'vault_move', 'vault_daily', 'vault_daily_block']);
-  const INTERRUPTED = '[This answer was interrupted'; // the note the server stores at the end of a reply cut off (turn.py)
 
   let conversationId = $derived(route.params.id ?? null);
   let conversation = $state<any>(null);
@@ -94,9 +41,7 @@
   let attached = $state<File[]>([]);
   // A folder on this computer (DECISIONS.md, « Folders on your computer »): the browser reads it for Clara's folder tools.
   // It belongs to the conversation it was opened in (or to the first message sent from it); leaving that ends it.
-  type Folder = { id: string; name: string; handle: FileSystemDirectoryHandle; budgetMb: string; conversation: string | null };
   let folder = $state<Folder | null>(null);
-  let turnFolder: Folder | null = null; // the folder the turn in progress was sent with: its tool calls read this one only
   const folderSupported = typeof window !== 'undefined' && 'showDirectoryPicker' in window;
   // The side panel: what Clara made in this conversation (files, vault notes, QCMs), and the questions she waits on
   let side = $state<{ files: PanelFile[]; notes: PanelNote[]; forms: Form[] }>({ files: [], notes: [], forms: [] });
@@ -105,13 +50,7 @@
   let subsSeq = 0; // the latest read of them: an older one that ends late is dropped
   let subsTimer: ReturnType<typeof setTimeout> | undefined;
   let quiz = $state<string | null>(null); // the QCM open in the panel (null: the list of cards)
-  let pendingAsk = $state<any>(null); // ask_questions: the questions that replace the box you write in
-  let outbox: string[] = []; // answers of a QCM to send Clara, one after the other, when she has finished the one before
   let panelTimer: ReturnType<typeof setTimeout> | undefined;
-  let busy = $state(false);
-  let waiting = $state(false); // her answer waits (a sub agent's report, a request, her questions): a message you write now interrupts the wait
-  let waitsFor = $state<WaitItem[]>([]); // the background work her answer waits for (the `waiting` event): the line above the box
-  const unread = new Map<string, Message>(); // the messages written during a wait that she has not read yet, by the ref sent with them
   let goal = $state<Goal | null>(null); // the conversation's goal (`/goal`): the line above the box
   let goalPending = $state(false); // a /goal command is on its way
   let plan = $state<Plan | null>(null); // Clara's plan for the conversation: a card in the side panel, read only
@@ -119,7 +58,6 @@
   let goalSeq = 0; // bumped by every event that says what the goal is: a read that began before it is older than it and is dropped
   const compacting = $derived(messages.some((message) => message.compacting));
   let dragging = $state(false);
-  let controller: AbortController | null = null;
   let models = $state<any>({ models: [], default: '' });
   let fresh = $state({ incognito: false, local_only: false, model: '', packs: ['web'] as string[], mode: null as string | null });
   /** The mode of the conversation on screen: its own (null: it follows), the one it runs in, and where that comes from. */
@@ -219,17 +157,41 @@
   const settled = $derived<Settled>({ ...(conversation?.settled ?? {}), ...live.settled });
   const tagOf = (bad: Outcome): string => (bad === 'asked' ? 'tag warn' : 'tag danger');
 
-  let loads = 0; // the latest load: an older one that ends late draws nothing
+  // ---- the answer stream (lib/answer.svelte.ts): sending, following a run, its events, stop ------------------------
+  // Getters, not copies: the stream reads the page as it is when an event arrives.
+  const answers = answerStream({
+    get id() { return conversationId; },
+    get conversation() { return conversation; },
+    set conversation(value) { conversation = value; },
+    get messages() { return messages; },
+    set messages(value) { messages = value; },
+    get draft() { return draft; },
+    set draft(value) { draft = value; },
+    get attached() { return attached; },
+    set attached(value) { attached = value; },
+    get loadError() { return loadError; },
+    get folder() { return folder; },
+    get commands() { return commands; },
+    get hasSubs() { return subs.length > 0; },
+    draw, scrollDown, startConversation, runGoal, loadGoal, loadPanel, loadSubs, schedulePanel, scheduleSubs,
+    goalEvent: (event) => {
+      goal = afterEvent(goal, event);
+      goalSeq++;
+    },
+    planEvent: (event) => {
+      planSeq++;
+      showPlan(planAfter(plan, event));
+    },
+    formMade: (form) => {
+      if (!side.forms.some((item) => item.ref === form.ref)) {
+        side.forms.push(newForm(form));
+        fold('made', false);
+      }
+      openQuiz(form.ref);
+    },
+  });
 
-  /** Leaving a conversation: the answer in it goes on without us, only the stream we read it from is dropped. */
-  function leave(): void {
-    controller?.abort();
-    controller = null;
-    busy = false;
-    waiting = false;
-    waitsFor = [];
-    unread.clear();
-  }
+  let loads = 0; // the latest load: an older one that ends late draws nothing
 
   // Opening a conversation: the answer must start within 15 s on a slow link, or it is asked again; a long history is read to its end.
   const OPEN: ReadOptions = { timeout: 15_000, retries: 2 };
@@ -248,7 +210,7 @@
 
   async function load(id: string | null): Promise<void> {
     const mine = ++loads;
-    leave();
+    answers.leave();
     conversation = null;
     goal = null;
     goalSeq++;
@@ -263,10 +225,6 @@
     subsSeq++;
     sideOpen = false;
     quiz = null;
-    pendingAsk = null;
-    waiting = false;
-    unread.clear();
-    outbox = [];
     clearTimeout(panelTimer);
     clearTimeout(subsTimer);
     void loadPickers();
@@ -290,7 +248,7 @@
       void loadGoal(id);
       void loadPlan(id, true);
       void loadSubs(id, true);
-      if (found.answering) attach(id, found, history);
+      if (found.answering) answers.attach(id, found, history);
     } catch (error) {
       if (mine !== loads) return;
       if (error instanceof ApiError && error.status === 404) {
@@ -339,12 +297,6 @@
     observer?.disconnect();
   });
 
-  /** The stored messages of a conversation, drawn again (an answer that ended while we were not reading it). */
-  async function refresh(id: string): Promise<void> {
-    const [found, read] = await Promise.all([api.get(`/v1/conversations/${id}`), api.get(`/v1/conversations/${id}/messages`, { calls: true })]);
-    if (conversationId === id) draw(found, read.messages, found.approvals ?? []);
-  }
-
   // ---- /goal (lib/goal.ts, DECISIONS.md « /goal ») -----------------------------------------------------------------
   /** Read the goal of a conversation. An answer that began before an event of the followed stream is older than it and is dropped, unless nothing is known yet. */
   async function loadGoal(id: string): Promise<{ goal: Goal | null; running: boolean } | null> {
@@ -358,27 +310,16 @@
     }
   }
 
-  /** A line in the conversation that is not a message: what a /goal command answered. Not stored, so a reload leaves it out. */
-  const lineOf = (text: string): Message => Object.assign(blank('user'), { line: { text, note: true } });
-
   function say(text: string): void {
     messages.push(lineOf(text));
     void scrollDown(true);
-  }
-
-  /** The conversation's goal, drawn again with the run that works on it followed (a goal that starts, resumes, or goes on after an approval). */
-  async function followRun(id: string, said = ''): Promise<void> {
-    const [found, read] = await Promise.all([api.get(`/v1/conversations/${id}`), api.get(`/v1/conversations/${id}/messages`, { calls: true })]);
-    if (conversationId !== id) return;
-    draw(found, read.messages, []);
-    void attach(id, found, read.messages, said);
   }
 
   /** What follows `/goal`, sent to the goal route and never to the model. `typed`: it came from the box, which is emptied once the server took it. */
   async function runGoal(args: string, typed = false): Promise<void> {
     if (goalPending || conversation?.archived || loadError) return;
     goalPending = true;
-    const wasBusy = busy;
+    const wasBusy = answers.busy;
     try {
       let id = conversationId;
       if (!id && !startsGoal(args)) {
@@ -392,11 +333,11 @@
       if (typed) draft = '';
       goal = reply.goal;
       goalSeq++;
-      if (reply.running && !busy) await followRun(id, reply.message);
+      if (reply.running && !answers.busy) await answers.followRun(id, reply.message);
       else {
         if (wasBusy && !reply.running) {
-          controller?.abort(); // the goal was cleared under a stream we were reading: what it had said is read back
-          await refresh(id).catch(() => {});
+          answers.drop(); // the goal was cleared under a stream we were reading: what it had said is read back
+          await answers.refresh(id).catch(() => {});
         }
         say(reply.message);
       }
@@ -413,9 +354,9 @@
     const id = conversationId;
     if (!id) return;
     untrack(async () => {
-      if (goal?.state !== 'paused' || goal.reason !== WAITING || busy) return;
+      if (goal?.state !== 'paused' || goal.reason !== WAITING || answers.busy) return;
       const found = await loadGoal(id);
-      if (found?.running && !busy && conversationId === id) await followRun(id);
+      if (found?.running && !answers.busy && conversationId === id) await answers.followRun(id);
     });
   });
 
@@ -436,7 +377,7 @@
       toast('The dictation is in the box: read it, then send.');
     }
     if (conversationId !== id) go('/chat/' + id); // the page loads it, and follows its run when the server started one
-    else if (kind === 'follow') await followRun(id);
+    else if (kind === 'follow') await answers.followRun(id);
     else conversation = await api.get(`/v1/conversations/${id}`).catch(() => conversation); // tainted now: the header says so
     if (kind === 'compose') {
       await tick();
@@ -536,73 +477,6 @@
 
   function progressed(ref: string, progress: Progress): void {
     side.forms = side.forms.map((form) => (form.ref === ref ? { ...form, progress } : form));
-  }
-
-  /** An answer of the QCM for Clara: sent now, or when she has finished the one before (the next question is already there to answer). */
-  function tell(text: string): void {
-    if (busy || outbox.length) outbox.push(text);
-    else send(text);
-  }
-
-  function drain(): void {
-    const next = outbox.shift();
-    if (next !== undefined && !busy) send(next);
-    else if (next !== undefined) outbox.unshift(next);
-  }
-
-  function addText(message: Message, text: string): void {
-    const last = message.parts.at(-1);
-    if (last?.kind === 'text') last.text += text;
-    else message.parts.push({ kind: 'text', text });
-  }
-
-  function addCall(message: Message, call: Shown): void {
-    if (SILENT.has(call.name)) return;
-    const last = message.parts.at(-1);
-    if (last?.kind === 'run') last.calls.push(call);
-    else message.parts.push({ kind: 'run', calls: [call], open: false });
-  }
-
-  /** The first call of that name still waiting for its result (several calls of a round may run at once). */
-  function openCall(message: Message, name: string, running: boolean): Shown | undefined {
-    for (const part of message.parts) {
-      if (part.kind !== 'run') continue;
-      const call = part.calls.find((item) => item.name === name && (running ? item.running : item.result === undefined));
-      if (call) return call;
-    }
-    return undefined;
-  }
-
-  function group(history: any[], waiting: any[]): Message[] {
-    const shown: Message[] = [];
-    let answer: Message | null = null;
-    for (const item of history) {
-      if (item.role === 'user') {
-        const message = yours(item.content, item.shown);
-        Object.assign(message, { id: item.id, versions: item.versions, version: item.version });
-        shown.push(message);
-        answer = null;
-        continue;
-      }
-      if (!answer) {
-        answer = blank('assistant');
-        answer.question = shown.at(-1);
-        shown.push(answer);
-      }
-      if (item.role === 'assistant') {
-        if (item.content?.includes(INTERRUPTED)) answer.interrupted = true;
-        if (item.thinking) answer.thinking = (answer.thinking ? `${answer.thinking}\n\n` : '') + item.thinking;
-        if (item.content) addText(answer, (answer.parts.at(-1)?.kind === 'text' ? '\n\n' : '') + item.content);
-        for (const call of item.tool_calls ?? []) addCall(answer, { name: call.name, arguments: call.arguments });
-        for (const form of item.forms ?? []) answer.parts.push({ kind: 'form', form });
-        for (const card of item.presented ?? []) if (!answer.presented.some((shown) => (shown.ref ?? shown.path) === (card.ref ?? card.path))) answer.presented.push(card);
-      } else if (item.role === 'tool') {
-        const open = openCall(answer, item.tool_name, false);
-        if (open) open.result = item.content;
-      }
-    }
-    if (answer) for (const approval of waiting) answer.parts.push({ kind: 'approval', approval });
-    return shown;
   }
 
   // The page follows the answer as it streams, until you scroll up to read: then it stays where you are, and follows again once you are back at the bottom.
@@ -756,163 +630,6 @@
     }
   }
 
-  /** Draw the events of an answer into `current` until its stream ends (`id`: the conversation they belong to). */
-  async function follow(events: AsyncIterable<any>, user: Message, current: Message, id: string): Promise<void> {
-    let turns = 0; // the turns of a goal this stream has begun: the first is the question already drawn, each after it is a divider and a reply of its own
-    const bubbles = [current]; // her replies of this answer: a message written during a wait starts a new one, and the call that waits ends in the first
-    try {
-      for await (const event of events) {
-        switch (event.type) {
-          case 'goal_turn':
-            goal = afterEvent(goal, event);
-            goalSeq++;
-            if (turns++ > 0) {
-              current.streaming = false;
-              messages.push(Object.assign(blank('user'), { line: { text: `Goal, turn ${event.turn} of ${event.max_turns}` } }), blank('assistant'));
-              user = messages[messages.length - 2];
-              current = messages[messages.length - 1];
-              current.question = user;
-              current.streaming = true;
-            }
-            break;
-          case 'goal_state':
-            goal = afterEvent(goal, event);
-            goalSeq++;
-            break;
-          case 'plan':
-            planSeq++;
-            showPlan(planAfter(plan, event));
-            break;
-          case 'turn':
-            conversations.changed++; // the question is stored: the rail lists the conversation, or moves it up, at once
-            break;
-          case 'thinking':
-            current.thinking = (current.thinking ?? '') + event.text;
-            break;
-          case 'token':
-            addText(current, event.text);
-            break;
-          case 'tool_start':
-            addCall(current, { name: event.name, arguments: event.arguments, running: true });
-            if (event.name === 'delegate') scheduleSubs(id); // the sub agent is made as the call starts: its card shows as running
-            break;
-          case 'wait':
-            waiting = !!event.on;
-            break;
-          case 'waiting':
-            waitsFor = event.items ?? [];
-            if (subs.length) scheduleSubs(id); // a sub agent that ended leaves the list: its card says done, asked or failed
-            break;
-          case 'interjection': {
-            // her answer to a message written during a wait: it comes after that message, as a message of its own
-            const written = unread.get(event.ref);
-            unread.delete(event.ref);
-            let heard: Message;
-            if (written) heard = written;
-            else {
-              messages.push(yours(event.message)); // written on another page, or before this one was opened
-              heard = messages[messages.length - 1];
-            }
-            heard.heard = 'read';
-            const at = messages.findIndex((item) => item.key === heard.key);
-            const answer = blank('assistant');
-            answer.streaming = true;
-            messages.splice(at + 1, 0, answer);
-            current.streaming = false;
-            current = messages[at + 1];
-            bubbles.push(current);
-            break;
-          }
-          case 'tool': {
-            const call = bubbles.map((bubble) => openCall(bubble, event.name, true)).find((found) => found);
-            if (call) Object.assign(call, { running: false, result: event.result, granted: event.grant });
-            else addCall(current, { name: event.name, arguments: event.arguments, result: event.result, granted: event.grant });
-            if (WRITES.has(event.name)) schedulePanel(id);
-            break;
-          }
-          case 'approval':
-            // a request she asks again after answering a message: the one card is the new one
-            for (const bubble of bubbles) {
-              if (bubble.parts.some((part) => part.kind === 'approval' && part.approval.id === event.approval.id)) {
-                bubble.parts = bubble.parts.filter((part) => !(part.kind === 'approval' && part.approval.id === event.approval.id));
-              }
-            }
-            current.parts.push({ kind: 'approval', approval: event.approval });
-            break;
-          case 'qcm':
-            current.parts.push({ kind: 'form', form: event.form });
-            if (!side.forms.some((form) => form.ref === event.form.ref)) {
-              side.forms.push(newForm(event.form));
-              fold('made', false);
-            }
-            openQuiz(event.form.ref);
-            break;
-          case 'questions':
-            pendingAsk = event.ask;
-            break;
-          case 'questions_done':
-            if (pendingAsk?.id === event.id) pendingAsk = null;
-            break;
-          case 'present':
-            if (!current.presented.some((card) => (card.ref ?? card.path) === (event.ref ?? event.path))) current.presented.push(event);
-            break;
-          case 'retrying':
-            current.notes.push(event.message);
-            break;
-          case 'warning':
-            current.notes.push(event.message);
-            current.compacting = false;
-            break;
-          case 'compacting':
-            current.compacting = true;
-            break;
-          case 'compacted':
-            current.compacting = false;
-            current.notes.push(`Summarised: ${Math.round(event.before)}% → ${Math.round(event.after)}% of the context.`);
-            break;
-          case 'discarded':
-            current.notes.push(`The replaced answer had run: ${event.tools.join(', ')} (what they changed stays changed).`);
-            break;
-          case 'done':
-            user.id = event.message_id ?? undefined;
-            user.versions = event.versions?.length > 1 ? event.versions : undefined;
-            user.version = user.versions ? user.versions.indexOf(event.message_id) + 1 : undefined;
-            if (conversation?.id === id) conversation.context = event.context;
-            loadPanel(id);
-            break;
-          case 'error':
-            current.error = event.message;
-            break;
-          case 'tool_requests':
-            void answerFolderCalls(event, turnFolder);
-            break;
-        }
-        scrollDown();
-      }
-    } finally {
-      current.streaming = false;
-    }
-  }
-
-  /** The end of a stream we were reading: ready for the next question, unless we left for another conversation. */
-  async function finished(mine: AbortController, id: string | null): Promise<void> {
-    conversations.changed++;
-    if (id) void loadGoal(id); // a goal ends or pauses with its stream: the line says how
-    if (id && subs.length) void loadSubs(id); // a stopped answer stops its sub agents
-    if (controller !== mine) return; // left, or another stream has taken over
-    controller = null;
-    busy = false;
-    waiting = false;
-    for (const bubble of unread.values()) bubble.heard = undefined; // none was read: the server stored them, and the page reads them back
-    unread.clear();
-    pendingAsk = null; // the answer is over: nobody waits for these questions any more
-    waitsFor = [];
-    drain();
-    if (!id) return;
-    const latest = await api.get(`/v1/conversations/${id}`).catch(() => null);
-    if (latest && conversationId === id) conversation = latest;
-  }
-
   /** Opens a folder on this computer for this conversation: the browser's picker, read-only, with a budget set in the chip. */
   async function pickFolder(): Promise<void> {
     try {
@@ -921,18 +638,6 @@
     } catch (error) {
       if ((error as Error).name !== 'AbortError') toast((error as Error).message, 'error');
     }
-  }
-
-  /** The browser answers a turn's folder calls from the folder that turn was sent with, and nothing else. */
-  async function answerFolderCalls(event: any, granted: Folder | null): Promise<void> {
-    const results: { id: string; content: string }[] = [];
-    for (const call of event.calls ?? []) {
-      const content = granted && isFolderTool(call.name)
-        ? await answerFolderCall(granted.handle, call.name, call.arguments ?? {})
-        : JSON.stringify({ error: 'The folder is no longer open in this conversation: open it again.' });
-      results.push({ id: call.id, content });
-    }
-    await api.post(`/v1/turns/${event.turn}/tool-results`, { results }).catch((error) => toast((error as Error).message, 'error'));
   }
 
   /** The conversation a first message (or a first /goal) goes into: made now, with what the new-conversation page holds, and opened. */
@@ -945,136 +650,6 @@
     return made.id as string;
   }
 
-  async function send(text = draft, forkOf: number | null = null, carried?: { name: string; data: string }[]): Promise<void> {
-    if (isGoalCommand(text) && forkOf === null && !carried) return runGoal(goalArgs(text), text === draft); // a goal command is never a message for the model
-    if (conversation?.archived || loadError) return; // a conversation that did not load takes no message
-    if (busy && waiting && forkOf === null && !carried) return interject(text);
-    if (busy || (!text.trim() && !attached.length)) return;
-    busy = true;
-    const mine = new AbortController();
-    controller = mine;
-    const files = carried ?? await Promise.all(attached.map(async (file) => ({ name: file.name, data: await fileToBase64(file) })));
-    let id = conversationId;
-    let current: Message | undefined;
-    const granted = folder;
-    try {
-      id ??= await startConversation();
-      if (granted && !granted.conversation) granted.conversation = id;
-      turnFolder = granted;
-      if (forkOf !== null) {
-        const index = messages.findIndex((message) => message.id === forkOf);
-        if (index >= 0) messages = messages.slice(0, index);
-      }
-      const user = yours(text, commandOf(text, commands) ? text : undefined); // a command is drawn as one at once, as it is when the history is read back
-      user.upload = files;
-      user.attachments.push(...files.map((file) => ({ name: file.name })));
-      const answer = blank('assistant');
-      answer.question = user;
-      answer.streaming = true;
-      messages.push(user, answer);
-      current = messages[messages.length - 1];
-      draft = '';
-      attached = [];
-      scrollDown(true);
-      // keep_running: the answer goes on if this page is closed or left, and is followed again from where it is
-      const body = {
-        message: text, conversation: id, attachments: files, timezone: zone, fork_of: forkOf ?? undefined, keep_running: true,
-        folder: granted ? { id: granted.id, name: granted.name, budget_bytes: budgetBytes(granted.budgetMb) } : undefined,
-      };
-      await follow(stream('POST', '/v1/chat/stream', body, mine.signal), user, current, id);
-      current.streaming = false;
-      messages = [...messages];
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') toast((error as Error).message, 'error');
-    } finally {
-      if (current) current.streaming = false;
-      turnFolder = null;
-      finished(mine, id);
-    }
-  }
-
-  /** A message written while her answer waits: sent at once and drawn at once, and she reads it at the wait point (never in the middle of a sentence).
-   *  Text only. The server refuses (409) when she is not waiting any more: the message goes back in the box. */
-  async function interject(text: string): Promise<void> {
-    const id = conversationId;
-    if (!id || !text.trim()) return;
-    if (attached.length) {
-      toast('A message written while Clara waits carries text only: send the files when she has answered.', 'info');
-      return;
-    }
-    const ref = crypto.randomUUID();
-    messages.push(Object.assign(yours(text), { heard: 'sent' as const }));
-    const user = messages[messages.length - 1];
-    unread.set(ref, user);
-    draft = '';
-    scrollDown(true);
-    try {
-      await api.post(`/v1/conversations/${id}/run/messages`, { message: text, ref });
-    } catch (error) {
-      unread.delete(ref);
-      messages.splice(messages.findIndex((item) => item.key === user.key), 1);
-      draft = text;
-      toast(error instanceof ApiError && error.status === 409 ? 'Clara is not waiting any more: send your message when she has answered.' : (error as Error).message, error instanceof ApiError && error.status === 409 ? 'info' : 'error');
-    }
-  }
-
-  /** Follow the answer Clara is still giving in a conversation we opened: the page was closed, or left, while she worked. */
-  async function attach(id: string, found: any, history: any[], said = ''): Promise<void> {
-    busy = true;
-    const mine = new AbortController();
-    controller = mine;
-    let current: Message | undefined;
-    try {
-      const events = stream('GET', `/v1/conversations/${id}/run`, undefined, mine.signal);
-      const first = await events.next();
-      if (first.done || first.value.type !== 'resume') return;
-      // The question is already drawn when the stored history ends with it (the server keeps it from the send): once, not twice
-      const resumed: string = first.value.message;
-      let kept = messages.at(-1)?.role === 'user' && isKeptQuestion(history.at(-1), resumed);
-      // A goal's run says all its turns again, from its first question: what the history holds before that question is drawn, the rest comes from the stream
-      const began = goalRunStart(history, resumed);
-      if (began >= 0 && began < history.length - 1) {
-        draw(found, history.slice(0, began), []);
-        kept = false;
-      }
-      const user = kept ? messages[messages.length - 1] : yours(resumed, goalLine(resumed) ?? undefined);
-      for (const name of first.value.attachments ?? []) {
-        if (!user.attachments.some((file) => file.name === name)) user.attachments.push({ name });
-      }
-      const answer = blank('assistant');
-      answer.question = user;
-      answer.streaming = true;
-      if (!kept) messages.push(user);
-      if (said) messages.push(lineOf(said));
-      messages.push(answer);
-      current = messages[messages.length - 1];
-      scrollDown(true);
-      await follow(events, user, current, id);
-      current.streaming = false;
-      messages = [...messages];
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        // not an answer we can follow (it ended just now, or it is not kept running): what is stored is what there is
-        if (conversationId === id) draw(found, history, found.approvals ?? []);
-      } else if ((error as Error).name !== 'AbortError') toast((error as Error).message, 'error');
-    } finally {
-      if (current) current.streaming = false;
-      finished(mine, id);
-    }
-  }
-
-  /** Stop the answer. It goes on without us, so it is told to stop; then what it had said is read back, marked as cut. */
-  async function stop(): Promise<void> {
-    const id = conversationId;
-    outbox = [];
-    pendingAsk = null;
-    waiting = false;
-    if (id) await api.del(`/v1/conversations/${id}/run`).catch(() => {});
-    controller?.abort();
-    if (id) await refresh(id).catch(() => {});
-    if (id) await loadGoal(id); // paused, « stopped by you »
-  }
-
   /** A reply that failed or was cut off can be tried again: its question is asked again (a new version when it is stored). */
   // The last message, by reference: a reply reads this rather than its place in the list, which changes as older messages are
   // drawn above it (a place in the list would make every reply run again at each step)
@@ -1082,7 +657,7 @@
 
   function canRetry(message: Message): boolean {
     const question = message.question;
-    if (busy || question?.role !== 'user' || question.line || !(message.error || message.interrupted)) return false;
+    if (answers.busy || question?.role !== 'user' || question.line || !(message.error || message.interrupted)) return false;
     return question.id !== undefined || message === last; // a question not stored: the reply after it is dropped
   }
 
@@ -1092,7 +667,7 @@
     const stored = question.id !== undefined; // a stored question carries its documents in its content: none sent again
     const at = messages.findIndex((item) => item.key === question.key);
     if (!stored && at >= 0) messages = messages.slice(0, at);
-    await send(resendOf(question), question.id ?? null, stored ? [] : (question.upload ?? []));
+    await answers.send(resendOf(question), question.id ?? null, stored ? [] : (question.upload ?? []));
   }
 
   async function switchVersion(message: Message, step: number): Promise<void> {
@@ -1300,7 +875,7 @@
     }
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      send();
+      answers.send();
     }
   }
 
@@ -1404,7 +979,7 @@
         </svg>
         <span>{percent}%<span class="label">{' of the context'}</span></span>
       </span>
-      <button class="ghost icon-btn" title="Summarise the conversation to free the context" aria-label="Summarise" onclick={summarise} disabled={busy || !!loadError}>
+      <button class="ghost icon-btn" title="Summarise the conversation to free the context" aria-label="Summarise" onclick={summarise} disabled={answers.busy || !!loadError}>
         <Icon name="compress" size={18} />
       </button>
     {/if}
@@ -1462,7 +1037,7 @@
                   {#if message.documents?.length}{@render files(message)}<span class="small muted">The files are sent again with it.</span>{/if}
                   <div class="row">
                     <button class="small" onclick={() => (editing = null)}>Cancel</button>
-                    <button class="primary small" onclick={() => { const id = editing; editing = null; send(repack(editText, message.documents ?? []), id); }}>Send edited</button>
+                    <button class="primary small" onclick={() => { const id = editing; editing = null; answers.send(repack(editText, message.documents ?? []), id); }}>Send edited</button>
                   </div>
                 </div>
               {:else}
@@ -1474,15 +1049,15 @@
                   {@render files(message)}
                 {/if}
                 {#if message.heard}<div class="reply-notes" role="status"><span>{message.heard === 'sent' ? 'Written during a wait: Clara reads it at the wait point.' : 'Read at the wait point.'}</span></div>{/if}
-                {#if !message.quiz && (message.versions || (message.id && !busy))}
+                {#if !message.quiz && (message.versions || (message.id && !answers.busy))}
                   <div class="msg-actions">
                     {#if message.versions}
                       <button class="ghost" aria-label="Previous version" onclick={() => switchVersion(message, -1)} disabled={message.version === 1}><Icon name="left" size={16} /></button>
                       <span>{message.version}/{message.versions.length}</span>
                       <button class="ghost" aria-label="Next version" onclick={() => switchVersion(message, 1)} disabled={message.version === message.versions.length}><Icon name="chevron" size={16} /></button>
                     {/if}
-                    {#if message.id && !busy}
-                      <button class="ghost" title="Ask again" aria-label="Ask again" onclick={() => send(resendOf(message), message.id!)}><Icon name="refresh" size={16} /></button>
+                    {#if message.id && !answers.busy}
+                      <button class="ghost" title="Ask again" aria-label="Ask again" onclick={() => answers.send(resendOf(message), message.id!)}><Icon name="refresh" size={16} /></button>
                       <button class="ghost" title="Edit" aria-label="Edit" onclick={() => { editing = message.id!; editText = message.shown ?? message.content; }}><Icon name="edit" size={16} /></button>
                     {/if}
                   </div>
@@ -1574,17 +1149,17 @@
   <div class="composer" class:drop={dragging} role="group" aria-label="Write to Clara"
     ondragover={(event) => { event.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={drop}>
     <div class="composer-frame">
-      <GoalLine {goal} pending={goalPending} onStop={stop} onCommand={(text) => runGoal(text)} />
-      {#if waitsFor.length}
-        <p class="composer-hint" role="status" aria-live="polite">{waitingLine(waitsFor)}</p>
+      <GoalLine {goal} pending={goalPending} onStop={answers.stop} onCommand={(text) => runGoal(text)} />
+      {#if answers.waitsFor.length}
+        <p class="composer-hint" role="status" aria-live="polite">{waitingLine(answers.waitsFor)}</p>
       {/if}
       {#if conversation?.archived}
         <p class="composer-hint" role="status">This conversation is archived: you can read it, but it takes no new message.
           <button type="button" class="link" onclick={unarchive}>Unarchive</button></p>
       {/if}
-      {#if pendingAsk}
-        {#key pendingAsk.id}
-          <AskQuestions ask={pendingAsk} onDone={() => (pendingAsk = null)} />
+      {#if answers.pendingAsk}
+        {#key answers.pendingAsk.id}
+          <AskQuestions ask={answers.pendingAsk} onDone={answers.asked} />
         {/key}
       {/if}
       <div class="composer-inner">
@@ -1623,7 +1198,7 @@
           {#if styled}
             <div class="mirror" aria-hidden="true" bind:this={mirror}><span class="command-name" style:letter-spacing={`${spacing(styled.name)}px`}>{styled.name}</span>{styled.rest}<span class="faded">{styled.faded}</span></div>
           {/if}
-          <textarea rows="1" placeholder={waiting ? 'Clara is waiting: write to her' : conversation?.parent ? 'Write to this sub agent' : 'Write to Clara'} aria-label="Your message" bind:value={draft} use:autosize={[draft, styled]} bind:this={box} class:mirrored={!!styled}
+          <textarea rows="1" placeholder={answers.waiting ? 'Clara is waiting: write to her' : conversation?.parent ? 'Write to this sub agent' : 'Write to Clara'} aria-label="Your message" bind:value={draft} use:autosize={[draft, styled]} bind:this={box} class:mirrored={!!styled}
             role={combo ? 'combobox' : undefined} aria-autocomplete={combo ? 'list' : undefined} aria-haspopup={combo ? 'listbox' : undefined}
             aria-expanded={combo ? rows.length > 0 : undefined} aria-controls={rows.length ? 'skill-menu' : undefined}
             aria-activedescendant={rows.length ? optionId(rows[at].name) : undefined}
@@ -1642,11 +1217,11 @@
             {#each models.models as model (model.ref)}<option value={model.ref}>{model.ref}</option>{/each}
           </select>
           <MicButton conversation={conversationId} disabled={!!conversation?.archived || !!loadError} onAnswer={dictated} />
-          {#if !busy || waiting}
-            <button class="send" title={waiting ? 'Send: Clara reads it at the wait point' : 'Send'} aria-label="Send" disabled={!!conversation?.archived || !!loadError || (!draft.trim() && !attached.length)} onclick={() => send()}><Icon name="send" /></button>
+          {#if !answers.busy || answers.waiting}
+            <button class="send" title={answers.waiting ? 'Send: Clara reads it at the wait point' : 'Send'} aria-label="Send" disabled={!!conversation?.archived || !!loadError || (!draft.trim() && !attached.length)} onclick={() => answers.send()}><Icon name="send" /></button>
           {/if}
-          {#if busy}
-            <button class="send stop" title={compacting ? 'Stop compacting' : 'Stop'} aria-label={compacting ? 'Stop compacting' : 'Stop'} onclick={stop}><Icon name="stop" /></button>
+          {#if answers.busy}
+            <button class="send stop" title={compacting ? 'Stop compacting' : 'Stop'} aria-label={compacting ? 'Stop compacting' : 'Stop'} onclick={answers.stop}><Icon name="stop" /></button>
           {/if}
         </div>
       </div>
@@ -1660,7 +1235,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes the panel too) -->
     <div class="side-scrim" onclick={closePanel} aria-hidden="true"></div>
     <aside class="side-panel" aria-label="Made in this conversation">
-      <SidePanel conversation={conversationId} {plan} subAgents={subs} files={side.files} notes={side.notes} forms={side.forms} bind:quiz onClose={closePanel} onSend={tell} onProgress={progressed} />
+      <SidePanel conversation={conversationId} {plan} subAgents={subs} files={side.files} notes={side.notes} forms={side.forms} bind:quiz onClose={closePanel} onSend={answers.tell} onProgress={progressed} />
     </aside>
   {/if}
   </div>
