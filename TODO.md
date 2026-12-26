@@ -386,6 +386,8 @@ Medium (days; several modules):
   **Done on `feat/off-loop` (2026-12-26):** `clara/offload.py`, `tests/test_offload.py`; `ws_search` and `search_project` were already on RE2.
 - The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
   that cannot show it whole disables Allow and points to the web site, as the phone already does.
+  **Done on 2026-12-01** (audit, fix first 3; CHANGELOG « An approval request shows the whole call »): server, web and Discord; the
+  island still has to disable Allow on a request it cuts (`coucou`).
 - Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.
   **Done on `feat/services-types` (2026-12-26):** CI checks `auth`, `gate`, `secrets` and `workspace`; why only some fields are `X | None` is in
   `docs/DECISIONS.md`, « Types of `Services` ».
@@ -397,6 +399,7 @@ Medium (days; several modules):
   **Done on `feat/save-then-tell` (2026-12-26):** OPS-3 too; the island and the phone still have to send `ack=client` (`coucou`).
 - Split the four largest files, each keeping its public face: `agent/turn.py`, `automations/service.py`, `web/src/pages/Chat.svelte`,
   `src/clara_discord/bot.py`.
+  **Done (2026-12-26):** `feat/automations-split`, `feat/turn-split`, `feat/bot-split`, `feat/chat-split`.
 
 Large (weeks; a design first):
 
@@ -422,11 +425,10 @@ What I corrected or added to the owner's plan:
   island and phone types are built in that repository.
 - **The single SQLite connection stays as it is.** OPS-4 and PAK-5 are fixed where they are.
 
-Not decided:
+Decided since:
 
+- The island and phone read the shared fixture files (`web/sandbox/README.md`).
 - ~~Which approval scope the connections writes need~~ **Done (2026-12-26):** scope `all` (owner's decision, `docs/DECISIONS.md`).
-- The order of the medium changes.
-- Whether the island and phone types are generated from the OpenAPI schema or read from one shared fixture file.
 
 Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
 
