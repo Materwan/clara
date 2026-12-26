@@ -108,7 +108,7 @@ async def test_a_model_that_fails_before_the_first_word_leaves_the_question_and_
 
 
 async def test_a_prompt_that_does_not_fit_leaves_the_question_and_the_reason(services, llm, monkeypatch):
-    monkeypatch.setattr("clara.agent.turn.estimate_prompt_tokens", lambda messages, tools=None: 10**9)
+    monkeypatch.setattr("clara.agent.turn_prompt.estimate_prompt_tokens", lambda messages, tools=None: 10**9)
     conversation = None
     with pytest.raises(PromptTooLarge):
         async with contextlib.aclosing(services.agent.turn(ChatRequest(message="a lot", client="web"))) as events:

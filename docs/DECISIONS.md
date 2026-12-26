@@ -1217,3 +1217,9 @@ A pure move: no behaviour changed, and every name still imports from `clara.auto
 | **`Automations` is made of three mixins**, one file each: rows, CRUD, describing and pruning (`store.py`); triggers, `ingest`, instants and which run may start (`scheduler.py`); running, telling and waiting (`execution.py`). The class, its set-up and the dry run `test` stay in `service.py` | The methods keep calling each other through `self`, so none was rewritten and no import cycle appears | `automations/` |
 | **A limit lives with the code that reads it** (`MAX_QUEUED` and `STALE_AFTER` in `scheduler.py`, `RETRY_WAITS` in `execution.py`); `service.py` re-exports them | A test that shortens one patches the file that reads it | `automations/service.py` |
 | **The log lines keep the name `clara.automations.service`** | Nothing that filters the log changes | `automations/execution.py` |
+
+## `agent/turn.py` split by role (2026-12-26)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **`Agent` is one class made of mixins**, moved without a change of behaviour: prompt building and fit (`TurnPrompt`), the model round and its tool calls (`TurnTools`), waits, approvals, client tools and messages sent during a wait (`TurnWaits`), compaction and titles (`Compaction`). What they share (`ChatRequest`, `TurnPlan`, the errors, the logger) is in `turn_types.py`; `turn.py` keeps `Agent`, planning and the turn's main flow, and re-exports the public names | The file was about 1900 lines. Mixins keep every `self.` call as it was. Rows above that name `agent/turn.py` for `_recent_tool_rows`, `_run_tools` or a refusal's words mean these modules now | `agent/turn.py`, `turn_types.py`, `turn_prompt.py`, `turn_tools.py`, `turn_waits.py`, `compaction.py` |
