@@ -1264,3 +1264,11 @@ This **reverses** the earlier choice « Facts from tainted turns: kept, shown to
 | **An unconfirmed fact is in no prompt and no `recall_facts` result, in any memory**, until you confirm it. It stays on the Memory page, `/facts` in the terminal and the API, and `forget` answers « No such fact » for it, as for a project's (so a tainted turn no longer takes back what it saved itself, AGT-2) | The global memory is in every conversation's prompt, so a planted note steered all of them; a tag is only a hint to the model | `Facts.shown`, `Facts.search(for_model=True)`, `_forget` |
 | **A run nobody watches that leaves a global fact waiting sends the same notification** as for a project's | Nothing else would tell you it waits | `_tell_waiting` |
 
+
+## A call allowed after its turn ended is tainted (2026-12-26)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **The approved call's context is tainted when the request's situation says so, or the conversation has read outside content since** (`starts_tainted`, what its next turn starts with) | It ran untainted: no mark on a written file, a confirmed fact from outside words, the tools' own « if tainted » refusals and the mode's `(if tainted)` refusal skipped (audit SEC-16). A conversation that read a page after asking is read the strict way | `approved_context` in `app.py` |
+| **A tool that taints, run this way, writes `conversation_taint`** | No stored message names the call, so later turns would not know | `Toolbox.execute` |
+| **Booked calls are unchanged**: the row keeps the `tainted` of the turn that asked | The arguments are those of that turn, and you allowed them as shown | `packs/deferred.py` |

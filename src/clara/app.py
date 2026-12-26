@@ -329,6 +329,9 @@ def wire(s: Services) -> None:
             incognito=bool(conversation and conversation.incognito),
             # the request itself says it came from a local-only run: a conversation that is gone does not lift that
             local_only=bool(conversation and conversation.local_only) or approval.local_only,
+            # tainted when asked, or the conversation has read outside content since: the verdicts and the marks of a write say so
+            tainted="tainted" in approval.situation
+            or bool(conversation and s.agent.starts_tainted(conversation.id)),
         )
         return ToolContext(s, state)
 

@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**Fixed: a call you allow after its turn ended is no longer run as untainted.** A file it wrote was left unmarked, a fact it saved was confirmed at once and a tool's « if tainted » refusal was skipped. It is now tainted when asked in a tainted turn or when the conversation has read outside content since. No migration, no new setting.
+
 **Fixed: what a client tool returns now taints the conversation** (`clara-chat --local-tools` and the client-tools protocol). Its text is private and outside content, so afterwards the `(if tainted)` verdicts apply and a search that repeats it asks. No migration, no new setting. Earlier conversations are not marked.
 **A fact Clara saved after reading outside content now stays hidden until you confirm it, in the global memory too.** It was in every prompt, tagged `[unconfirmed]`. Existing unconfirmed global facts leave the prompt and `recall_facts`: confirm the ones you want on the Memory page. No migration, no new setting.
 

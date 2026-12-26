@@ -9,6 +9,7 @@ import asyncio
 import json
 import re
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -1263,3 +1264,40 @@ async def test_the_result_of_a_client_tool_taints_the_turn_and_the_conversation(
     [asked] = services.approvals.list("pending")  # the same turn: a search that repeats what the client sent asks
     assert asked.tool == "web_search" and not services.web.searched
     assert services.agent.starts_tainted(chat)  # read from the stored rows, by the next turn
+
+
+# ----------------------------------------------------------------------
+# A call allowed after its turn ended
+# ----------------------------------------------------------------------
+async def allowed(services, name: str, arguments: dict, ctx: ToolContext, *, meanwhile=None):
+    """Ask in `ctx`, then answer with no turn waiting: the approved call runs on its own."""
+    asked = (await call(services, name, arguments, ctx)).approval
+    assert asked is not None
+    if meanwhile:
+        meanwhile()
+    owner = services.tokens.create(f"owner{asked.id}", "web")[0]
+    return await services.approvals.decide(asked.id, "allow_once", owner)
+
+
+async def test_a_call_allowed_after_its_turn_is_still_tainted(firewall):
+    default(firewall, line("ask", tool="ws_write"), line("ask", tool="remember"), line("ask", tool="outside"))
+    store = firewall.conversations
+    chat = store.create("cli").id
+    ctx = context(firewall, tainted=True, conversation=chat)
+    await allowed(firewall, "ws_write", {"path": "notes/a.md", "content": "from a page"}, ctx)
+    assert firewall.provenance.untrusted("notes/a.md").kind == "tainted"
+    await allowed(firewall, "remember", {"fact": "the person likes tea"}, ctx)
+    assert [fact.confirmed for fact in firewall.facts.listing()] == [False]
+
+    # asked in a clean turn, the conversation reads outside content before the answer: the mode's refusal stands
+    default(firewall, line("ask", tool="ws_write", tainted="refuse"))
+    other = store.create("cli").id
+    settled = await allowed(firewall, "ws_write", {"path": "notes/b.md", "content": "x"},
+                            context(firewall, conversation=other), meanwhile=lambda: store.taint(other, "a page"))
+    assert settled.status == "failed" and "Refused" in settled.result
+
+    # an approved tool that brings outside content in taints the conversation for good
+    firewall.toolbox.add(replace(firewall.toolbox.get("remember"), name="outside", taints=True))
+    third = store.create("cli").id
+    await allowed(firewall, "outside", {"fact": "the person likes coffee"}, context(firewall, conversation=third))
+    assert store.is_tainted(third)

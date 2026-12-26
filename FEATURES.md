@@ -1667,6 +1667,9 @@ a comment. It writes nothing: you read it and install it (docs/OPERATIONS.md).
   then sent to the page that opened the folder. A sub agent's report resumes her the same way (*Sub agents*, section 3). A server stop marks a request that was answered and not run `failed` at the next start, as before. The web site hears of the request at once (an `approval` event for the web site alone, so its Waiting list and badge follow a card a chat waits on); a request not answered within 60 s
   is pushed to your other clients too (a local-only one to every client but Discord).
 - **Non-streaming calls and unattended runs** never wait: the request is stored and pushed, and the run goes on.
+- **A call allowed after its turn ended** runs tainted when the request was made in a tainted turn, or the conversation has read
+  outside content since: the mode's `(if tainted)` verdict applies (a `refuse` still refuses), a file it writes is marked, a fact
+  it saves waits for your confirmation. A tool that brings outside content in taints the conversation for good.
 - **Who may answer:** each token has an approval scope: `all`, `safe` (everything except destructive actions) or
   `none`. Defaults: web, terminal and console `all`; Discord `safe`; scripts `none`.
 - One conversation may have 10 requests waiting at once.

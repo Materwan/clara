@@ -394,8 +394,8 @@ class Toolbox:
         if decision.effect == "refuse":  # the floor, or a mode that refuses it now: an answer does not undo either
             return REFUSED.format(reason=decision.reason), False
         text, ok = await self.run(tool, context, arguments)
-        if tool.taints:
-            context.turn.tainted = True
+        if tool.taints:  # kept on the conversation: no stored message names a call run after its turn
+            context.taint(f"approved {name}")
         return text, ok
 
     async def call_booked(
