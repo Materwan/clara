@@ -69,7 +69,7 @@ Paths in this table are under [src/clara](../src/clara/) except for the bot.
 | Execution | `tools/base.py` defines tools and dispatch. `packs/registry.py` groups capabilities. `gate/` describes actions, resolves modes, holds requests, tracks grants and audits decisions. |
 | Data | `db/` owns SQLite and migrations. `memory/` holds conversations and facts. `knowledge/` handles documents and projects. `workspace/` manages paths, Git and containers. `secrets/` holds encrypted values. |
 | Background work | `timekeeping/` owns time-driven operations. `automations/` evaluates triggers and runs work. `connectors/` talks to services and watches sources. `events/` delivers news to clients. |
-| Discord | [src/clara_discord](../src/clara_discord/) runs separately. Server-side `mirror/` supports conversation synchronization. |
+| Discord | [src/clara_discord](../src/clara_discord/) runs separately. `bot.py` is the client and start-up, `cards.py` approval cards, `delivery.py` events and channel tidying, `commands.py` slash commands. Server-side `mirror/` supports conversation synchronization. |
 
 ## HTTP and streaming
 

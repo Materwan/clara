@@ -14,6 +14,8 @@ import pytest
 
 from clara.timeutil import iso, utcnow
 from clara_discord import bot as bot_module
+from clara_discord import commands as commands_module
+from clara_discord import delivery as delivery_module
 from clara_discord.api import ClaraError
 from clara_discord.bot import ChannelError, ClaraBot, split_message
 from clara_discord.settings import CHANNEL_SETTINGS, Settings, SettingsError
@@ -871,7 +873,9 @@ async def test_the_tools_command_lists_and_switches_the_packs_of_the_conversatio
 async def test_the_bot_has_no_level_or_mode_command_and_never_changes_a_mode(bot):
     """A mode lets calls run without a card, so only a token that may answer everything sets one: the bot's cannot."""
     assert not hasattr(bot, "level_text") and not hasattr(bot, "mode_text")
-    source = (Path(__file__).resolve().parent.parent / "src" / "clara_discord" / "bot.py").read_text(encoding="utf-8")
+    package = Path(__file__).resolve().parent.parent / "src" / "clara_discord"
+    names = ("bot", "cards", "commands", "delivery", "text")
+    source = "".join((package / f"{name}.py").read_text(encoding="utf-8") for name in names)
     assert "/v1/levels" not in source and "/level" not in source and "/mode" not in source and "always" not in source
 
 
@@ -933,7 +937,7 @@ async def test_its_answer_is_not_said_again_because_the_mirror_wrote_it_in_the_t
 
 
 async def test_without_its_thread_a_forum_run_goes_where_it_went_before_and_still_opens_no_thread(bot, monkeypatch):
-    monkeypatch.setattr(bot_module, "THREAD_WAIT", 0.0)  # its history is switched off, or the mirror is stopped
+    monkeypatch.setattr(delivery_module, "THREAD_WAIT", 0.0)  # its history is switched off, or the mirror is stopped
     bot.channels["general"] = general = ThreadingChannel(GENERAL)
     await bot.deliver({**FORUM, "payload": {**FORUM["payload"], "thread": True}})
     assert texts(general)[0] == "📓 **Bilan du dimanche**\nEt le reste ?" and "Réponds ici" in texts(general)[1]
@@ -978,7 +982,7 @@ async def test_a_notice_for_a_thread_that_is_made_after_it_waits_for_it(bot):
 
 
 async def test_a_notice_whose_thread_never_comes_is_posted_without_a_link_and_a_stale_one_is_dropped(bot, monkeypatch):
-    monkeypatch.setattr(bot_module, "THREAD_WAIT", 0.0)
+    monkeypatch.setattr(delivery_module, "THREAD_WAIT", 0.0)
     await bot.deliver(started())
     assert texts(bot.channels["notification"]) == ["▶️ **Scheduled task: Bilan**\nStarted."]
     await bot.deliver(started(created_at=iso(utcnow() - timedelta(minutes=20))))  # the bot was away: it is not news
@@ -1169,7 +1173,7 @@ async def test_tidy_lists_alerts_before_the_relay_may_post_and_empties_them_only
     monkeypatch.setattr(bot, "wait_until_ready", ready)
     monkeypatch.setattr(bot, "sweep_approvals", sweep)
     monkeypatch.setattr(bot, "sweep_notification", sweep)
-    monkeypatch.setattr(bot_module, "TIDY_EVERY", 0.01)
+    monkeypatch.setattr(delivery_module, "TIDY_EVERY", 0.01)
     alerts = bot.channels["alerts"]
     alerts.put("⚠️ **Disk**\nold")
     assert not bot.listed.is_set()
@@ -1236,7 +1240,7 @@ async def test_a_thread_that_discord_still_has_cached_is_not_asked_for(bot, monk
 
 
 async def test_the_first_pass_reads_the_whole_channel_and_later_ones_the_newest_messages(bot, monkeypatch):
-    monkeypatch.setattr(bot_module, "NOTIFICATION_RECENT", 5)
+    monkeypatch.setattr(delivery_module, "NOTIFICATION_RECENT", 5)
     notification = bot.channels["notification"]
     oldest = notification.put(run_line(111))
     notification.put(run_line(112))
@@ -1315,7 +1319,7 @@ async def test_a_channel_whose_history_the_bot_may_not_read_is_never_counted_as_
     monkeypatch.setattr(bot, "lacking_rights", lambda: lacking)
     monkeypatch.setattr(bot, "wait_until_ready", ready)
     monkeypatch.setattr(bot, "sweep_approvals", lambda: asyncio.sleep(0, 0))
-    monkeypatch.setattr(bot_module, "TIDY_EVERY", 0.01)
+    monkeypatch.setattr(delivery_module, "TIDY_EVERY", 0.01)
     bot.channels["alerts"].put("⚠️ **Disk**\nold")
     bot.channels["notification"].put(run_line(111))
     threads_are(bot, monkeypatch, alive=set())
@@ -1373,7 +1377,7 @@ async def test_the_hourly_pass_deletes_what_an_ended_alert_left_behind(bot, monk
     monkeypatch.setattr(bot, "wait_until_ready", ready)
     monkeypatch.setattr(bot, "sweep_approvals", nothing)
     monkeypatch.setattr(bot, "sweep_notification", nothing)
-    monkeypatch.setattr(bot_module, "TIDY_EVERY", 0.01)
+    monkeypatch.setattr(delivery_module, "TIDY_EVERY", 0.01)
     bot._save(alerts_swept=True)
     old = bot.channels["alerts"].put("⚠️ **Disk**\nfull")
     bot._save(alerts_undeleted=[[ALERTS, old.id]])
@@ -1401,8 +1405,8 @@ async def test_a_slow_reading_of_alerts_does_not_hold_the_relay_back_and_is_fini
     monkeypatch.setattr(bot, "wait_until_ready", ready)
     monkeypatch.setattr(bot, "sweep_approvals", lambda: asyncio.sleep(0, 0))
     monkeypatch.setattr(bot, "sweep_notification", lambda: asyncio.sleep(0, 0))
-    monkeypatch.setattr(bot_module, "LISTING_LIMIT", 0.05)
-    monkeypatch.setattr(bot_module, "TIDY_EVERY", 60)
+    monkeypatch.setattr(delivery_module, "LISTING_LIMIT", 0.05)
+    monkeypatch.setattr(delivery_module, "TIDY_EVERY", 60)
     task = asyncio.create_task(bot.tidy())
     await asyncio.wait_for(bot.listed.wait(), 2)  # the limit, not the end of the reading, lets the relay go
     await asyncio.sleep(0.05)
@@ -1604,7 +1608,7 @@ async def test_the_skills_are_asked_once_for_many_keys_and_again_after_a_while(b
     for typed in ("r", "re", "rev"):
         await names_of(bot)(call, typed)
     assert calls == [("/v1/conversations/c1", None), ("/v1/skills", {"project": "none"})]  # not one request per key
-    monkeypatch.setattr(bot_module, "SKILLS_KEPT", 0.0)
+    monkeypatch.setattr(commands_module, "SKILLS_KEPT", 0.0)
     await names_of(bot)(call, "rev")
     assert len(calls) == 4  # a skill added since shows up
 
@@ -1619,7 +1623,7 @@ async def test_a_failure_or_a_slow_answer_suggests_nothing_and_raises_nothing(bo
         await asyncio.sleep(5)
 
     monkeypatch.setattr(bot.clara, "call", slow)
-    monkeypatch.setattr(bot_module, "AUTOCOMPLETE_WAIT", 0.05)  # Discord drops an answer that comes after 3 seconds
+    monkeypatch.setattr(commands_module, "AUTOCOMPLETE_WAIT", 0.05)  # Discord drops an answer that comes after 3 seconds
     assert await names_of(bot)(call, "re") == []
 
     async def odd(method, path, **options):
