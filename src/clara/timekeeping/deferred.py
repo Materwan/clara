@@ -361,13 +361,15 @@ class DeferredCalls(DueLoop):
         return settled
 
     def _finish(self, call_id: int, status: str, text: str, *, notice: bool = True) -> int:
-        changed = self.db.execute(
-            "UPDATE deferred_calls SET status = ?, result = ?, finished_at = ? WHERE id = ? AND status IN ('running', 'held')",
-            (status, text[:RESULT_KEPT], self._now(), call_id),
-        ).rowcount
-        call = self.get(call_id)
-        if changed and notice and call is not None:
-            self._notice(call)
+        with self.db.transaction():
+            changed = self.db.execute(
+                "UPDATE deferred_calls SET status = ?, result = ?, finished_at = ?"
+                " WHERE id = ? AND status IN ('running', 'held')",
+                (status, text[:RESULT_KEPT], self._now(), call_id),
+            ).rowcount
+            call = self.get(call_id)
+            if changed and notice and call is not None:
+                self._notice(call)
         return changed
 
     def _notice(self, call: DeferredCall) -> None:

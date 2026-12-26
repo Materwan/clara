@@ -832,7 +832,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
   yourself from any client or script (10 a minute).
 - **Events:** reminders, notifications, approval requests and their outcomes, alerts, server states, schedule and task
   news, and updates go to one event store with a read cursor per token. Each client gets what it missed when it comes
-  back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). Event kinds: `reminder`, `notification`,
+  back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). The stream moves the cursor as it writes an event, unless the client asks with `?ack=client`: then it moves only when the client calls `POST /v1/events/ack` after showing the event, as the web site, `clara-chat` and the Discord bot do, so an event one of them could not show comes again (it may then be shown twice; the island and the phone do not ask yet). The bot drops an event Discord refuses three times for a reason that will not pass, so that later ones are not held back. A notification and what it reports (a reminder, a task's count, new mail, a run's outcome) are saved together or not at all. Event kinds: `reminder`, `notification`,
   `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts.
 - **On time:** the due loops sleep until the next due instant (30 s at most); something that fires more than
   `CLARA_LATE_ALERT_SECONDS` (300 s) late raises a `late:` alert.
@@ -2285,7 +2285,7 @@ handler (a mode in a request, a trusted source, the kind of token).
 | `POST /v1/automations/{automation_id}/test` | Whether its trigger holds for a stored event, a sample (`event`) or a moment (`at`, an instant), branch by branch and why (`tree`), with the message, the `mode` (its name) and its `packs`, and whether the run would be tainted; nothing is done |
 | `GET /v1/automations/{automation_id}/runs` | Its runs |
 | `GET /v1/trigger-events` | The events stored |
-| `GET /v1/events/stream` | Live events (after your cursor) |
+| `GET /v1/events/stream` | Live events (after your cursor; `ack=client`: the cursor moves only on `POST /v1/events/ack`) |
 | `GET /v1/events` | Events you missed |
 | `POST /v1/events/ack` | Move your cursor |
 | `POST /v1/events/{source_id}` | An event from a program: **the one route with no API token**, also the only one the events door serves; it proves itself with the secret of that event source (`Authorization: Bearer <secret>`), or for a GitHub source with GitHub's signature (`X-Hub-Signature-256`), and nothing else opens it. 202 `{"id"}`, 200 `{"duplicate": true}` (a GitHub `ping`: 200 `{"pong": true}`; an event it ignores: 202 `{"ignored"}`); 404 for an address nobody was given, 401, 413 (64 KB), 415, 400, 422, 429 (see *Event sources*) |

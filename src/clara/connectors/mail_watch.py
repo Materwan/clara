@@ -139,15 +139,16 @@ class MailWatch:
         if not arrived:
             return
         arrived.sort(key=lambda item: item.received_ms)
-        if notify:
-            self.announce(provider, [item for item in arrived if self.wanted(item)])
         newest, remembered = max(item.received_ms for item in arrived), [*seen, *(item.id for item in arrived)]
 
         def move() -> None:
-            self.save(provider, newest, remembered)
+            with self.s.db.transaction():
+                if notify:
+                    self.announce(provider, [item for item in arrived if self.wanted(item)])
+                self.save(provider, newest, remembered)
 
-        # the place moves only now, with the events stored and the runs planned (one transaction): a poll cut by an error
-        # starts again from the old place, and a crash after this repeats nothing
+        # the notifications, the events, the planned runs and the place are written in one transaction: a poll cut by an
+        # error starts again from the old place, and a crash after this repeats and loses nothing
         if hooks:
             address = (self.s.connections.get(provider) or {}).get("account", "")
             self.s.automations.ingest([mail_event(provider, address, item) for item in arrived], also=move)

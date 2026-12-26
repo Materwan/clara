@@ -136,9 +136,11 @@ The generated OpenAPI schema and interactive API docs require debug mode.
 3. **Client inbox.** Independently open `GET /v1/events/stream` for server state, reminders,
    notifications, approvals, alerts and run results. The first connection starts at the
    current position. Reconnection uses the token's cursor or an explicit `after` or
-   `Last-Event-ID`. The server advances the cursor as it streams events. Ignore keepalive
-   comments, deduplicate by event ID and use `GET /v1/events` for recent history.
-   Polling clients can acknowledge through `POST /v1/events/ack`. This delivery stream
+   `Last-Event-ID`. Ask for `?ack=client` and call `POST /v1/events/ack` with `{"id": …}`
+   after showing each event: the cursor then moves only when you say so. Without it the
+   server advances the cursor as it streams, and an event lost on the way is not sent again.
+   Ignore keepalive comments, deduplicate by event ID and use `GET /v1/events` for recent
+   history. Polling clients can acknowledge through `POST /v1/events/ack`. This delivery stream
    is distinct from the incoming automation events described [below](#event-sources).
 
 HTTP failures normally use `{"error":{"code":"…","message":"…"}}`. Distinguish invalid

@@ -18,6 +18,7 @@ import logging
 import time
 from dataclasses import dataclass, field
 
+import aiohttp
 import discord
 
 from .api import ClaraError
@@ -72,6 +73,15 @@ class Stream:
     def shown(self) -> str:
         tail = self.text[-SHOWN:] if len(self.text) > SHOWN else self.text
         return "\n".join(part for part in (self.summary, tail.strip()) if part) or "…"
+
+
+def temporary(error: BaseException) -> bool:
+    """Worth trying again as it is: Discord or Clara could not be reached, or asked to wait. Anything else is a refusal."""
+    if isinstance(error, discord.HTTPException):
+        return error.status == 429 or error.status >= 500
+    if isinstance(error, ClaraError):  # 0: not reached. A 404 or 422 would hold back every later event for ever
+        return error.status in (0, 429) or error.status >= 500
+    return isinstance(error, (OSError, TimeoutError, aiohttp.ClientError))
 
 
 class Mirror:
@@ -156,9 +166,19 @@ class Mirror:
                 for thread_id in data["trash"]:
                     await self.remove_channel(int(thread_id))
                 await self.report(cleared=data["trash"])
-            for conversation in data["conversations"]:
-                await self.conversation(conversation)
-            self.cursor = data["cursor"]
+            again = False
+            for conversation in data["conversations"]:  # one that fails must not stop the others
+                try:
+                    await self.conversation(conversation)
+                except Stopped:
+                    raise
+                except Exception as error:
+                    log.warning("the Discord mirror, conversation %s: %s", conversation["id"], error, exc_info=True)
+                    again = again or temporary(error)
+                    if isinstance(error, discord.HTTPException):
+                        await self.report(error=str(error)[:500])
+            if not again:  # a refusal is left until that conversation changes (or the bot restarts)
+                self.cursor = data["cursor"]
 
     async def make_place(self, guild: discord.Guild, place: dict) -> None:
         """A category and a forum for a place, made where they are missing; renamed when the server's name for it changed."""
@@ -363,10 +383,13 @@ class Mirror:
         written: list[str] = []
         for index, part in enumerate(parts):
             if index < len(ids):
-                await thread.get_partial_message(int(ids[index])).edit(content=part)
-                written.append(ids[index])
-            else:
-                written.append(str((await thread.send(part)).id))
+                try:
+                    await thread.get_partial_message(int(ids[index])).edit(content=part)
+                    written.append(ids[index])
+                    continue
+                except discord.NotFound:  # deleted by hand: posted again
+                    pass
+            written.append(str((await thread.send(part)).id))
         for leftover in ids[len(parts) :]:
             if int(leftover) not in refs:
                 with contextlib.suppress(discord.HTTPException):

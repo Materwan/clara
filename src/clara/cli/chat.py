@@ -290,7 +290,7 @@ def listen(api: Api, notices: Notices, stop: threading.Event) -> None:
     state = ""
     while not stop.is_set():
         try:
-            for event in api.stream("GET", "/v1/events/stream", read_timeout=60):
+            for event in api.stream("GET", "/v1/events/stream?ack=client", read_timeout=60):
                 if event.get("type") == "server":
                     new = event.get("state") or event.get("payload", {}).get("state", "")
                     if new and new != state:
@@ -307,7 +307,9 @@ def listen(api: Api, notices: Notices, stop: threading.Event) -> None:
                 text = describe_event(event)
                 if text:
                     notices.say(text)
-        except (ClientError, OSError, ValueError):
+                if event.get("id") is not None:  # shown: a failure before this brings the event again
+                    api.post("/v1/events/ack", {"id": event["id"]})
+        except (ClientError, httpx.HTTPError, OSError, ValueError):
             pass
         if state not in ("", "down"):
             notices.say("Clara is not reachable.")

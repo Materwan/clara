@@ -195,31 +195,42 @@ class Reminders(DueLoop):
         written = await asyncio.gather(*(self._compose(reminder) for reminder in due))
         fired_at = self._clock()
         fired = 0
+        error: Exception | None = None
         for reminder, (message, failure) in zip(due, written):
-            if self.get(reminder.id) is None:  # cancelled while Clara was writing
+            try:
+                with self.db.transaction():  # the reminder moves on only if its notification is stored
+                    if self.get(reminder.id) is None:  # cancelled while Clara was writing
+                        continue
+                    self._send(reminder, message, failure, fired_at)
+            except Exception as failed:  # it stays due; the others still go, then the loop backs off and retries
+                error = failed
                 continue
-            following = self.following(reminder, fired_at)
-            if following is None:
-                self.db.execute("DELETE FROM reminders WHERE id = ?", (reminder.id,))
-            else:
-                self.db.execute("UPDATE reminders SET due_at = ? WHERE id = ?", (iso(following), reminder.id))
-            text = message or reminder.text
-            if failure:
-                text += f"\n(Clara could not write this reminder herself: {failure}. Here it is as it was set.)"
-            self.events.publish(
-                "reminder",
-                "Reminder",
-                text,
-                payload={"reminder": reminder.describe(), "message": message or "", "text": reminder.text},
-                targets=reminder.targets,
-                source="reminders",
-                conversation_id=reminder.conversation_id,
-            )
             late = (fired_at - reminder.due_at).total_seconds()
             if late > self.late_after and self.late is not None:
                 self.late(f"reminder #{reminder.id} ({reminder.text[:60]})", late)
             fired += 1
+        if error is not None:
+            raise error
         return fired
+
+    def _send(self, reminder: Reminder, message: str | None, failure: str, fired_at: datetime) -> None:
+        following = self.following(reminder, fired_at)
+        if following is None:
+            self.db.execute("DELETE FROM reminders WHERE id = ?", (reminder.id,))
+        else:
+            self.db.execute("UPDATE reminders SET due_at = ? WHERE id = ?", (iso(following), reminder.id))
+        text = message or reminder.text
+        if failure:
+            text += f"\n(Clara could not write this reminder herself: {failure}. Here it is as it was set.)"
+        self.events.publish(
+            "reminder",
+            "Reminder",
+            text,
+            payload={"reminder": reminder.describe(), "message": message or "", "text": reminder.text},
+            targets=reminder.targets,
+            source="reminders",
+            conversation_id=reminder.conversation_id,
+        )
 
     async def _compose(self, reminder: Reminder) -> tuple[str | None, str]:
         if self.composer is None or self.stopping or reminder.system:

@@ -3,6 +3,8 @@
 GET  /v1/events/stream     server-sent events: what this token missed since its cursor, then each new one.
                            `Last-Event-ID` (or `after`) resumes from an event; a token that never listened
                            starts from now. To the Discord bot each event also says its `channel`.
+                           With `ack=client` the cursor moves only when the client calls `POST /v1/events/ack` after
+                           showing an event; without it, as soon as the event is written to the stream.
 GET  /v1/events            the recent events (a client's inbox)
 POST /v1/events/ack        moves this token's cursor (a client that shows events without streaming them)
 POST /v1/notifications     a client notifies you (at most 10 a minute)
@@ -14,6 +16,7 @@ import contextlib
 import time
 from collections import deque
 from collections.abc import AsyncIterator
+from typing import Literal
 
 from fastapi import APIRouter, Header, Query, Request
 from pydantic import BaseModel, Field
@@ -33,6 +36,7 @@ async def stream(
     request: Request,
     after: int | None = Query(None, ge=0),
     last_event_id: str | None = Header(None, alias="Last-Event-ID"),
+    ack: Literal["client"] | None = None,
 ):
     who = caller(request)
     s = services(request)
@@ -60,7 +64,7 @@ async def stream(
                     continue
                 event_id = item.pop("_id", None)
                 yield sse(item, event_id)
-                if event_id is not None:
+                if event_id is not None and ack is None:  # an older client: it never acknowledges
                     s.events.acknowledge(who.token.id, event_id)
 
     return event_stream(lines())

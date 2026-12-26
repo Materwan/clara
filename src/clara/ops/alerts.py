@@ -40,13 +40,13 @@ class Alerts:
         last = self._sent.get(key)
         if last is not None and now - last < cooldown:
             return False
-        self._sent[key] = now
         log.warning("alert %s: %s: %s", key, title, text)
         try:
             self.events.publish("alert", title, text, payload={"key": key})
         except Exception:
             log.exception("could not publish alert %s", key)
             return False
+        self._sent[key] = now  # only what was stored is not repeated
         return True
 
     def clear(self, key: str) -> None:

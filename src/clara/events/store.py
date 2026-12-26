@@ -116,25 +116,29 @@ class Events:
     ) -> Event:
         if kind not in KINDS:
             raise ValueError(f"unknown event kind {kind}")
-        event_id = self.db.insert(
-            "INSERT INTO events (kind, title, text, payload, targets, source, conversation_id, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                kind,
-                title[:MAX_TITLE],
-                text[: MAX_SAID if kind == "ask" else MAX_TEXT],
-                json.dumps(payload or {}, ensure_ascii=False),
-                "|".join(clean_targets(targets)),
-                source,
-                conversation_id,
-                now_iso(),
-            ),
-        )
-        event = self.get(event_id)
-        assert event is not None
+        with self.db.transaction():  # also the caller's, when it saves what this event reports: both or neither
+            event_id = self.db.insert(
+                "INSERT INTO events (kind, title, text, payload, targets, source, conversation_id, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    kind,
+                    title[:MAX_TITLE],
+                    text[: MAX_SAID if kind == "ask" else MAX_TEXT],
+                    json.dumps(payload or {}, ensure_ascii=False),
+                    "|".join(clean_targets(targets)),
+                    source,
+                    conversation_id,
+                    now_iso(),
+                ),
+            )
+            event = self.get(event_id)
+            assert event is not None
+            self.db.after_commit(lambda: self._broadcast(event))  # no stream sees an event that is rolled back
+        return event
+
+    def _broadcast(self, event: Event) -> None:
         for queue, loop in list(self._listeners.items()):
             self._hand(queue, loop, event)
-        return event
 
     @staticmethod
     def _hand(queue: asyncio.Queue, loop: asyncio.AbstractEventLoop, event: Event | None) -> None:

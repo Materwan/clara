@@ -10,7 +10,7 @@ from __future__ import annotations
 import contextlib
 import sqlite3
 import threading
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +39,7 @@ class Database:
         self._connection = connect(self.path)
         self._lock = threading.RLock()
         self._depth = 0  # nested transaction() calls join the outer one
+        self._after: list[Callable[[], None]] = []
 
     @property
     def connection(self) -> sqlite3.Connection:
@@ -90,8 +91,20 @@ class Database:
                 yield self._connection
             except BaseException:
                 self._depth = 0
+                self._after.clear()
                 self._connection.execute("ROLLBACK")
                 raise
             else:
                 self._depth = 0
+                after, self._after = self._after, []
                 self._connection.execute("COMMIT")
+                for call in after:
+                    call()
+
+    def after_commit(self, call: Callable[[], None]) -> None:
+        """Run `call` once what is being written is kept: now, or after the outer transaction; never if it rolls back."""
+        with self._lock:
+            if self._depth:
+                self._after.append(call)
+            else:
+                call()

@@ -1,5 +1,6 @@
 // The live event stream: reminders, notifications, approvals, alerts (and their end) and server states as they come. It reconnects
-// by itself; the server keeps this browser's cursor, so nothing is missed while away.
+// by itself; the server keeps this browser's cursor (moved once an event is
+// shown), so nothing is missed while away.
 
 import { api, stream } from './api';
 import { live, session, toast } from './state.svelte';
@@ -23,10 +24,16 @@ export async function listen(): Promise<void> {
   let wait = 1000;
   while (session.signedIn) {
     try {
-      for await (const event of stream('GET', '/v1/events/stream')) {
+      for await (const event of stream('GET', '/v1/events/stream?ack=client')) {
         live.connected = true;
         wait = 1000;
-        handle(event);
+        try {
+          handle(event);
+        } catch (error) {
+          console.error(error); // a bug here must not bring the same event back for ever
+        }
+        // shown, so this browser's cursor may pass it; a lost acknowledgement only shows it again
+        if (event.id != null) api.post('/v1/events/ack', { id: event.id }).catch(() => {});
       }
     } catch {
       /* the server went away: try again */

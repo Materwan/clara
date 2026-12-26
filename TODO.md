@@ -391,6 +391,7 @@ Medium (days; several modules):
   **Done on `feat/shared-helpers` (2026-12-26):** what was left as it is, and why, is in `docs/DECISIONS.md`, « One shared helper each ».
 - Save, then tell: a notification is written in the same transaction as the state; the event cursor is acknowledged after delivery
   (AUT-5, CON-13, OPS-10 / CTR-4).
+  **Done on `feat/save-then-tell` (2026-12-26):** OPS-3 too; the island and the phone still have to send `ack=client` (`coucou`).
 - Split the four largest files, each keeping its public face: `agent/turn.py`, `automations/service.py`, `web/src/pages/Chat.svelte`,
   `src/clara_discord/bot.py`.
 

@@ -696,15 +696,22 @@ class Tasks(DueLoop):
         decided = await asyncio.gather(*(self._follow(task, started) for task in due))
         now = self._clock()
         fired = 0
+        error: Exception | None = None
         for task, follow in zip(due, decided):
             current = self.find(task.id)
             if current is None or current.status != OPEN:
                 continue
-            self._send(current, follow, now, started, edited=current.updated_at > task.updated_at)
+            try:
+                self._send(current, follow, now, started, edited=current.updated_at > task.updated_at)
+            except Exception as failed:  # it stays due; the others still go, then the loop backs off and retries
+                error = failed
+                continue
             late = (now - task.next[0]).total_seconds() if task.next else 0
             if late > self.late_after and self.late is not None:
                 self.late(f"task reminder [{task.id}] ({task.title[:60]})", late)
             fired += 1
+        if error is not None:
+            raise error
         return fired
 
     async def _follow(self, task: Task, now: datetime) -> Followup | None:
@@ -739,20 +746,20 @@ class Tasks(DueLoop):
         text = follow.message if follow and follow.message else self._plain_text(task, sent)
         if last and not (follow and follow.message):
             text += " This was the last reminder of this task: mark it done, or ask me to remind you again."
-        with self.db.transaction() as tx:
+        with self.db.transaction() as tx:  # counted as sent only if the notification is stored
             self._queue(tx, task.id, remaining)
             tx.execute(
                 "UPDATE tasks SET reminders_sent = reminders_sent + 1, updated_at = ? WHERE id = ?", (iso(now), task.id)
             )
-        self.events.publish(
-            "task",
-            f"Task: {task.title}",
-            text[:NOTIFICATION_TEXT],
-            payload={"task": self.describe(self.get(task.id)), "last": last},
-            targets=task.targets,
-            source="tasks",
-            conversation_id=task.conversation_id,
-        )
+            self.events.publish(
+                "task",
+                f"Task: {task.title}",
+                text[:NOTIFICATION_TEXT],
+                payload={"task": self.describe(self.get(task.id)), "last": last},
+                targets=task.targets,
+                source="tasks",
+                conversation_id=task.conversation_id,
+            )
 
     @staticmethod
     def _plain_text(task: Task, sent: int) -> str:

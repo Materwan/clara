@@ -67,7 +67,7 @@ from clara.gate.discord_card import LIMIT, card
 from clara.timeutil import ZoneError, human, parse_iso, zone
 
 from .api import Clara, ClaraError
-from .mirror import Mirror
+from .mirror import Mirror, temporary
 from .settings import Settings, SettingsError
 
 log = logging.getLogger("clara_discord")
@@ -86,6 +86,7 @@ STARTED_MAX_AGE = 900.0  # so is the notice that a run began, when the bot was a
 STARTED_SOURCE = "automations"  # the source the server gives that notice
 THREAD_WAIT = 10.0  # seconds a line for a run's forum thread waits for the thread to be made
 RETRY = (2, 5, 15, 30, 60)
+GIVE_UP = 3  # refusals of one event before it is dropped, so that it cannot hold back all the later ones
 EXIT_SETTINGS = 2
 EXIT_RUNNING = 3
 ANSWERS = (
@@ -234,6 +235,7 @@ class ClaraBot(discord.Client):
         self.finished: dict[
             str, dict
         ] = {}  # conversation -> its "recap written" event, held until that answer is posted
+        self.refused = (0, 0)  # the event Discord last refused, and how many times
         self.listed = asyncio.Event()  # set once #alerts is listed at start: what the relay posts after is not backlog
         self.alive: dict[int, float] = {}  # forum thread id -> when Discord last said it exists (`thread_exists`)
         self.skills_seen: dict[str, tuple[float, list[dict]]] = {}  # conversation -> (when read, its skills)
@@ -759,8 +761,8 @@ class ClaraBot(discord.Client):
         ]
         return "\n".join(lines) + note + "\n`/tools pack:<id> state:on|off` switches one."
 
-    async def show_approval(self, approval: dict) -> bool:
-        """Post a request in #approval, once. True when it was posted now."""
+    async def show_approval(self, approval: dict, *, retry: bool = False) -> bool:
+        """Post a request in #approval, once. True when it was posted now. With `retry`, a passing failure is raised."""
         if approval["id"] in self.asked or approval.get("status", "pending") != "pending":
             return False
         text, whole = card(approval)  # one too long to show whole cannot be allowed here: Refuse only
@@ -768,6 +770,8 @@ class ClaraBot(discord.Client):
         try:
             self.asked[approval["id"]] = await self.channels["approval"].send(text, view=view)
         except discord.HTTPException as error:  # a card that cannot be posted must not stop the stream that brought it
+            if retry and temporary(error):
+                raise
             log.warning("cannot post request #%s in #approval: %s", approval["id"], error)
             return False
         return True
@@ -777,13 +781,20 @@ class ClaraBot(discord.Client):
     # ------------------------------------------------------------------
     async def relay(self) -> None:
         failures = 0
+        undelivered = False  # the last stream ended on an event Discord did not take: the wait goes on growing
         await self.wait_until_ready()
         await self.listed.wait()
         while not self.is_closed():
             try:
-                async for event in self.clara.stream("GET", "/v1/events/stream", read=60.0):
-                    failures = 0
-                    await self.deliver(event)
+                async for event in self.clara.stream("GET", "/v1/events/stream?ack=client", read=60.0):
+                    if not undelivered:
+                        failures = 0
+                    if event.get("id") is None:  # the server's state: nothing to acknowledge
+                        await self.deliver(event)
+                        continue
+                    undelivered = True
+                    await self.receive(event)
+                    undelivered, failures = False, 0
             except ClaraError as error:
                 if error.status in (401, 403):
                     log.error("Clara refuses the bot's token (%s): no events on Discord", error)
@@ -796,13 +807,27 @@ class ClaraBot(discord.Client):
             await asyncio.sleep(RETRY[min(failures, len(RETRY) - 1)])
             failures += 1
 
+    async def receive(self, event: dict) -> None:
+        """Deliver a stored event, then acknowledge it. A failure before that brings it again: better twice than never."""
+        try:
+            await self.deliver(event)
+        except Exception as error:
+            if temporary(error):
+                raise
+            seen, times = self.refused
+            self.refused = (event["id"], times + 1 if seen == event["id"] else 1)
+            if self.refused[1] < GIVE_UP:
+                raise
+            log.exception("event %s is given up after %s refusals", event["id"], GIVE_UP)
+        await self.clara.call("POST", "/v1/events/ack", json={"id": event["id"]})
+
     async def deliver(self, event: dict) -> None:
         kind = event.get("type")
         if kind == "server":
             log.info("Clara: %s", event.get("state") or event.get("payload", {}).get("state"))
             return
         if kind == "approval":
-            await self.show_approval(event["payload"]["approval"])
+            await self.show_approval(event["payload"]["approval"], retry=True)
             return
         if kind == "approval_resolved":
             approval = event["payload"]["approval"]

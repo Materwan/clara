@@ -433,13 +433,13 @@ class Mirror:
                     )
                 else:
                     tx.execute("DELETE FROM discord_state WHERE key = 'error'")
-        if stopping:
-            self.events.publish(
-                "alert",
-                "Discord sync stopped",
-                f"{stopping}. Clara sends nothing more to Discord until you resume it.",
-                source="server",
-            )
+            if stopping:
+                self.events.publish(
+                    "alert",
+                    "Discord sync stopped",
+                    f"{stopping}. Clara sends nothing more to Discord until you resume it.",
+                    source="server",
+                )
 
     def resume(self) -> None:
         self.report({"stopped": "", "error": ""})

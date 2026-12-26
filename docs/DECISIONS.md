@@ -1152,6 +1152,16 @@ automation's conversation; both are kept as written and marked.
 | **The web form (2026-12-02):** the form has a Mode field (the `ModeSelect` of the list row, an **Edit the modes** link, the packs of the mode and the missing-packs hint worked out in the page); the mode is set with `PUT /v1/automations/{id}/mode` after the save, because `POST` takes no mode | The form's old « Special tools » and « Tools of the run » fields are gone; Cancel must change nothing | `pages/Automation.svelte` |
 | **Not tried:** the migration on a copy of real data, a real model on a run in a migrated mode, the Automation page in a browser | The suite only | n/a |
 
+## Save, then tell (2026-12-26)
+
+Audit findings AUT-5, CON-13, OPS-10 / CTR-4 and OPS-3. A repeat is preferred to a loss everywhere.
+
+- **One transaction.** `Events.publish` joins the caller's `db.transaction()`, and live streams get the event only after the commit (`Database.after_commit`). A service that changes state and tells of it does both inside one transaction. A publish that fails leaves the state as it was, and it is tried again. An automation run whose outcome could not be stored stays `running` until the next start, where `recover` treats it as interrupted.
+- **The client acknowledges, if it says so.** `?ack=client` is opt-in: the island and the phone never call `POST /v1/events/ack`, and ending the acknowledgement on write for them would replay their whole history at each reconnection.
+- **Repeats** can happen when a client showed an event and stopped before its acknowledgement arrived, and when a Discord message of several parts failed half-way (the first parts are posted again).
+- **A refused event does not block the rest.** The bot retries for as long as Discord or Clara cannot be reached (network, 429, 5xx) and drops an event after three refusals of another kind, with a log line; an approval card Discord refuses for good is logged and passed at once, as before (the web site still shows the request). The mirror does the same per conversation: a passing failure keeps the sync cursor, a refusal is reported and left until the conversation changes or the bot restarts.
+- **Not covered.** `approval_resolved` is still told after its save (a lost one leaves a stale card, which the bot clears at its next start); a run's « finished » line that waits for the answer being written is held in the bot's memory after it was acknowledged.
+
 ## One shared helper each (2026-12-26)
 
 The TODO item of that name (audit findings DUP-6, CON-31, CON-6, DUP-2, DUP-4, DUP-3).

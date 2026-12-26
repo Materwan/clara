@@ -346,10 +346,10 @@ class Approvals:
 
     def push(self, approval: Approval) -> None:
         """Send the request to your clients (they show it; the Discord bot adds buttons)."""
-        self.db.execute("UPDATE approvals SET notified = 1 WHERE id = ?", (approval.id,))
-        if approval.action_class in NOT_PUBLISHED:
-            return
-        self._publish("approval", "Clara needs your permission", approval.summary, approval)
+        with self.db.transaction():  # not marked as sent unless it is: `sweep` tries again
+            self.db.execute("UPDATE approvals SET notified = 1 WHERE id = ?", (approval.id,))
+            if approval.action_class not in NOT_PUBLISHED:
+                self._publish("approval", "Clara needs your permission", approval.summary, approval)
 
     def _publish(
         self, kind: str, title: str, text: str, approval: Approval, only: tuple[str, ...] | None = None

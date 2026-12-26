@@ -1120,11 +1120,12 @@ class Automations(DueLoop):
             return
         automation = self.find(automation.id) or automation
         waiting = self.waiting(current["conversation_id"]) if current["conversation_id"] else 0
-        self.db.execute(
-            "UPDATE automation_runs SET status = ?, finished_at = ?, summary = ?, waiting = ? WHERE id = ?",
-            (status, now_iso(), summary, waiting, run_id),
-        )
-        self._tell(automation, run_id, status, summary, waiting, reply, current["conversation_id"], origin=origin)
+        with self.db.transaction():  # a run that was not told stays `running`, and `recover` puts it right
+            self.db.execute(
+                "UPDATE automation_runs SET status = ?, finished_at = ?, summary = ?, waiting = ? WHERE id = ?",
+                (status, now_iso(), summary, waiting, run_id),
+            )
+            self._tell(automation, run_id, status, summary, waiting, reply, current["conversation_id"], origin=origin)
         self.wake()
 
     def _cut(self, automation: Automation, run_id: int) -> None:
@@ -1235,31 +1236,32 @@ class Automations(DueLoop):
             return
         status = "closed" if closed else "ok"
         text = summary_of(summary) if summary.strip() else "Finished."
-        self.db.execute(
-            "UPDATE automation_runs SET status = ?, finished_at = ?, summary = ? WHERE id = ?",
-            (status, now_iso(), text, run_id),
-        )
-        automation = self.find(row["automation_id"])
-        if automation is not None:
-            if row["waiting_since"]:
-                self.events.publish(
-                    "ask",
-                    automation.name,
-                    text,
-                    payload={
-                        "conversation": row["conversation_id"],
-                        "stage": "closed" if closed else "finished",
-                        "run": run_id,
-                        **({"forum": True} if automation.in_history else {}),
-                    },
-                    targets=("web",) if automation.local_only else ("web", "discord"),
-                    source=self.origin(row),
-                    conversation_id=row["conversation_id"],
-                )
-            else:
-                self._tell(
-                    automation, run_id, status, text, 0, conversation=row["conversation_id"], origin=self.origin(row)
-                )
+        with self.db.transaction():
+            self.db.execute(
+                "UPDATE automation_runs SET status = ?, finished_at = ?, summary = ? WHERE id = ?",
+                (status, now_iso(), text, run_id),
+            )
+            automation = self.find(row["automation_id"])
+            if automation is not None:
+                if row["waiting_since"]:
+                    self.events.publish(
+                        "ask",
+                        automation.name,
+                        text,
+                        payload={
+                            "conversation": row["conversation_id"],
+                            "stage": "closed" if closed else "finished",
+                            "run": run_id,
+                            **({"forum": True} if automation.in_history else {}),
+                        },
+                        targets=("web",) if automation.local_only else ("web", "discord"),
+                        source=self.origin(row),
+                        conversation_id=row["conversation_id"],
+                    )
+                else:
+                    self._tell(
+                        automation, run_id, status, text, 0, conversation=row["conversation_id"], origin=self.origin(row)
+                    )
         self.wake()
 
     def close_waiting(self, automation_id: int) -> bool:
@@ -1297,21 +1299,22 @@ class Automations(DueLoop):
         ):
             if self._remind_instant(parse_iso(run["waiting_since"]), zone(run["timezone"] or self.home_zone)) > now:
                 continue
-            self.db.execute("UPDATE automation_runs SET reminded_at = ? WHERE id = ?", (iso(now), run["id"]))
-            self.events.publish(
-                "ask",
-                run["name"],
-                "Still waiting for your answer: answer in the conversation to finish.",
-                payload={
-                    "conversation": run["conversation_id"],
-                    "stage": "reminder",
-                    "run": run["id"],
-                    **({"forum": True} if run["in_history"] else {}),
-                },
-                targets=("web",) if run["local_only"] else ("web", "discord"),
-                source=self.origin(run),
-                conversation_id=run["conversation_id"],
-            )
+            with self.db.transaction():
+                self.db.execute("UPDATE automation_runs SET reminded_at = ? WHERE id = ?", (iso(now), run["id"]))
+                self.events.publish(
+                    "ask",
+                    run["name"],
+                    "Still waiting for your answer: answer in the conversation to finish.",
+                    payload={
+                        "conversation": run["conversation_id"],
+                        "stage": "reminder",
+                        "run": run["id"],
+                        **({"forum": True} if run["in_history"] else {}),
+                    },
+                    targets=("web",) if run["local_only"] else ("web", "discord"),
+                    source=self.origin(run),
+                    conversation_id=run["conversation_id"],
+                )
 
     # ------------------------------------------------------------------
     # Looking
