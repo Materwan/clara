@@ -17,7 +17,6 @@ Moodle can call writes with the same token, and these tools have none: `Moodle.c
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import re
 from collections.abc import Callable
@@ -25,6 +24,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
+from .. import offload
 from ..gate.actions import Action
 from ..gate.outside import named, one_line
 from ..knowledge.ingest import IngestError, extract
@@ -560,7 +560,7 @@ async def _moodle_file_save(context: ToolContext, course: Any, file: Any, path: 
     if not name.lower().endswith(TEXT_DOCUMENTS):
         return f"{saved} {DATA}"
     try:
-        text = (await asyncio.to_thread(extract, safe_filename(item.name), data)).text
+        text = (await offload.run(extract, safe_filename(item.name), data)).text
         twin = await workspace.write(
             f"{name}.txt",
             text,

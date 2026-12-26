@@ -26,6 +26,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from xml.parsers import expat
 
+from .. import offload
 from .mail import clean_line, html_to_text
 from .web import Web, WebError
 
@@ -349,7 +350,7 @@ async def _feed(web: Web, address: str) -> Found:
     got = await _read(web, address)
     if got.cut:
         raise FeedError(TOO_BIG)
-    return Found(got.url, await asyncio.to_thread(parse_feed, got.body, got.url))
+    return Found(got.url, await offload.run(parse_feed, got.body, got.url))
 
 
 async def find(web: Web, text: str) -> Found:
@@ -372,12 +373,12 @@ async def _find(web: Web, address: str) -> Found:
     if not _is_page(got.kind, got.body):
         if got.cut:
             raise FeedError(TOO_BIG)
-        return Found(got.url, await asyncio.to_thread(parse_feed, got.body, got.url))
+        return Found(got.url, await offload.run(parse_feed, got.body, got.url))
     try:
         page = got.body[:HEAD_BYTES].decode(got.charset, errors="replace")
     except LookupError:  # a charset the page invented
         page = got.body[:HEAD_BYTES].decode("utf-8", errors="replace")
-    named = alternates(page, got.url)
+    named = await offload.run(alternates, page, got.url)
     if not named and (urlsplit(got.url).hostname or "").lower() in YOUTUBE_HOSTS:
         found = _CHANNEL_IN_PAGE.search(got.body)
         named = [YOUTUBE_FEED.format(found.group(1).decode())] if found else []

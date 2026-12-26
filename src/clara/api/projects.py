@@ -22,6 +22,7 @@ import binascii
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 
+from .. import offload
 from ..knowledge.github_snapshot import GitHubError, check_ref, parse_repo
 from ..knowledge.ingest import ExtractedFile, Skipped, expand, unpack
 from ..knowledge.projects import (
@@ -221,7 +222,7 @@ def _read_upload(files: list[UploadedFile]) -> tuple[list[ExtractedFile], list[S
 async def upload(project_id: int, body: Upload, request: Request) -> dict:
     _project(request, project_id)
     projects = services(request).projects
-    extracted, skipped = await asyncio.to_thread(_read_upload, body.files)
+    extracted, skipped = await offload.run(_read_upload, body.files)
     result = await asyncio.to_thread(projects.add, project_id, extracted)
     result = Added(result.added, result.replaced, skipped + result.skipped)
     return {**describe_added(result), "project": _details(request, project_id)}
@@ -256,7 +257,7 @@ async def _sync(request: Request, source: Source) -> Added:
     s = services(request)
     try:
         snapshot = await s.github_snapshots.snapshot(source.repo, source.ref, s.secrets.get("github_token") or "")
-        files, skipped = await asyncio.to_thread(unpack, snapshot.archive, source.folder, True)
+        files, skipped = await offload.run(unpack, snapshot.archive, source.folder, True)
     except (GitHubError, ValueError) as error:
         s.projects.source_failed(source, str(error))
         raise ApiError(502 if isinstance(error, GitHubError) else 422, str(error)) from None

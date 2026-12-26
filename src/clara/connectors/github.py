@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 import httpx
 
+from .. import offload
 from ..github_api import API, no_retry, rate_limited
 from ..github_api import REPO as REPO  # the Connections page checks names with it
 from ..github_api import headers as api_headers
@@ -165,7 +166,7 @@ class GitHub:
         if len(response.content) > MAX_FILE_BYTES:
             raise GitHubError(f"{path} is too big to read.")
         try:
-            found = extract(path, response.content)
+            found = await offload.run(extract, path, response.content)
         except IngestError as error:
             raise GitHubError(f"{path}: {error}.") from None
         return read_lines(path, found.text, start, end, max_chars)

@@ -291,6 +291,7 @@ async def test_a_vault_note_is_presented_once_the_second_brain_is_open(vaulted, 
     assert not [e for e in events if e["type"] == "present"]
     assert "open_second_brain first" in tool_texts(llm)[-1]
 
+    await vaulted.agent.drain_background()  # the title of the first turn takes its reply before the next are scripted
     vaulted.conversations.update(chat, vault_open=True)
     llm.replies = [calls(("present", {"path": "vault:Kayak"}), ("present", {"path": "vault:Nothing.md"})), "Here."]
     events = await run(vaulted, "now?", conversation=chat)

@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
+from .. import offload
 from ..automations.events import SourceEvent
 from ..automations.service import STALE_AFTER
 from ..gate.actions import Action, Decision, Situation
@@ -250,7 +251,7 @@ class Feeds:
         try:
             if got.cut:
                 raise FeedError(feed_parse.TOO_BIG)
-            feed = await asyncio.to_thread(parse_feed, got.body, got.url)  # a hostile document is slow: not on the loop
+            feed = await offload.run(parse_feed, got.body, got.url)  # a hostile document is slow: not on the loop
         except FeedError as error:
             self._failed(row, str(error))
             return

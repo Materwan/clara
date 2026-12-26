@@ -175,7 +175,7 @@ class Quiz:
 _MLANG_OPEN = re.compile(r"\{mlang[ \t]+[^{}]{0,40}\}", re.IGNORECASE)
 _MLANG_CLOSE = re.compile(r"\{mlang\}", re.IGNORECASE)
 _MLANG_STRAY = re.compile(r"\{mlang[^{}]{0,40}\}", re.IGNORECASE)
-_BREAKS = re.compile(r"<\s*/?\s*(?:br|p|div|li|ul|ol|tr|td|th|table|h[1-6])\b[^<>]*>", re.IGNORECASE)
+_BREAKS = re.compile(r"<[\s/]*(?:br|p|div|li|ul|ol|tr|td|th|table|h[1-6])\b[^<>]*>", re.IGNORECASE)
 _TAG = re.compile(r"<(?:/?[A-Za-z][^<>]*|!--.*?--)>", re.DOTALL)
 MAX_RAW_TEXT = 4000
 

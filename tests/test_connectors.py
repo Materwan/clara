@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 
 import httpx
@@ -235,6 +236,17 @@ async def test_vault_search_edit_move_and_delete(vault):
     log = vault.git.git("log", "--format=%s")
     assert "Clara: delete Projects/Roadmap.md" in log and "Clara: move Plans.md to Projects/Roadmap.md" in log
     assert "Clara: daily note" in await vault.daily("append", "met Paul") or (vault.root / "Daily").exists()
+
+
+async def test_vault_index_follows_changed_and_removed_notes(vault):
+    plans = vault.root / "Plans.md"
+    plans.write_text("# Plans\nSail in May.\n", encoding="utf-8")
+    os.utime(plans, (1, 1))  # a new modification time, whatever the clock's grain
+    (vault.root / "Ideas" / "Clara.md").unlink()
+    assert vault.reindex_sync() == 2 and vault.reindex_sync() == 0
+    assert [row["path"] for row in vault.db.all("SELECT path FROM vault_fts")] == ["Plans.md"]
+    assert "Plans.md" in await vault.search("may")
+    assert vault.reindex_sync(full=True) == 1
 
 
 # ----------------------------------------------------------------------

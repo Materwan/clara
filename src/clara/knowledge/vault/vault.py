@@ -20,11 +20,13 @@ import asyncio
 import json
 import os
 import re
+import threading
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from itertools import count
 from pathlib import Path
 
+from ... import offload
 from ...db import Database
 from ...memory.facts import fts_query
 from ...textutil import relative_parts
@@ -35,7 +37,8 @@ from .git import GitError, GitSync
 HIDDEN = ("_templates",)
 MAX_NOTE = 400_000
 SEARCH_LIMIT = 20
-LINK = re.compile(r"\[\[([^\]|#]+)(#[^\]|]*)?(\|[^\]]*)?\]\]")
+# linear on any text: the name stops at any `[`, a heading or an alias at the next `[[`
+LINK = re.compile(r"\[\[([^\[\]|#\n]+)(#(?:[^\[\]|\n]|\[(?!\[))*)?(\|(?:[^\[\]\n]|\[(?!\[))*)?\]\]")
 MOMENT = re.compile(r"\[[^\]]*\]|YYYY|YY|MM|M|DD|D|dddd|ddd")  # the tokens of Obsidian's date format
 BLOCK_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 CONVERSATION = re.compile(r"c[0-9a-f]{16}")  # a conversation's id (memory/conversations.py)
@@ -103,6 +106,7 @@ class Vault:
         self.git = git
         self.zone = zone
         self._lock = asyncio.Lock()
+        self._indexing = threading.Lock()  # one refresh of the index at a time
 
     # ------------------------------------------------------------------
     # Names
@@ -164,40 +168,51 @@ class Vault:
     # The index
     # ------------------------------------------------------------------
     def reindex_sync(self, full: bool = False) -> int:
-        known = {row["path"]: row["mtime"] for row in self.db.all("SELECT path, mtime FROM vault_notes")}
-        present = set()
-        changed = 0
-        with self.db.transaction() as tx:
-            if full:
-                tx.execute("DELETE FROM vault_notes")
-                tx.execute("DELETE FROM vault_fts")
-                known = {}
+        # the walk and the reads are outside the transaction: it holds the database, which the event loop waits for
+        with self._indexing:
+            known = (
+                {}
+                if full
+                else {row["path"]: row["mtime"] for row in self.db.all("SELECT path, mtime FROM vault_notes")}
+            )
+            present = set()
+            changed = []
             for path in self.notes():
                 present.add(path)
                 file = self.root / path
                 try:
                     stat = file.stat()
+                    if known.get(path) == stat.st_mtime:
+                        continue
+                    text = file.read_text(encoding="utf-8", errors="replace")[:MAX_NOTE]
                 except OSError:
                     continue
-                if known.get(path) == stat.st_mtime:
-                    continue
-                text = file.read_text(encoding="utf-8", errors="replace")[:MAX_NOTE]
-                title = Path(path).stem
-                tx.execute("DELETE FROM vault_fts WHERE path = ?", (path,))
-                tx.execute("INSERT INTO vault_fts (path, title, body) VALUES (?, ?, ?)", (path, title, text))
-                tx.execute(
-                    "INSERT OR REPLACE INTO vault_notes (path, title, mtime, size) VALUES (?, ?, ?, ?)",
-                    (path, title, stat.st_mtime, stat.st_size),
-                )
-                changed += 1
-            for gone in set(known) - present:
-                tx.execute("DELETE FROM vault_notes WHERE path = ?", (gone,))
-                tx.execute("DELETE FROM vault_fts WHERE path = ?", (gone,))
-                changed += 1
-        return changed
+                changed.append((path, Path(path).stem, text, stat.st_mtime, stat.st_size))
+            gone = set(known) - present
+            if not (full or changed or gone):
+                return 0
+            with self.db.transaction() as tx:
+                if full:
+                    tx.execute("DELETE FROM vault_notes")
+                    tx.execute("DELETE FROM vault_fts")
+                # `path` is not indexed in vault_fts: each DELETE scans it whole, so the old rows go in a few statements
+                stale = [*gone, *(note[0] for note in changed if note[0] in known)]
+                for start in range(0, len(stale), 500):
+                    batch = stale[start : start + 500]
+                    marks = ",".join("?" * len(batch))
+                    tx.execute(f"DELETE FROM vault_fts WHERE path IN ({marks})", batch)
+                for path in gone:
+                    tx.execute("DELETE FROM vault_notes WHERE path = ?", (path,))
+                for path, title, text, mtime, size in changed:
+                    tx.execute("INSERT INTO vault_fts (path, title, body) VALUES (?, ?, ?)", (path, title, text))
+                    tx.execute(
+                        "INSERT OR REPLACE INTO vault_notes (path, title, mtime, size) VALUES (?, ?, ?, ?)",
+                        (path, title, mtime, size),
+                    )
+        return len(changed) + len(gone)
 
     async def reindex(self, full: bool = False) -> int:
-        return await asyncio.to_thread(self.reindex_sync, full)
+        return await offload.run(self.reindex_sync, full)
 
     # ------------------------------------------------------------------
     # Reading
@@ -220,7 +235,7 @@ class Vault:
 
     async def read(self, note: str, start: int, max_chars: int) -> str:
         await asyncio.to_thread(self.git.pull)
-        path = self.find(note)
+        path = await offload.run(self.find, note)
         text = (self.root / path).read_text(encoding="utf-8", errors="replace")
         return read_lines(path, text, start, None, max_chars)
 
@@ -264,7 +279,7 @@ class Vault:
                 file.write_text(content, encoding="utf-8")
                 await self._commit([path], f"Clara: create {path}", conversation)
                 return f"Created {path}."
-            path = self.find(note)
+            path = await offload.run(self.find, note)
             file = self.root / path
             if mode == "replace":
                 file.write_text(content, encoding="utf-8")
@@ -291,7 +306,7 @@ class Vault:
     ) -> str:
         async with self._lock:
             await asyncio.to_thread(self.git.pull, True)
-            path = self.find(note)
+            path = await offload.run(self.find, note)
             file = self.root / path
             text = file.read_text(encoding="utf-8")
             if append:
@@ -415,7 +430,7 @@ class Vault:
             await asyncio.to_thread(self.git.pull, True)
             path = self.daily_path(day)
             file = self.root / path
-            body, dropped = self.clean_links(body)
+            body, dropped = await offload.run(self.clean_links, body)
             text = file.read_text(encoding="utf-8") if file.exists() else self._daily_template(day)
             written = f"{start}\n{body}\n{end}"
             if start in text and end in text:
@@ -546,33 +561,50 @@ class Vault:
     async def move(self, note: str, destination: str, *, conversation: str = "") -> str:
         async with self._lock:
             await asyncio.to_thread(self.git.pull, True)
-            source = self.find(note)
+            source = await offload.run(self.find, note)
             target = self.clean(destination)
             if (self.root / target).exists():
                 raise VaultError(f"{target} exists already.")
+
+            async def rename() -> list[str]:
+                changed = await offload.run(self._rename, source, target)
+                await self._commit(changed, f"Clara: move {source} to {target}", conversation)
+                return changed
+
+            # a stopped turn does not stop the thread: the commit is still made, and the lock held until then
+            work = asyncio.ensure_future(rename())
+            try:
+                changed = await asyncio.shield(work)
+            except asyncio.CancelledError:
+                await work
+                raise
+        links = len(changed) - 2
+        return f"Moved {source} to {target}" + (f"; updated links in {links} note(s)." if links else ".")
+
+    def _rename(self, source: str, target: str) -> list[str]:
+        """Rename a note and rewrite the links to it. The paths touched, the old and new names first."""
+        with self.git.lock:  # no pull or push between the rename and the links
             (self.root / target).parent.mkdir(parents=True, exist_ok=True)
             os.replace(self.root / source, self.root / target)
             old_name, new_name = Path(source).stem, Path(target).stem
             old_full, new_full = source[:-3], target[:-3]
+
+            def relink(match: re.Match) -> str:
+                name = match.group(1).strip()
+                if name in (old_name, old_full):
+                    replacement = new_full if "/" in name else new_name  # a bare name stays a bare name
+                    return f"[[{replacement}{match.group(2) or ''}{match.group(3) or ''}]]"
+                return match.group(0)
+
             changed = [source, target]
             for path in self.notes():
                 file = self.root / path
                 text = file.read_text(encoding="utf-8", errors="replace")
-
-                def relink(match: re.Match) -> str:
-                    name = match.group(1).strip()
-                    if name in (old_name, old_full):
-                        replacement = new_full if "/" in name else new_name  # a bare name stays a bare name
-                        return f"[[{replacement}{match.group(2) or ''}{match.group(3) or ''}]]"
-                    return match.group(0)
-
                 updated = LINK.sub(relink, text)
                 if updated != text:
                     file.write_text(updated, encoding="utf-8")
                     changed.append(path)
-            await self._commit(changed, f"Clara: move {source} to {target}", conversation)
-        links = len(changed) - 2
-        return f"Moved {source} to {target}" + (f"; updated links in {links} note(s)." if links else ".")
+        return changed
 
     # ------------------------------------------------------------------
     # What the prompt and the console say

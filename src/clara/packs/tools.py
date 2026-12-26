@@ -17,6 +17,7 @@ import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from .. import offload
 from ..connectors.drive import DriveError
 from ..connectors.seen import say
 from ..events import delivery
@@ -204,7 +205,7 @@ async def _daily_notes(context: ToolContext, start: str, end: str = "", max_char
     while day <= last:
         file = vault.root / vault.daily_path(day)
         if file.is_file():
-            text = file.read_text(encoding="utf-8", errors="replace").strip()
+            text = (await offload.run(file.read_text, encoding="utf-8", errors="replace")).strip()
             text = (
                 text if len(text) <= each else text[:each].rsplit("\n", 1)[0] + "\n[… la suite est omise : vault_read]"
             )

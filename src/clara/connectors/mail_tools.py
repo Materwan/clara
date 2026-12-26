@@ -26,12 +26,12 @@ restore from the Trash is approved. Nothing here archives or empties the Trash.
 
 from __future__ import annotations
 
-import asyncio
 import os
 import re
 from dataclasses import dataclass
 from typing import Any
 
+from .. import offload
 from ..agent.reader import ReaderError
 from ..gate.actions import Action
 from ..gate.outside import named
@@ -403,7 +403,7 @@ async def _mail_attachment_read(
             f"Attachment {attachment} is {human(len(data))}: too big to read as text (save it, or ask the person)."
         )
     try:
-        text = (await asyncio.to_thread(extract, safe_filename(info.name), data)).text
+        text = (await offload.run(extract, safe_filename(info.name), data)).text
     except IngestError as error:
         raise ToolError(
             f"Attachment {attachment}: {error}. (Text, code, PDF and Word files can be read; mail_attachment_save keeps any file.)"

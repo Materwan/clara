@@ -28,6 +28,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
+from .. import offload
 from ..htmltext import BLOCKS, SKIPPED, SkippingParser
 from ..knowledge.ingest import IngestError, extract
 
@@ -419,7 +420,7 @@ class Web:
 
     async def fetch(self, url: str) -> Page:
         got = await self.get(url)
-        return self._page(got.url, got.kind, got.body, got.charset)
+        return await offload.run(self._page, got.url, got.kind, got.body, got.charset)
 
     @staticmethod
     def _page(url: str, kind: str, body: bytes, charset: str) -> Page:

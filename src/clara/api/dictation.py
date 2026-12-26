@@ -126,7 +126,8 @@ async def dictate(
 
     # the request is a typed message's, with the client's name as its label
     chat = dataclasses.replace(
-        chat_request(ChatBody(message=text, conversation=target, keep_running=True), request, wait=True), client=client
+        await chat_request(ChatBody(message=text, conversation=target, keep_running=True), request, wait=True),
+        client=client,
     )
     try:
         plan = s.agent.plan(chat)  # what fails before the run is a plain HTTP error

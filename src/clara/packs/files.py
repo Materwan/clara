@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
+from .. import offload
 from ..knowledge.ingest import IngestError
 from ..knowledge.ingest import extract as extract_document
 from ..knowledge.projects import read_lines
@@ -315,7 +316,7 @@ class FilesReader:
         if vault is None:
             raise ValueError("There is no vault.")
         try:
-            note = vault.find(path)
+            note = await offload.run(vault.find, path)
         except VaultError:
             # a deleted note: its diff is still in git; clean() still refuses hidden folders and links
             note = vault.clean(path, must_be_note=False)

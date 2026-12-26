@@ -383,6 +383,7 @@ Medium (days; several modules):
   **Done on `feat/route-scopes` (2026-12-26):** `needs()` in `api/common.py`, `tests/test_route_scopes.py`; API-2 was done on 2026-12-01.
 - One helper to move slow work off the event loop (attachments, HTML and PDF, vault walks, size walks), and RE2 for every regex a
   model or a stranger supplies (theme 4).
+  **Done on `feat/off-loop` (2026-12-26):** `clara/offload.py`, `tests/test_offload.py`; `ws_search` and `search_project` were already on RE2.
 - The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
   that cannot show it whole disables Allow and points to the web site, as the phone already does.
 - Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.

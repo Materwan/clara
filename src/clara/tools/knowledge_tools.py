@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
+from .. import offload
 from ..knowledge.attachments import Image, picture_frames
 from ..knowledge.ingest import IngestError
 from ..knowledge.ingest import extract as extract_document
@@ -72,8 +73,9 @@ def _read_project_file(context: ToolContext, path: str, start_line: Any = 1, end
     )
 
 
-def _search_project(context: ToolContext, query: str, folder: str = "", regex: Any = False) -> str:
-    return context.services.projects.search(_project(context), str(query), str(folder or ""), flag(regex))
+async def _search_project(context: ToolContext, query: str, folder: str = "", regex: Any = False) -> str:
+    search = context.services.projects.search
+    return await offload.run(search, _project(context), str(query), str(folder or ""), flag(regex))
 
 
 def _qcm(context: ToolContext, questions: Any, title: str = "") -> str:

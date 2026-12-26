@@ -15,7 +15,6 @@ the side-jobs model, or, when that fails, their excerpts are cut shorter.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable
@@ -23,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
+from .. import offload
 from ..memory.conversations import NOT_RAN
 from ..textutil import cut
 from ..timekeeping import DONE, OPEN
@@ -309,8 +309,10 @@ class HistoryReader:
         s = self.s
         tz = zone(tz_name)
         start, end = day_bounds(day, tz_name)
-        index = await asyncio.to_thread(s.vault.index) if s.vault is not None else None
-        parts = [self._part(row, start, end, tz, index) for row in self._rows(start, end, viewer_local_only, exclude)]
+        index = await offload.run(s.vault.index) if s.vault is not None else None
+        rows = self._rows(start, end, viewer_local_only, exclude)
+        # looking for every note's name in every conversation is slow; `_part` only reads
+        parts = await offload.run(lambda: [self._part(row, start, end, tz, index) for row in rows])
         room = max(MIN_ROOM, budget)
         texts = [part.render(CAPS[0]) for part in parts]
         summarised = 0

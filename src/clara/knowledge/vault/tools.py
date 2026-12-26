@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ... import offload
 from ...gate.actions import Action
 from ...gate.outside import with_text
 from ...secretscan import secret_kinds
@@ -48,7 +49,7 @@ async def _open(context: ToolContext) -> str:
     vault = _vault(context)
     if context.turn.conversation_id:
         context.services.conversations.update(context.turn.conversation_id, vault_open=True)
-    return vault.prompt_block() + "\nThe vault_* tools are now yours for this conversation."
+    return await offload.run(vault.prompt_block) + "\nThe vault_* tools are now yours for this conversation."
 
 
 async def _search(context: ToolContext, query: str, folder: str = "", limit: Any = None) -> str:
@@ -67,9 +68,10 @@ async def _read(context: ToolContext, note: str, start_line: Any = 1) -> str:
         raise ToolError(str(error)) from None
 
 
-def _list(context: ToolContext, folder: str = "", depth: Any = 2) -> str:
+async def _list(context: ToolContext, folder: str = "", depth: Any = 2) -> str:
     try:
-        return _vault(context).listing(str(folder or ""), optional_number(depth, "depth") or 2)
+        deep = optional_number(depth, "depth") or 2
+        return await offload.run(_vault(context).listing, str(folder or ""), deep)
     except VaultError as error:
         raise ToolError(str(error)) from None
 

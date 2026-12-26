@@ -25,6 +25,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from .. import offload
 from ..gate.outside import named
 from ..http_retry import retrying
 from ..knowledge.ingest import IngestError, extract
@@ -279,7 +280,7 @@ class Drive:
                 raise DriveError(f"{name} is too big to read.")
             response = await self.request("GET", f"{API}/files/{file_id}", params={"alt": "media"})
             try:
-                text = extract(name, response.content).text
+                text = (await offload.run(extract, name, response.content)).text
             except IngestError as error:
                 raise DriveError(f"{name}: {error}.") from None
         return read_lines(name, text, start, None, max_chars)

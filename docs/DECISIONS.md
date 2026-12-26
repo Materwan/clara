@@ -1187,3 +1187,15 @@ The rest of audit finding API-1: the approval scope was checked by a call inside
 | **Every other route keeps the rule it had**, declared. What depends on the request stays in the handler: a mode named in a new conversation or a chat (`settable`), `fire` on a trusted source, the workspace's own trust of a file you write, the token's kind, the level of an approval | No recorded decision is reversed | the handlers |
 | **The 403 now comes before the body is validated** (and before a 404 or a 409 of the handler) | The check is a dependency | — |
 | **`safe` is declared by no route today** | No rule was « all or safe » | — |
+
+## Slow work off the event loop (2026-12-26)
+
+Audit theme 4: one event loop serves everything, and nothing said where parsing and tree walks run.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **One helper, `offload.run(fn, …)`, on its own pool of 4 threads**, for parsing (attachments, HTML, PDF, Word, feeds, zips) and tree walks (vault, workspace listing, search and size) | The owner's choice. A bounded pool keeps a burst of big files from taking every thread, and the pool of `asyncio.to_thread` stays for git, the database jobs and the network | `offload.py` |
+| **A thread is given work that only reads; the one that writes (`vault_move`) is shielded** and holds the vault's git lock | A thread cannot be stopped: a cancelled turn would otherwise release the vault lock mid-rewrite and leave it uncommitted | `knowledge/vault/vault.py` |
+| **The vault index walks and reads outside its transaction**, one refresh at a time | The transaction holds the one database connection, which the loop waits for | `Vault.reindex_sync` |
+| **Threads do not help against a backtracking `re`** (it keeps the GIL): such a pattern is made linear, and a pattern the model writes runs on RE2 (already the case for `ws_search` and `search_project`) | — | `vault.LINK`, `moodle._BREAKS` |
+| **The quarantine check of a workspace file stays on the loop** (it hashes the file) | Its answer must still hold when the text is read; a thread would let a write slip in between | `workspace/provenance.py` |

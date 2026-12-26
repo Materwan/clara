@@ -54,6 +54,7 @@ from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING
 
+from .. import offload
 from ..gate.approvals import DENIED, resume_message
 from ..gate.outside import one_line
 from ..knowledge.attachments import Attached, Image, without_documents
@@ -606,12 +607,16 @@ class Agent:
             )
         return ("## Approval requests\n" + "\n".join(parts) if parts else ""), [item.id for item in ended]
 
-    def build_messages(self, request: ChatRequest, plan: TurnPlan) -> tuple[list[dict], list[int]]:
+    async def build_messages(self, request: ChatRequest, plan: TurnPlan) -> tuple[list[dict], list[int]]:
         """The prompt of a turn, and the ids of the ended approvals it tells the model about."""
         state = plan.state
         conversation = plan.conversation
         now = self._clock(state.timezone)
         messages: list[dict] = []
+        # first, so that nothing read below can change while the vault is walked
+        vault = ""
+        if not request.ephemeral and self.vault_prompt is not None and conversation is not None:
+            vault = await offload.run(self.vault_prompt) if conversation.vault_open else self.vault_closed_block
         told: list[int] = []
         if request.ephemeral:
             if request.instructions.strip():
@@ -624,9 +629,6 @@ class Agent:
             if state.project_id is not None:
                 context = self.s.projects.context(state.project_id, plan.choice.window)
                 project = context.text if context else ""
-            vault = ""
-            if self.vault_prompt is not None and conversation is not None:
-                vault = self.vault_prompt() if conversation.vault_open else self.vault_closed_block
             news, told = self._news_block(conversation.id) if conversation else ("", [])
             files = (
                 self._files_context(conversation.id) if conversation and CONVERSATION_FILE_TOOLS - plan.hidden else ""
@@ -854,7 +856,7 @@ class Agent:
                         log.warning("compaction of %s before the turn failed: %s", conversation.id, error)
                         yield {"type": "warning", "message": f"Could not compact the conversation: {error}"}
                     plan = replace(plan, conversation=self.s.conversations.get(conversation.id))
-                messages, told = self.build_messages(request, plan)
+                messages, told = await self.build_messages(request, plan)
                 fixed_tokens = estimate_prompt_tokens(messages[:1], schemas)
                 round_number = 0  # rounds of calls: what she says with no call, and a resume, take none
                 while True:
@@ -877,7 +879,7 @@ class Agent:
                         schemas, names = self._offered(request, plan)
                         if self.vault_prompt is not None and fresh is not None and fresh.vault_open:
                             messages[0]["content"] = messages[0]["content"].replace(
-                                self.vault_closed_block, self.vault_prompt()
+                                self.vault_closed_block, await offload.run(self.vault_prompt)
                             )
                     if state.pictures:
                         messages.append(self._pictures_message(state.pictures, choice))
@@ -893,7 +895,7 @@ class Agent:
                         schemas, names = self._offered(request, plan)
                         if self.vault_prompt is not None:
                             messages[0]["content"] = messages[0]["content"].replace(
-                                self.vault_closed_block, self.vault_prompt()
+                                self.vault_closed_block, await offload.run(self.vault_prompt)
                             )
                     waiting = state.background.waiting_event()
                     if waiting is not None:
@@ -1638,7 +1640,7 @@ class Agent:
                     break
                 yield {"type": "compacted", "before": before, "after": after}
                 refreshed = replace(plan, conversation=self.s.conversations.get(conversation.id))
-                messages[:] = self.build_messages(request, refreshed)[0]
+                messages[:] = (await self.build_messages(request, refreshed))[0]
                 size = estimate_prompt_tokens(messages, schemas)
                 if size <= limit:
                     return

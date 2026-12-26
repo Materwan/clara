@@ -19,9 +19,9 @@ the conversation. The person trusts a file on the web site; a tool never does.
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
+from .. import offload
 from ..agent.reader import ReaderError
 from ..gate.actions import Action
 from ..gate.outside import with_text
@@ -66,9 +66,10 @@ def _message(context: ToolContext, tool: str, summary: str) -> str:
 # ----------------------------------------------------------------------
 # Reading
 # ----------------------------------------------------------------------
-def _ws_list(context: ToolContext, path: str = "", depth: Any = 2) -> str:
+async def _ws_list(context: ToolContext, path: str = "", depth: Any = 2) -> str:
     try:
-        entries = _workspace(context).listing(_path(path), max(1, min(optional_number(depth, "depth") or 2, 6)))
+        deep = max(1, min(optional_number(depth, "depth") or 2, 6))
+        entries = await offload.run(_workspace(context).listing, _path(path), deep)
     except (WorkspaceError, PathError) as error:
         raise ToolError(str(error)) from None
     if not entries:
@@ -135,9 +136,7 @@ async def _ws_read(context: ToolContext, path: str, start_line: Any = 1, end_lin
 
 async def _ws_search(context: ToolContext, query: str, path: str = "", regex: Any = False, glob: str = "") -> str:
     try:
-        found = await asyncio.to_thread(
-            _workspace(context).search, str(query), _path(path), flag(regex), str(glob or "")
-        )
+        found = await offload.run(_workspace(context).search, str(query), _path(path), flag(regex), str(glob or ""))
     except (WorkspaceError, PathError) as error:
         raise ToolError(str(error)) from None
     if not found:
@@ -296,7 +295,7 @@ async def _present(context: ToolContext, path: str) -> str:
         elif kind == present.VAULT:
             if not present.vault_open(s, conversation):
                 raise ToolError("The second brain is not open in this conversation: open_second_brain first.")
-            card = present.vault_card(s, ref, what)
+            card = await offload.run(present.vault_card, s, ref, what)
         else:
             card = present.workspace_card(s, ref)
             if not present.granted(s, conversation):  # the pack lets her present any file; without it, only her own

@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
+from .. import offload
 from ..agent.runs import AlreadyRunning, Run
 from ..agent.turn import ChatRequest
 from ..knowledge import ingest
@@ -118,14 +119,14 @@ def _skill_command(body: ChatBody, request: Request, files: tuple[Attached, ...]
     return found.text, found.shown + attached
 
 
-def chat_request(body: ChatBody, request: Request, wait: bool) -> ChatRequest:
+async def chat_request(body: ChatBody, request: Request, wait: bool) -> ChatRequest:
     who = caller(request)
-    files = _files(body)
+    files = await offload.run(_files, body) if body.attachments else ()
     if not body.message.strip() and not files:
         raise ApiError(422, "The message is empty.")
     message, shown = _skill_command(body, request, files)
     try:
-        prepared = prepare(message, files)
+        prepared = await offload.run(prepare, message, files) if files else prepare(message, files)
     except FileError as error:
         raise ApiError(422, str(error)) from None
     if body.project is not None and services(request).projects.get(body.project) is None:
@@ -175,7 +176,7 @@ async def chat_stream(body: ChatBody, request: Request):
         raise ApiError(422, "keep_running cannot carry client tools: they need the client to stay.")
     if body.keep_running and body.conversation and agent.runs.of(body.conversation) is not None:
         raise ApiError(409, "Clara is already answering in this conversation: follow it, or stop it.")
-    chat = chat_request(body, request, wait=True)
+    chat = await chat_request(body, request, wait=True)
     try:
         plan = agent.plan(chat)  # what fails before streaming is a plain HTTP error
     except Exception as error:
@@ -265,7 +266,7 @@ async def message_during_wait(conversation_id: str, body: WaitMessage, request: 
 async def chat_once(body: ChatBody, request: Request) -> dict:
     refuse_when_stopping(request)
     agent = services(request).agent
-    chat = chat_request(body, request, wait=False)
+    chat = await chat_request(body, request, wait=False)
     done: dict = {}
     approvals: list[dict] = []
     try:

@@ -25,6 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import offload
 from ..knowledge.projects import search_pattern
 from ..textutil import cut
 from .paths import PathError, clean, open_read, open_write, resolve
@@ -205,7 +206,7 @@ class Workspace:
 
     async def commit(self, message: str) -> str:
         """Commit everything changed; the new commit's id ('' when nothing changed)."""
-        await asyncio.to_thread(self._untrack_repos)
+        await offload.run(self._untrack_repos)
         # --force: a `.gitignore` a script wrote must not keep a file out of the history, the undo and the provenance marks
         await self.git("add", "-A", "--force")
         await asyncio.to_thread(self._drop_gitlinks)  # a repository planted after the walk (a script in the other slot)
@@ -365,9 +366,7 @@ class Workspace:
                 for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
                     if pattern.search(line):
                         text = line.strip()
-                        matches.append(
-                            f"{shown}:{number}: {cut(text, SEARCH_LINE)}"
-                        )
+                        matches.append(f"{shown}:{number}: {cut(text, SEARCH_LINE)}")
                         if len(matches) >= SEARCH_MAX_MATCHES:
                             return matches
         return matches
@@ -472,7 +471,7 @@ class Workspace:
                 raise WorkspaceError(f"{name} is a folder.")
             if existed and not overwrite:
                 raise WorkspaceError(f"{name} exists already: use overwrite (it replaces the whole file) or ws_edit.")
-            self._room(len(data), path.stat().st_size if existed else 0)
+            await offload.run(self._room, len(data), path.stat().st_size if existed else 0)
             self._make_parents(path)
             descriptor = open_write(path, create_only=not existed)
             with os.fdopen(descriptor, "wb") as handle:
@@ -500,7 +499,7 @@ class Workspace:
                 raise WorkspaceError(f"old_text is in {name} {count} times: add the lines around it, or replace_all.")
             updated = text.replace(old, new) if replace_all else text.replace(old, new, 1)
             data = updated.encode("utf-8", errors="surrogateescape")
-            self._room(len(data), len(raw))
+            await offload.run(self._room, len(data), len(raw))
             path = resolve(self.root, name, must_exist=True)
             descriptor = open_write(path)
             with os.fdopen(descriptor, "wb") as handle:

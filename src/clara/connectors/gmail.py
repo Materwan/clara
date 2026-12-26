@@ -27,6 +27,7 @@ from urllib.parse import quote, urlencode
 
 import httpx
 
+from .. import offload
 from .drive import AUTH_URL, DriveError, GoogleAuth
 from .mail import (
     LISTING_MAX,
@@ -281,7 +282,7 @@ class Gmail(MailClient):
         return await self.json("GET", f"{API}/messages/{quote(message, safe='')}", params={"format": "full"})
 
     async def read(self, message: str) -> Message:
-        return message_of(await self.raw(message))
+        return await offload.run(message_of, await self.raw(message))
 
     async def attachment(self, message: str, attachment: str) -> tuple[Attachment, bytes]:
         raw = await self.raw(message)
