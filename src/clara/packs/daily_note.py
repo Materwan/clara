@@ -13,6 +13,8 @@ import logging
 from datetime import datetime, time
 from typing import TYPE_CHECKING
 
+from ..gate.actions import Action
+from ..gate.modes import Line, ModeError
 from ..timeutil import iso, now_iso, resolve_local, zone
 
 if TYPE_CHECKING:
@@ -23,8 +25,10 @@ log = logging.getLogger(__name__)
 NAME = "Bilan du jour"
 AT = "23:59"
 SEED_KEY = "daily_note_schedule"
-MODE = "Daily note"  # the mode that gives its runs these packs; its verdicts are the default mode's
+MODE = "Daily note"  # the mode that gives its runs these packs; its verdicts are the default mode's, but for WRITE_TOOL
 PACKS = ["second_brain", "day_conversations", "day_activity", "files_created", "ask_person", "discord_thread"]
+WRITE_KEY = "daily_note_tainted_write"
+WRITE_TOOL = "vault_daily_block"
 LEGACY = {"asked": "waiting", "written": "ok", "closed": "closed", "failed": "failed", "skipped": "skipped"}
 
 PROMPT = """\
@@ -97,9 +101,47 @@ def _free(s: Services, name: str) -> str:
     return candidate
 
 
+def _approve_write(s: Services) -> None:
+    """Once: in the mode Clara made for the daily note, writing the note stays approved after outside content (a day read
+    back is tainted most days). A mode that is yours, shared, or already says something about this write is left alone."""
+    if s.db.one("SELECT 1 FROM settings WHERE key = ?", (WRITE_KEY,)):
+        return
+    row = s.db.one("SELECT value FROM settings WHERE key = ?", (SEED_KEY,))
+    automation = s.automations.find(json.loads(row["value"])) if row else None
+    mode = s.modes.get(automation.mode) if automation else None
+    write = Action(WRITE_TOOL, "write", "vault_write", ("vault:daily",), "")
+    default = s.modes.default.best(write, False)
+    if (
+        automation is not None
+        and mode is not None
+        # the names `seed` and migration 0043 gave it, with its packs (0043 added `web`, to refuse it)
+        and mode.name.startswith((MODE, NAME))
+        and set(PACKS) <= set(mode.packs) <= {*PACKS, "web"}
+        # used by nothing else: a line here would loosen that too
+        and s.modes.uses(mode.name)["automations"] == 1
+        and not s.modes.uses(mode.name)["projects"]
+        and not s.modes.uses(mode.name)["conversations"]
+        # nothing you wrote about this write: its tool, its class or its target
+        and not any(line.matches(write, False) or line.matches(write, True) for line in mode.lines)
+        # the line also says `approve` for a normal turn: only where the default mode already does
+        and default is not None
+        and default.verdict == "approve"
+    ):
+        try:
+            s.modes.set_line(mode.name, Line("approve", tool=WRITE_TOOL))
+        except ModeError as error:  # an old line of the mode is not valid any more: the card shows, the server starts
+            log.warning("mode “%s” was not changed: %s", mode.name, error)
+        else:
+            s.modes.log(mode.name, f"the server approved {WRITE_TOOL} after outside content in the mode {mode.name}")
+    s.db.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, 'true', ?)", (WRITE_KEY, now_iso()))
+
+
 def seed(s: Services) -> int | None:
     """Make the daily-note automation, once, when there is a vault. Returns its id, or None when nothing was done."""
-    if s.vault is None or s.db.one("SELECT 1 FROM settings WHERE key = ?", (SEED_KEY,)):
+    if s.vault is None:
+        return None
+    if s.db.one("SELECT 1 FROM settings WHERE key = ?", (SEED_KEY,)):
+        _approve_write(s)  # an install made before this
         return None
     tz = s.settings.timezone
     hour, minute = AT.split(":")
@@ -120,6 +162,7 @@ def seed(s: Services) -> int | None:
         "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)",
         (SEED_KEY, json.dumps(automation.id), now_iso()),
     )
+    _approve_write(s)
     log.info(
         "made the automation “%s” (every day at %s)%s",
         NAME,

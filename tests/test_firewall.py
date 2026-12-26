@@ -17,10 +17,13 @@ from clara.agent.model import ModelTimeout
 from clara.agent.reader import SHAPES, ReaderError, Report, check
 from clara.agent.turn import ChatRequest, normal_url
 from clara.connectors.web import Page
+from clara.db.connection import connect
+from clara.db.migrate import _apply, migrations
 from clara.egress import PrivateText
 from clara.gate import Situation
 from clara.knowledge.ingest import ExtractedFile
 from clara.llm.types import LlmError
+from clara.memory.conversations import TurnRow
 from clara.ops.alerts import Alerts
 from clara.textutil import json_object
 from clara.tools.base import ToolContext, TurnState
@@ -1346,3 +1349,92 @@ async def test_uploaded_files_in_the_prompt_do_not_taint(services, llm):
     events = [event async for event in services.agent.turn(ChatRequest("hello", client="web", project=project.id))]
     chat = next(event for event in events if "conversation" in event)["conversation"]
     assert not services.conversations.is_tainted(chat)
+
+
+# ----------------------------------------------------------------------
+# Reading earlier conversations back
+# ----------------------------------------------------------------------
+def earlier(services, *, tainted: bool, title: str = "Earlier") -> str:
+    """A conversation of today, tainted by a tool's past result (no row of `conversation_taint`) or not."""
+    store = services.conversations
+    cid = store.create("cli", title=title).id
+    read = [TurnRow("tool", "a page", tool_name="web_fetch")] if tainted else []
+    store.add_turn(cid, "about the zebra crossing", [*read, TurnRow("assistant", "the zebra page says so")], client="cli")
+    return cid
+
+
+HISTORY_CALLS = [
+    ("search_history", lambda cid: {"query": "zebra"}),
+    ("day_conversations", lambda cid: {"date": "today"}),
+    ("read_conversation", lambda cid: {"conversation": cid}),
+]
+
+
+@pytest.mark.parametrize(("name", "arguments"), HISTORY_CALLS)
+@pytest.mark.parametrize("tainted", [False, True])
+async def test_the_history_tools_taint_the_conversation_when_what_they_return_is_tainted(services, name, arguments, tainted):
+    other = earlier(services, tainted=tainted)
+    chat = services.conversations.create("cli").id
+    ctx = context(services, conversation=chat)
+    assert "zebra" in (await call(services, name, arguments(other), ctx)).text  # not hidden, not rewritten
+    assert ctx.turn.tainted == services.agent.starts_tainted(chat) == tainted
+
+
+async def test_a_match_on_an_abandoned_branch_counts_its_taint(services):
+    other = earlier(services, tainted=True)
+    services.db.execute("UPDATE messages SET active = 0 WHERE conversation_id = ?", (other,))
+    ctx = context(services, conversation=services.conversations.create("cli").id)
+    await call(services, "search_history", {"query": "zebra"}, ctx)
+    assert ctx.turn.tainted
+
+
+@pytest.mark.parametrize(("event_ids", "of_tainted", "expected"), [
+    ("[]", False, False), ("[]", True, True), ("[1]", None, True),  # None: a run that only notified, no conversation
+])
+async def test_day_activity_taints_on_the_summary_of_a_tainted_run(services, event_ids, of_tainted, expected):
+    automation = services.automations.create("Watch", {"type": "cron", "expr": "0 9 * * *"}, prompt="x")
+    run_in = None if of_tainted is None else earlier(services, tainted=of_tainted)
+    at = "2026-10-18T10:00:00+00:00"
+    services.db.execute(
+        "INSERT INTO automation_runs (automation_id, due_at, event_ids, status, summary, queued_at, finished_at,"
+        " conversation_id) VALUES (?, ?, ?, 'ok', 'the summary', ?, ?, ?)",
+        (automation.id, at, event_ids, at, at, run_in))
+    ctx = context(services, conversation=services.conversations.create("cli").id)
+    assert "the summary" in (await call(services, "day_activity", {"date": "2026-10-18"}, ctx)).text
+    assert ctx.turn.tainted == expected
+
+
+@pytest.mark.parametrize("tainted", [False, True])
+async def test_the_files_sent_in_a_tainted_conversation_taint_their_reader(services, tainted):
+    other = earlier(services, tainted=tainted)
+    services.db.execute(
+        "INSERT INTO conversation_files (conversation_id, name, mime, kind, size, digest, data, created_at)"
+        " VALUES (?, 'zebra.txt', 'text/plain', 'text', 5, 'd', ?, '2026-10-18T10:00:00+00:00')", (other, b"zebra"))
+    number = services.db.value("SELECT MAX(id) FROM conversation_files")
+    for name, arguments in (("files_created", {"date": "2026-10-18", "source": "attached"}),
+                            ("read_created_file", {"ref": f"attached:{number}"})):
+        ctx = context(services, conversation=services.conversations.create("cli").id)
+        assert "zebra" in (await call(services, name, arguments, ctx)).text
+        assert ctx.turn.tainted == tainted, name
+
+
+def test_the_migration_marks_the_conversations_of_the_runs_an_event_started(tmp_path):
+    connection = connect(tmp_path / "clara.db")
+    for migration in migrations()[:43]:
+        _apply(connection, migration)
+    at = "2026-12-02T10:00:00+00:00"
+    for cid in ("event", "clock", "marked"):
+        connection.execute("INSERT INTO conversations (id, client, created_at, updated_at) VALUES (?, 'server', ?, ?)",
+                           (cid, at, at))
+    connection.execute("INSERT INTO conversation_taint VALUES ('marked', 'a page', ?)", (at,))
+    automation = connection.execute(
+        "INSERT INTO automations (name, tree, kinds, action, prompt, created_at, updated_at)"
+        " VALUES ('a', '{}', ',', 'run', 'x', ?, ?)", (at, at)).lastrowid
+    for cid, event_ids in (("event", "[1]"), ("event", "[2]"), ("clock", "[]"), ("marked", "[3]"), (None, "[4]")):
+        connection.execute(
+            "INSERT INTO automation_runs (automation_id, due_at, event_ids, status, queued_at, conversation_id)"
+            " VALUES (?, ?, ?, 'ok', ?, ?)", (automation, at, event_ids, at, cid))
+    _apply(connection, migrations()[43])
+    marked = connection.execute("SELECT conversation_id, source FROM conversation_taint ORDER BY 1").fetchall()
+    assert [tuple(row) for row in marked] == [("event", "started by an event"), ("marked", "a page")]
+    connection.close()

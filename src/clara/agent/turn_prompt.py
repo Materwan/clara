@@ -80,16 +80,17 @@ class TurnPrompt:
             used += cost
         return kept
 
-    def starts_tainted(self, conversation_id: str) -> bool:
-        """What the next turn of the conversation starts with (the chat's « Outside content » tag): read or not."""
-        return self._read_untrusted(conversation_id)
+    def starts_tainted(self, conversation_id: str, *, every_branch: bool = False) -> bool:
+        """What the next turn of the conversation starts with (the chat's « Outside content » tag): read or not. The
+        history tools ask it of the conversations whose text they return, on every branch of them."""
+        return self._read_untrusted(conversation_id, every_branch=every_branch)
 
-    def _read_untrusted(self, conversation_id: str) -> bool:
+    def _read_untrusted(self, conversation_id: str, *, every_branch: bool = False) -> bool:
         """Has any turn of the conversation read untrusted content? The prompt shows only its last turns and the results
         of a few of them, but the model's replies and its summary carry what it read on: the whole path counts."""
         return self.s.conversations.is_tainted(conversation_id) or any(
             (tool := self.s.toolbox.get(name)) is not None and tool.taints
-            for name in self.s.conversations.tool_names(conversation_id)
+            for name in self.s.conversations.tool_names(conversation_id, every_branch=every_branch)
         )
 
     def _replay(self, stored: list[StoredMessage], window: int, readable: Mapping[str, int]) -> list[dict]:

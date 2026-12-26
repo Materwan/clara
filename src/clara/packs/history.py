@@ -169,6 +169,13 @@ class DayConversations:
 class HistoryReader:
     def __init__(self, services: Services):
         self.s = services
+        self.tainted = False  # something returned comes from a conversation that read outside content
+
+    def saw(self, *conversation_ids: str) -> None:
+        """Stored text of these conversations is being returned: the caller taints its own when one of them is tainted."""
+        self.tainted = self.tainted or any(
+            self.s.agent.starts_tainted(cid, every_branch=True) for cid in set(conversation_ids)
+        )
 
     # ------------------------------------------------------------------
     # Who may be read
@@ -311,6 +318,7 @@ class HistoryReader:
         start, end = day_bounds(day, tz_name)
         index = await offload.run(s.vault.index) if s.vault is not None else None
         rows = self._rows(start, end, viewer_local_only, exclude)
+        self.saw(*(row["id"] for row in rows))
         # looking for every note's name in every conversation is slow; `_part` only reads
         parts = await offload.run(lambda: [self._part(row, start, end, tz, index) for row in rows])
         room = max(MIN_ROOM, budget)
@@ -354,6 +362,7 @@ class HistoryReader:
         row = s.db.one("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
         if row is None or not self.can_read(conversation_id, viewer_local_only):
             raise ValueError(f"No conversation {conversation_id} you may read.")
+        self.saw(conversation_id)
         tz = zone(tz_name)
         sql = f"SELECT id, role, content, tool_name, created_at FROM messages WHERE conversation_id = ? AND active = 1 AND id > ? AND {NOT_RAN}"
         params: list = [conversation_id, after]
@@ -441,12 +450,15 @@ class HistoryReader:
 
     def _schedules(self, start: datetime, end: datetime, tz, viewer_local_only: bool) -> str:
         rows = self.s.db.all(
-            "SELECT s.name, r.status, r.summary, r.finished_at FROM automation_runs r JOIN automations s ON s.id = r.automation_id"
+            "SELECT s.name, r.status, r.summary, r.finished_at, r.conversation_id, r.event_ids FROM automation_runs r JOIN automations s ON s.id = r.automation_id"
             " WHERE r.status IN ('ok', 'closed', 'failed') AND r.finished_at >= ? AND r.finished_at < ?"
             " AND (s.local_only = 0 OR ?) AND (r.conversation_id IS NULL OR r.conversation_id NOT IN"
             f" (SELECT id FROM conversations WHERE {self._hidden_sql(viewer_local_only)})) ORDER BY r.id LIMIT 30",
             (iso(start), iso(end), int(viewer_local_only)),
         )
+        self.saw(*(r["conversation_id"] for r in rows if r["conversation_id"]))
+        # a run with no conversation (it only notified) sums up in the event's own words: counted as outside content
+        self.tainted = self.tainted or any(not r["conversation_id"] and r["event_ids"] != "[]" for r in rows)
         words = {"ok": "réussie", "closed": "close sans réponse", "failed": "échec"}
         return "\n".join(
             f"- {parse_iso(r['finished_at']).astimezone(tz).strftime('%H:%M')} «{r['name']}» "

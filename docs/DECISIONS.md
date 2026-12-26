@@ -1272,6 +1272,18 @@ This **reverses** the earlier choice « Facts from tainted turns: kept, shown to
 | **The approved call's context is tainted when the request's situation says so, or the conversation has read outside content since** (`starts_tainted`, what its next turn starts with) | It ran untainted: no mark on a written file, a confirmed fact from outside words, the tools' own « if tainted » refusals and the mode's `(if tainted)` refusal skipped (audit SEC-16). A conversation that read a page after asking is read the strict way | `approved_context` in `app.py` |
 | **A tool that taints, run this way, writes `conversation_taint`** | No stored message names the call, so later turns would not know | `Toolbox.execute` |
 | **Booked calls are unchanged**: the row keeps the `tainted` of the turn that asked | The arguments are those of that turn, and you allowed them as shown | `packs/deferred.py` |
+## Reading earlier conversations back taints (owner's decision, 2026-12-26)
+
+This closes « Taint carried by the data » (« The code's structure ») by targeted fixes instead of marks on rows, files and facts.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **`search_history`, `read_conversation`, `day_conversations`, `day_activity` (run summaries), `files_created` and `read_created_file` (files you sent) taint the conversation when anything they return comes from a tainted one.** Nothing is hidden or passed through the reader | The text is the same text the tainted conversation held; more cards are the price | `HistoryReader.saw`, `_search_history` |
+| **The question is asked of the whole conversation, every branch of it** (`starts_tainted(..., every_branch=True)`); there are no marks per message or per row | The search reads abandoned branches too | `Conversations.tool_names` |
+| **Migration 0044 marks every conversation of a run that had events**, a trusted source's too. A run with events and no conversation (it only notified) counts as outside content | Runs made before marks existed; over-marking is accepted | `db/migrations/0044_taint_event_runs.sql` |
+| **In the daily note's mode only, `vault_daily_block` is approved when tainted.** Added once, at start, to the mode Clara made for it; not to a mode that is used by anything else, has other packs, was given another name, already says something about that write (tool, class or target), or when the default mode does not approve the write in a normal turn | A day read back is tainted most days, and the note is what the run is for | `packs/daily_note.py` |
+| **Accepted:** vault notes and task or reminder titles written after outside content read back clean; file names of synced repositories | No marks on data | n/a |
+
 ## A synced repository is outside content in a project too (owner's decision, 2026-12-26)
 
 All synced repositories taint the conversation, as `github_read` does, yours or not. It happens when the text reaches the model: a `read_project_file` or `search_project` result that holds a synced file's lines, and the system prompt of a project small enough to be given whole, which therefore taints its conversations from the first turn. The taint is written on the conversation, so removing the repository does not lift it. Uploaded files are yours and do not taint. File names alone (the listing in the prompt, `list_project_files`) do not either.

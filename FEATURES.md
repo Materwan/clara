@@ -626,6 +626,10 @@ The same sentence may stand in several memories.
 - **What the prompt says:** below the global facts, one block for the project and one for the automation, each within
   `CLARA_SCOPE_FACTS_TOKEN_BUDGET` (1,000 tokens; pinned facts always), shown even when empty so Clara sees the memory
   exists. They are told as your standing wishes for that project or automation, which never give a tool or a permission.
+- **What is read back keeps its taint.** `search_history`, `read_conversation`, `day_conversations`, `day_activity` (run
+  summaries), `files_created` and `read_created_file` (files you sent) taint the conversation when anything they return
+  comes from a tainted one. Nothing is hidden. Vault notes and task or reminder titles written after outside content read back
+  clean, as do the file names of synced repositories.
 - **After outside content, a fact waits.** In a conversation that has read untrusted content, in any of its turns (a
   run an event started is one from its first word, a chat that read mail or the web stays so), a fact saved in any memory
   is stored as `tool`, unconfirmed and **hidden** until you confirm it on the Memory page or the project's or automation's
@@ -738,7 +742,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     became **Show in history**, and all four became the notification.)
   - **The daily note** is an automation made once at start when there is a vault ("Bilan du jour", every day at 23:59, one
     conversation per run, `catch_up` `latest`, overlap `replace`, in a mode named `Daily note` that lists the packs second brain, day
-    conversations, day activity, files created, ask you and Discord thread, and has no line: the default mode decides each call). Its prompt (French, yours to edit) has Clara read the day, ask you one question,
+    conversations, day activity, files created, ask you and Discord thread. Its one line approves `vault_daily_block`, also after outside content (a day read back is often tainted); the default mode decides every other call. Clara adds that line once, and not to a mode you renamed, gave other packs, use elsewhere or wrote about that write). Its prompt (French, yours to edit) has Clara read the day, ask you one question,
     wait for your answer, write the day into a block of that day's daily note (`vault_daily_block`), mark the tasks you
     confirmed done and finish; unanswered, she writes it from what she read, the uncertain points under « À confirmer ».
     Delete or pause it as any automation; it is not made again.

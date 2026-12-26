@@ -50,6 +50,13 @@ def _history(context: ToolContext) -> HistoryReader:
     return HistoryReader(context.services)
 
 
+def _taint(context: ToolContext, reader: HistoryReader, text: str) -> str:
+    """`text`, after tainting this conversation when the reader returned something of a tainted one."""
+    if reader.tainted:
+        context.taint("read earlier conversations")
+    return text
+
+
 def _exclude(context: ToolContext) -> set[str]:
     """This conversation, and the conversations of the other runs of its automation (a recap does not read itself)."""
     conversation = context.turn.conversation_id
@@ -90,7 +97,8 @@ def _budget(context: ToolContext) -> int:
 # ----------------------------------------------------------------------
 async def _day_conversations(context: ToolContext, date: str = "") -> str:
     day = resolve_day(context, date)
-    found = await _history(context).conversations(
+    reader = _history(context)
+    found = await reader.conversations(
         day,
         context.turn.timezone,
         budget=_budget(context),
@@ -98,7 +106,7 @@ async def _day_conversations(context: ToolContext, date: str = "") -> str:
         exclude=_exclude(context),
         summarise=_summariser(context),
     )
-    return found.text
+    return _taint(context, reader, found.text)
 
 
 def _read_conversation(
@@ -106,8 +114,9 @@ def _read_conversation(
 ) -> str:
     day = resolve_day(context, date) if str(date or "").strip() else None
     limit = min(optional_number(max_chars, "max_chars") or _budget(context), _budget(context))
+    reader = _history(context)
     try:
-        return _history(context).read_conversation(
+        text = reader.read_conversation(
             str(conversation),
             day,
             context.turn.timezone,
@@ -117,17 +126,21 @@ def _read_conversation(
         )
     except ValueError as error:
         raise ToolError(str(error)) from None
+    return _taint(context, reader, text)
 
 
 def _day_activity(context: ToolContext, date: str = "") -> str:
-    return _history(context).activity(
+    reader = _history(context)
+    text = reader.activity(
         resolve_day(context, date), context.turn.timezone, viewer_local_only=context.turn.local_only
     )
+    return _taint(context, reader, text)
 
 
 async def _files_created(context: ToolContext, date: str = "", source: str = "all", offset: Any = 0) -> str:
+    reader = FilesReader(context.services)
     try:
-        return await FilesReader(context.services).catalogue(
+        text = await reader.catalogue(
             resolve_day(context, date),
             context.turn.timezone,
             source=str(source or "all"),
@@ -136,6 +149,7 @@ async def _files_created(context: ToolContext, date: str = "", source: str = "al
         )
     except ValueError as error:
         raise ToolError(str(error)) from None
+    return _taint(context, reader.history, text)
 
 
 @acts_as("read", "drive_read")
@@ -175,7 +189,8 @@ async def _read_created_file(
         if ref.startswith("ws:") and marks is not None and marks.untrusted(ref[3:]) is not None:
             # a file that came from outside, or was written after untrusted content: ws_read applies the care it needs
             raise ToolError(f"{ref} came from outside or was written after untrusted content: read it with ws_read.")
-        text, _ = await FilesReader(context.services).read(
+        reader = FilesReader(context.services)
+        text, _ = await reader.read(
             ref,
             mode=str(mode or "full"),
             day=resolve_day(context, date),
@@ -184,7 +199,7 @@ async def _read_created_file(
             max_chars=limit,
             viewer_local_only=context.turn.local_only,
         )
-        return text
+        return _taint(context, reader.history, text)
     except DriveError as error:
         raise ToolError(str(error)) from None
     except ValueError as error:

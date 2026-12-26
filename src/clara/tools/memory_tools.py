@@ -153,6 +153,9 @@ def _search_history(context: ToolContext, query: str) -> str:
     )
     if not found:
         return "Nothing found in earlier conversations."
+    agent = context.services.agent
+    if any(agent.starts_tainted(cid, every_branch=True) for cid in {row["conversation_id"] for row in found}):
+        context.taint("read earlier conversations")
     lines = [
         f"- {row['created_at'][:10]} in “{row['title'] or 'untitled'}” ({row['conversation_id']}), "
         f"{'you' if row['role'] == 'assistant' else 'the person'}: {row['excerpt']}"

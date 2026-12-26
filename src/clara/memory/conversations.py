@@ -502,11 +502,13 @@ class Conversations:
     def is_tainted(self, conversation_id: str) -> bool:
         return self.db.one("SELECT 1 FROM conversation_taint WHERE conversation_id = ?", (conversation_id,)) is not None
 
-    def tool_names(self, conversation_id: str) -> set[str]:
-        """The tools whose results are on the path of a conversation, in any of its turns (summarised ones too)."""
+    def tool_names(self, conversation_id: str, *, every_branch: bool = False) -> set[str]:
+        """The tools whose results are on the path of a conversation, in any of its turns (summarised ones too); on every
+        branch with `every_branch`, for a search that reads the abandoned ones too."""
         rows = self.db.all(
-            "SELECT DISTINCT tool_name FROM messages WHERE conversation_id = ? AND role = 'tool' AND active = 1",
-            (conversation_id,),
+            "SELECT DISTINCT tool_name FROM messages WHERE conversation_id = ? AND role = 'tool'"
+            " AND (active = 1 OR ?)",
+            (conversation_id, int(every_branch)),
         )
         return {row[0] for row in rows if row[0]}
 

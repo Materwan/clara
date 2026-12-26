@@ -408,7 +408,7 @@ Large (weeks; a design first):
   the island and the phone still have to test against them (`coucou`).
 - A pack declares its tools whole (tool objects, labels, notes), served by `/v1/packs`; the mirror and the web read them from there.
   **Done on `feat/tool-labels` (2026-12-26):** the words are on each `Tool` (some are in no pack) and served by `GET /v1/tools`.
-- Taint carried by the data (rows, files, facts) instead of the turn.
+- Taint carried by the data: checked on 2026-12-26 and closed by targeted fixes instead (accepted: vault notes and task or reminder titles written after outside content read back clean; so do file names of synced repositories).
 
 What I corrected or added to the owner's plan:
 
@@ -419,8 +419,6 @@ What I corrected or added to the owner's plan:
   and `/v1/discord/report|event`; left undeclared, the closed default would break it.
 - **The API contract crosses into `coucou`.** This item covers the server side (publishing the schema or a shared fixture); the
   island and phone types are built in that repository.
-- **Taint on the data comes last.** It is the largest change (agent, memory, workspace, automations); whether it is still needed is
-  checked again once the taint fixes of « Fix first » are in.
 - **The single SQLite connection stays as it is.** OPS-4 and PAK-5 are fixed where they are.
 
 Not decided:

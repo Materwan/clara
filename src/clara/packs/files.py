@@ -212,6 +212,7 @@ class FilesReader:
             " JOIN conversations c ON c.id = f.conversation_id WHERE f.created_at >= ? AND f.created_at < ? ORDER BY f.id",
             (iso(start), iso(end)),
         )
+        self.history.saw(*(row["conversation_id"] for row in rows if row["conversation_id"] not in unreadable))
         return [
             Entry(
                 f"attached:{row['id']}",
@@ -336,6 +337,7 @@ class FilesReader:
         row = self.s.db.one("SELECT * FROM conversation_files WHERE id = ?", (int(number),))
         if row is None or not self.history.can_read(row["conversation_id"], viewer_local_only):
             raise ValueError(f"No file attached:{number} you may read.")
+        self.history.saw(row["conversation_id"])
         if row["kind"] == "picture":
             return (
                 f"{row['name']} is a picture ({row['mime']}, {human_size(row['size'])}): open it in its conversation."

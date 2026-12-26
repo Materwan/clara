@@ -13,6 +13,9 @@ import pytest
 from clara.agent.turn import ChatRequest
 from clara.app import build_services, create_app, extend, open_database
 from clara.automations import AutomationError, execution
+from clara.gate import Situation
+from clara.gate.actions import Action
+from clara.gate.modes import Line
 from clara.knowledge.vault.git import init_repository
 from clara.llm.types import LlmError
 from clara.packs import daily_note
@@ -635,3 +638,40 @@ def test_instants_have_a_pool_of_places_of_their_own(s):
     assert runs._has_slot(True)  # a 09:00 run does not wait behind them
     runs._instant_runs[3] = True
     assert not runs._has_slot(True)
+
+
+# ----------------------------------------------------------------------
+# Writing the note after outside content
+# ----------------------------------------------------------------------
+def _write_when_tainted(s, mode: str) -> str:
+    action = Action("vault_daily_block", "write", "vault_write", ("vault:daily",), "Write")
+    return s.gate.decide(action, Situation("unattended", True, False, mode, False)).effect
+
+
+def test_the_daily_note_is_written_without_a_card_after_outside_content(s):
+    schedule = s.automations.get(daily_note.seed(s))
+    assert _write_when_tainted(s, schedule.mode) == "allow"
+    assert _write_when_tainted(s, "default") == "ask"  # in the daily note's mode only
+
+
+def test_an_earlier_daily_note_mode_gets_the_line_once_unless_you_wrote_about_that_write(s):
+    mode = s.automations.get(daily_note.seed(s)).mode
+    for own, expected in ((None, "allow"), (Line("approve", tool="vault_daily_block", tainted="ask"), "ask"),
+                          (Line("approve", klass="vault_write", tainted="refuse"), "refuse")):
+        s.modes.update(mode, lines=[own] if own else [])
+        s.db.execute("DELETE FROM settings WHERE key = ?", (daily_note.WRITE_KEY,))  # as an install made before
+        assert daily_note.seed(s) is None
+        assert _write_when_tainted(s, mode) == expected
+    s.modes.update(mode, lines=[])
+    daily_note.seed(s)  # done once: a line you removed is not put back
+    assert _write_when_tainted(s, mode) == "ask"
+
+
+def test_a_daily_note_mode_that_something_else_uses_is_left_alone(s):
+    schedule = s.automations.get(daily_note.seed(s))
+    s.modes.update(schedule.mode, lines=[])
+    other = s.automations.create("Other", {"type": "cron", "expr": "0 9 * * *"}, prompt="x")
+    s.modes.set_stored("automations", other.id, schedule.mode)
+    s.db.execute("DELETE FROM settings WHERE key = ?", (daily_note.WRITE_KEY,))
+    daily_note.seed(s)
+    assert _write_when_tainted(s, schedule.mode) == "ask"
