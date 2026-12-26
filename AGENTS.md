@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents working in this repository.
 
 Clara is a single-user AI agent server (Python 3.12+, FastAPI, SQLite) with a Svelte web client and a separate Discord bot. [README.md](README.md) covers what it is, how to install it and how to run a throwaway dev server; [FEATURES.md](FEATURES.md) is the exact list of tools, routes, settings and limits; [docs/DECISIONS.md](docs/DECISIONS.md) records why things are built the way they are (read it before changing a behaviour it names) and [docs/NON-GOALS.md](docs/NON-GOALS.md) what is deliberately left out.
 
@@ -23,7 +23,7 @@ This folder (`~/clara`) is the **development** copy of Clara: the git working tr
 - Never open or print a key or token file (`.dev/key`, `.dev/discord/*`, anything with credentials under `/etc/clara`): names, sizes and paths only. Never ask for a secret to be pasted in the chat; secrets go through `clara secrets set` (a hidden prompt) and never into `.env`.
 - **You may commit, tag and push** once a change is ready: run the checks first, and commit only what belongs to the task. Never commit or push `.env`, `.dev/`, keys, tokens or personal data. Merging, deleting branches and removing worktrees stay with the owner. Read-only git (`status`, `diff`, `log`, `show`) is fine.
 - A release is a tag `vX.Y.Z` on `main`: the Release workflow builds it, signs it (the key is a secret of the GitHub repository) and publishes the sandbox image. `v1.9.0` is out. Push a release tag only when the owner asks for that release. Never push a test tag (`-rc…`) or make a test release on this repository: rehearsals use a throwaway repository.
-- `../../coucou` (a separate private repository) holds the desktop and phone apps and has its own `CLAUDE.md`. Never push it anywhere public; Mochi, the sounds and the outfits in it are not MIT.
+- `../../coucou` (a separate private repository) holds the desktop and phone apps and has its own agent guidance file. Never push it anywhere public; Mochi, the sounds and the outfits in it are not MIT.
 - Planned work is in [TODO.md](TODO.md).
 
 ## Branches
