@@ -404,6 +404,8 @@ Large (weeks; a design first):
   optional parts → `api`, `cli`, `ops`. It needs pack lookups passed into `gate`, the mirror's clock reached through a hook, and
   `SourceEvent` in a neutral module so `connectors` and `automations` stop importing each other.
 - One API contract for the web, the island and the phone.
+  **Done on `feat/api-contract` (2026-12-26), server and web side:** recorded fixtures are the contract (`web/sandbox/README.md`);
+  the island and the phone still have to test against them (`coucou`).
 - A pack declares its tools whole (tool objects, labels, notes), served by `/v1/packs`; the mirror and the web read them from there.
   **Done on `feat/tool-labels` (2026-12-26):** the words are on each `Tool` (some are in no pack) and served by `GET /v1/tools`.
 - Taint carried by the data (rows, files, facts) instead of the turn.

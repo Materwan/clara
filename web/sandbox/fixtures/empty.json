@@ -1,6 +1,699 @@
 {
  "scenario": "empty",
  "routes": {
+  "GET /v1/admin/backups": {
+   "status": 200,
+   "body": {
+    "last": null,
+    "remote": "",
+    "last_remote": null,
+    "problem": "",
+    "files": []
+   }
+  },
+  "GET /v1/admin/discord": {
+   "status": 200,
+   "body": {
+    "bot": {
+     "state": "not seen",
+     "seen_seconds": null,
+     "name": "",
+     "started_by_server": false,
+     "expected": false,
+     "problem": "",
+     "alert": ""
+    },
+    "channels": [
+     {
+      "id": "general",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "your conversation",
+       "the questions of scheduled runs"
+      ]
+     },
+     {
+      "id": "notification",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "reminders",
+       "tasks",
+       "scheduled tasks",
+       "automation started",
+       "hook results",
+       "hook failures",
+       "hook notices",
+       "new mail",
+       "clara's own notices",
+       "booked calls",
+       "answer ready",
+       "other notifications",
+       "updates"
+      ]
+     },
+     {
+      "id": "approval",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "approval requests, with buttons"
+      ]
+     },
+     {
+      "id": "alerts",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "alerts"
+      ]
+     }
+    ],
+    "sync": {
+     "stopped": null,
+     "error": null,
+     "places": 0,
+     "threads": 0,
+     "trash": 0,
+     "archived": 0,
+     "at": "2026-01-01T09:00:00+00:00"
+    },
+    "categories": [
+     {
+      "id": "reminders",
+      "label": "Reminders",
+      "about": "A reminder you set has come due.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "tasks",
+      "label": "Tasks",
+      "about": "The reminders of a task on your to-do list.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "schedules",
+      "label": "Scheduled tasks",
+      "about": "What a scheduled task did, when it ends.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "automation_started",
+      "label": "Automation started",
+      "about": "A schedule or a hook that delivers to Discord began a run: the link of its forum thread.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_results",
+      "label": "Hook results",
+      "about": "A hook's run ended well (its summary).",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_failures",
+      "label": "Hook failures",
+      "about": "A hook's run failed, or was cut short.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_notices",
+      "label": "Hook notices",
+      "about": "A hook that only notifies: a mail matched its conditions.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "mail",
+      "label": "New mail",
+      "about": "The inbox of a connected mailbox received a mail (the sender and the subject).",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "clara_notices",
+      "label": "Clara's own notices",
+      "about": "Clara notified you herself, with her notify tool.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "booked_calls",
+      "label": "Booked calls",
+      "about": "A tool call Clara booked for later has run, or could not.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "answers",
+      "label": "Answer ready",
+      "about": "A long answer is finished.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "notifications",
+      "label": "Other notifications",
+      "about": "Scripts and other clients that notify you.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "updates",
+      "label": "Updates",
+      "about": "Clara is updating, or has updated.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "alerts",
+      "label": "Alerts",
+      "about": "Something needs your attention: the disk, a backup, a connection, a hook falling behind.",
+      "default": "alerts",
+      "channel": "alerts",
+      "can_be_off": false
+     }
+    ],
+    "choices": [
+     "notification",
+     "general",
+     "alerts"
+    ],
+    "test": null
+   }
+  },
+  "GET /v1/admin/secrets": {
+   "status": 200,
+   "body": {
+    "secrets": [
+     {
+      "name": "ollama_api_key",
+      "purpose": "Ollama cloud API key (provider `cloud`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Ollama account keys",
+       "url": "https://ollama.com/settings/keys"
+      },
+      "settable": true
+     },
+     {
+      "name": "gemini_api_key",
+      "purpose": "Google Gemini API key (provider `gemini`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Google AI Studio keys",
+       "url": "https://aistudio.google.com/apikey"
+      },
+      "settable": true
+     },
+     {
+      "name": "deepseek_api_key",
+      "purpose": "DeepSeek API key (provider `deepseek`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "DeepSeek platform keys",
+       "url": "https://platform.deepseek.com/api_keys"
+      },
+      "settable": true
+     },
+     {
+      "name": "mistral_api_key",
+      "purpose": "Mistral API key (provider `mistral`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Mistral console (API Keys)",
+       "url": "https://console.mistral.ai/"
+      },
+      "settable": true
+     },
+     {
+      "name": "opencode_go_api_key",
+      "purpose": "OpenCode Go API key (provider `opencode-go`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "OpenCode console",
+       "url": "https://opencode.ai/console"
+      },
+      "settable": true
+     },
+     {
+      "name": "brave_api_key",
+      "purpose": "Brave Search API key (web search first, SearXNG after)",
+      "set": false,
+      "updated_at": null,
+      "group": "Web search",
+      "link": {
+       "label": "Brave Search API dashboard",
+       "url": "https://api-dashboard.search.brave.com/"
+      },
+      "settable": true
+     },
+     {
+      "name": "github_token",
+      "purpose": "GitHub fine-grained personal access token",
+      "set": false,
+      "updated_at": null,
+      "group": "GitHub",
+      "link": {
+       "label": "Create a fine-grained token",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "release_token",
+      "purpose": "Optional GitHub token for release downloads (public repositories need none)",
+      "set": false,
+      "updated_at": null,
+      "group": "GitHub",
+      "link": {
+       "label": "Create a fine-grained token",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_client_secret",
+      "purpose": "Google OAuth client secret (Drive and Gmail)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Google Cloud credentials",
+       "url": "https://console.cloud.google.com/apis/credentials"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_picker_api_key",
+      "purpose": "Unused (the Drive Picker is gone); removed in the next release",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Google Cloud credentials",
+       "url": "https://console.cloud.google.com/apis/credentials"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_refresh_token",
+      "purpose": "Google refresh token (set by the Drive connection, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Connect it on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "gmail_refresh_token",
+      "purpose": "Gmail refresh token (set by the Gmail connection, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Connect it on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "moodle_token",
+      "purpose": "Moodle token (set by the Moodle sign-in, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_refresh_token",
+      "purpose": "Auriga refresh token (set by the Auriga sign-in, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_email",
+      "purpose": "School email to sign in to Auriga again (kept by `clara auriga connect`, never set by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_password",
+      "purpose": "School password to sign in to Auriga again (kept by `clara auriga connect`, never shown)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "vault_git_token",
+      "purpose": "Token to push the Obsidian vault over HTTPS",
+      "set": false,
+      "updated_at": null,
+      "group": "Vault and backups",
+      "link": {
+       "label": "Create a fine-grained token on GitHub",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "restic_password",
+      "purpose": "Password of the restic repository for remote backups",
+      "set": false,
+      "updated_at": null,
+      "group": "Vault and backups",
+      "link": {
+       "label": "restic: preparing a repository",
+       "url": "https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html"
+      },
+      "settable": true
+     }
+    ]
+   }
+  },
+  "GET /v1/admin/tokens": {
+   "status": 200,
+   "body": {
+    "tokens": [
+     {
+      "id": 1,
+      "name": "sandbox",
+      "client": "cli",
+      "approvals": "all",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "last_used_at": "2026-01-01T09:00:00+00:00",
+      "revoked_at": null
+     },
+     {
+      "id": 2,
+      "name": "island",
+      "client": "script",
+      "approvals": "all",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "last_used_at": null,
+      "revoked_at": null
+     }
+    ],
+    "you": "sandbox"
+   }
+  },
+  "GET /v1/admin/usage": {
+   "status": 200,
+   "body": {
+    "period": "30d",
+    "group": "day",
+    "rows": [],
+    "totals": {
+     "calls": 0,
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0
+    }
+   }
+  },
+  "GET /v1/admin/usage/history": {
+   "status": 200,
+   "body": {
+    "calls": []
+   }
+  },
+  "GET /v1/deferred": {
+   "status": 200,
+   "body": {
+    "calls": [],
+    "max_pending": 50
+   }
+  },
+  "GET /v1/memory/facts": {
+   "status": 200,
+   "body": {
+    "facts": [],
+    "live": 0,
+    "waiting": 0
+   }
+  },
+  "GET /v1/workspace/runs": {
+   "status": 200,
+   "body": {
+    "runs": []
+   }
+  },
+  "GET /v1/projects": {
+   "status": 200,
+   "body": {
+    "projects": []
+   }
+  },
+  "GET /v1/automations": {
+   "status": 200,
+   "body": {
+    "automations": [],
+    "kinds": [
+     {
+      "kind": "mail.received",
+      "label": "A new message in the inbox of a connected Gmail mailbox",
+      "noun": "a mail",
+      "fields": {
+       "account": "text",
+       "mailbox": "text",
+       "from": "text",
+       "from_address": "text",
+       "subject": "text",
+       "snippet": "text",
+       "has_attachment": "bool",
+       "unread": "bool"
+      },
+      "read_tools": [
+       "mail_search",
+       "mail_read",
+       "mail_attachment_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.pull_request",
+      "label": "A pull request opened, closed or merged in a repository you added",
+      "noun": "a pull request",
+      "fields": {
+       "repo": "text",
+       "action": "text",
+       "title": "text",
+       "author": "text",
+       "branch": "text",
+       "base": "text",
+       "snippet": "text",
+       "draft": "bool",
+       "from_fork": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.push",
+      "label": "A push to a branch of a repository you added (a new branch included)",
+      "noun": "a push",
+      "fields": {
+       "repo": "text",
+       "branch": "text",
+       "author": "text",
+       "message": "text",
+       "created": "bool",
+       "forced": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_opens",
+      "label": "A Moodle quiz opens (at its opening time, in a course in progress)",
+      "noun": "a quiz opening",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_closes",
+      "label": "A Moodle quiz closes (at its closing time, in a course in progress)",
+      "noun": "a quiz closing",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.activity_added",
+      "label": "A new activity or file appears in a Moodle course in progress",
+      "noun": "a new Moodle activity",
+      "fields": {
+       "course": "text",
+       "section": "text",
+       "name": "text",
+       "type": "text"
+      },
+      "read_tools": [
+       "moodle_files",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.grade_posted",
+      "label": "A grade appears or changes in a Moodle course in progress",
+      "noun": "a Moodle grade",
+      "fields": {
+       "course": "text",
+       "item": "text",
+       "grade": "text",
+       "range": "text"
+      },
+      "read_tools": [
+       "school_grades",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.grade_posted",
+      "label": "An average or a mark appears or changes on Auriga (this school year)",
+      "noun": "an Auriga grade",
+      "fields": {
+       "code": "text",
+       "title": "text",
+       "value": "text",
+       "kind": "text"
+      },
+      "read_tools": [
+       "school_grades"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.planning_changed",
+      "label": "A class on Auriga's planning is added, moved, changes room or teachers, or is cancelled (the next four weeks)",
+      "noun": "a change of planning",
+      "fields": {
+       "date": "text",
+       "title": "text",
+       "change": "text",
+       "details": "text"
+      },
+      "read_tools": [
+       "school_calendar"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "feed.item",
+      "label": "A new item in a feed you follow (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv)",
+      "noun": "a new feed item",
+      "fields": {
+       "feed": "text",
+       "title": "text",
+       "author": "text",
+       "link": "text",
+       "summary": "text"
+      },
+      "read_tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "tainted": true,
+      "custom": false
+     }
+    ]
+   }
+  },
+  "GET /v1/event-sources": {
+   "status": 200,
+   "body": {
+    "sources": []
+   }
+  },
   "GET /v1/conversations?history=true&kind=any&limit=200": {
    "status": 200,
    "body": {
@@ -463,15 +1156,15 @@
      {
       "path": "notes",
       "kind": "dir",
-      "size": 40,
-      "modified": 1795971948.8162084,
+      "size": 4096,
+      "modified": 1767258000.0,
       "depth": 0
      },
      {
       "path": "README.md",
       "kind": "file",
       "size": 148,
-      "modified": 1795971948.8166173,
+      "modified": 1767258000.0,
       "depth": 0
      }
     ]
@@ -482,8 +1175,8 @@
    "body": {
     "commits": [
      {
-      "commit": "7abc673",
-      "at": "2026-11-29T18:05:48+01:00",
+      "commit": "0000001",
+      "at": "2026-01-01T09:00:00+00:00",
       "author": "Clara",
       "message": "Workspace created"
      }
@@ -751,6 +1444,13 @@
       },
       {
        "tool": "",
+       "class": "pack_load",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
        "class": "subagent_stop",
        "target": "",
        "verdict": "ask",
@@ -758,7 +1458,7 @@
       }
      ],
      "default": true,
-     "file": "/tmp/clara-sandbox-fkbmmizp/default-mode.toml",
+     "file": "/srv/clara-sandbox/default-mode.toml",
      "from_file": true
     },
     "modes": [],
@@ -1095,6 +1795,14 @@
       "pack": null
      },
      {
+      "name": "load_pack",
+      "description": "Load a tool pack into this conversation: its tools are offered to you from your next step and stay on until it is removed. Load one when the person's request needs its tools; a pack gives no permissio",
+      "classes": [
+       "pack_load"
+      ],
+      "pack": null
+     },
+     {
       "name": "mail_attachment_read",
       "description": "Read the text of an email attachment (text, code, PDF, Word): a quarantined reader reads it and gives you its report. Say in `focus` what you want to know from it.",
       "classes": [
@@ -1370,6 +2078,14 @@
       "pack": null
      },
      {
+      "name": "unload_pack",
+      "description": "Remove a tool pack from this conversation when its tools are no longer needed: they are no longer offered.",
+      "classes": [
+       "pack_load"
+      ],
+      "pack": null
+     },
+     {
       "name": "update_task",
       "description": "Change a task; only what you give changes. `reminders` replaces those to come ([] stops them), `due` the deadline (empty: none), status done ends the reminders, parent_id moves it (0: a main task).",
       "classes": [
@@ -1614,6 +2330,10 @@
      {
       "class": "skill_pack",
       "description": "Run a skill that needs a tool pack that is off here: the request shows the skill, the pack and every argument, and allowing it switches the pack on for the conversation"
+     },
+     {
+      "class": "pack_load",
+      "description": "Load or remove a tool pack in a chat: only a pack the mode lists, and its tools still follow the mode's verdicts"
      },
      {
       "class": "subagent_stop",
@@ -2056,6 +2776,37 @@
        "Deleted a task"
       ]
      },
+     "read_conversation_file": {
+      "label": "Read the file",
+      "note": [
+       "clip",
+       "Read the file",
+       "name"
+      ]
+     },
+     "list_project_files": {
+      "label": "Listed the project's files",
+      "note": [
+       "folder",
+       "Listed the project's files"
+      ]
+     },
+     "read_project_file": {
+      "label": "Read",
+      "note": [
+       "folder",
+       "Read",
+       "path"
+      ]
+     },
+     "search_project": {
+      "label": "Searched the project",
+      "note": [
+       "folder",
+       "Searched the project for",
+       "query"
+      ]
+     },
      "qcm": {
       "label": "Made a quiz",
       "note": [
@@ -2071,20 +2822,20 @@
        "Asked you a question"
       ]
      },
-     "ask_person": {
-      "label": "Asked you a question",
+     "discord_forget": {
+      "label": "Forgot a deleted Discord thread",
       "note": [
-       "chat",
-       "Asked you a question",
-       "title"
+       "trash",
+       "Forgot a deleted Discord thread",
+       "target"
       ]
      },
-     "read_conversation_file": {
-      "label": "Read the file",
+     "discord_say": {
+      "label": "Wrote to you on Discord",
       "note": [
-       "clip",
-       "Read the file",
-       "name"
+       "chat",
+       "Wrote to you on Discord",
+       "title"
       ]
      },
      "folder_list": {
@@ -2117,29 +2868,6 @@
        "folder",
        "Read a file on your computer",
        "path"
-      ]
-     },
-     "list_project_files": {
-      "label": "Listed the project's files",
-      "note": [
-       "folder",
-       "Listed the project's files"
-      ]
-     },
-     "read_project_file": {
-      "label": "Read",
-      "note": [
-       "folder",
-       "Read",
-       "path"
-      ]
-     },
-     "search_project": {
-      "label": "Searched the project",
-      "note": [
-       "folder",
-       "Searched the project for",
-       "query"
       ]
      },
      "ws_list": {
@@ -2333,268 +3061,6 @@
        "file"
       ]
      },
-     "open_second_brain": {
-      "label": "Opened the vault",
-      "note": [
-       "book",
-       "Opened the vault"
-      ]
-     },
-     "load_pack": {
-      "label": "Loaded a tool pack",
-      "note": [
-       "plug",
-       "Loaded the tool pack",
-       "pack"
-      ]
-     },
-     "unload_pack": {
-      "label": "Removed a tool pack",
-      "note": [
-       "plug",
-       "Removed the tool pack",
-       "pack"
-      ]
-     },
-     "vault_search": {
-      "label": "Searched the vault",
-      "note": [
-       "book",
-       "Searched the vault for",
-       "query"
-      ]
-     },
-     "vault_read": {
-      "label": "Read the note",
-      "note": [
-       "book",
-       "Read the note",
-       "note"
-      ]
-     },
-     "vault_list": {
-      "label": "Listed the notes",
-      "note": [
-       "book",
-       "Listed the notes",
-       "folder"
-      ]
-     },
-     "vault_write": {
-      "label": "Wrote the note",
-      "note": [
-       "book",
-       "Wrote the note",
-       "note"
-      ]
-     },
-     "vault_edit": {
-      "label": "Edited the note",
-      "note": [
-       "book",
-       "Edited the note",
-       "note"
-      ]
-     },
-     "vault_daily": {
-      "label": "Opened the daily note",
-      "note": [
-       "book",
-       "Opened the daily note"
-      ]
-     },
-     "vault_move": {
-      "label": "Moved the note",
-      "note": [
-       "book",
-       "Moved the note",
-       "note"
-      ]
-     },
-     "vault_daily_block": {
-      "label": "Wrote in the daily note",
-      "note": [
-       "book",
-       "Wrote in the daily note",
-       "heading"
-      ]
-     },
-     "daily_notes": {
-      "label": "Read the daily notes",
-      "note": [
-       "book",
-       "Read the daily notes",
-       "start"
-      ]
-     },
-     "day_conversations": {
-      "label": "Read the day's conversations",
-      "note": [
-       "chat",
-       "Read the day's conversations",
-       "date"
-      ]
-     },
-     "read_conversation": {
-      "label": "Read a conversation",
-      "note": [
-       "chat",
-       "Read a conversation"
-      ]
-     },
-     "day_activity": {
-      "label": "Read the day's activity",
-      "note": [
-       "tasks",
-       "Read the day's activity",
-       "date"
-      ]
-     },
-     "files_created": {
-      "label": "Listed the day's files",
-      "note": [
-       "file",
-       "Listed the day's files",
-       "date"
-      ]
-     },
-     "read_created_file": {
-      "label": "Read a file of the day",
-      "note": [
-       "file",
-       "Read",
-       "ref"
-      ]
-     },
-     "automation_list": {
-      "label": "Looked at your automations",
-      "note": [
-       "play",
-       "Looked at your automations"
-      ]
-     },
-     "automation_create": {
-      "label": "Made an automation",
-      "note": [
-       "play",
-       "Made an automation",
-       "name"
-      ]
-     },
-     "automation_update": {
-      "label": "Changed an automation",
-      "note": [
-       "play",
-       "Changed an automation",
-       "name"
-      ]
-     },
-     "automation_delete": {
-      "label": "Deleted an automation",
-      "note": [
-       "play",
-       "Deleted an automation"
-      ]
-     },
-     "feed_follow": {
-      "label": "Followed a feed",
-      "note": [
-       "link",
-       "Followed a feed",
-       "url"
-      ]
-     },
-     "skill_run": {
-      "label": "Ran a skill",
-      "note": [
-       "play",
-       "Ran the skill",
-       "name"
-      ]
-     },
-     "plan_set": {
-      "label": "Set the plan",
-      "note": [
-       "check",
-       "Set the plan",
-       "title"
-      ]
-     },
-     "plan_update": {
-      "label": "Updated the plan",
-      "note": [
-       "check",
-       "Updated the plan"
-      ]
-     },
-     "delegate": {
-      "label": "Handed a task to a sub agent",
-      "note": [
-       "users",
-       "Handed a task to a sub agent",
-       "title"
-      ]
-     },
-     "stop": {
-      "label": "Stopped a sub agent",
-      "note": [
-       "stop",
-       "Stopped a sub agent"
-      ]
-     },
-     "finish_run": {
-      "label": "Ended the run",
-      "note": [
-       "check",
-       "Ended the run"
-      ]
-     },
-     "discord_say": {
-      "label": "Wrote to you on Discord",
-      "note": [
-       "chat",
-       "Wrote to you on Discord",
-       "title"
-      ]
-     },
-     "discord_thread": {
-      "label": "Worked on a Discord thread",
-      "note": [
-       "chat",
-       "Worked on a Discord thread",
-       "title"
-      ]
-     },
-     "discord_forget": {
-      "label": "Forgot a deleted Discord thread",
-      "note": [
-       "trash",
-       "Forgot a deleted Discord thread",
-       "target"
-      ]
-     },
-     "deferred_book": {
-      "label": "Booked a call for later",
-      "note": [
-       "calendar",
-       "Booked a call for later",
-       "tool"
-      ]
-     },
-     "deferred_list": {
-      "label": "Looked at the booked calls",
-      "note": [
-       "calendar",
-       "Looked at the booked calls"
-      ]
-     },
-     "deferred_cancel": {
-      "label": "Cancelled a booked call",
-      "note": [
-       "calendar",
-       "Cancelled a booked call"
-      ]
-     },
      "mail_search": {
       "label": "Searched your mail",
       "note": [
@@ -2728,14 +3194,262 @@
        "Saved a Moodle document",
        "path"
       ]
+     },
+     "open_second_brain": {
+      "label": "Opened the vault",
+      "note": [
+       "book",
+       "Opened the vault"
+      ]
+     },
+     "vault_search": {
+      "label": "Searched the vault",
+      "note": [
+       "book",
+       "Searched the vault for",
+       "query"
+      ]
+     },
+     "vault_read": {
+      "label": "Read the note",
+      "note": [
+       "book",
+       "Read the note",
+       "note"
+      ]
+     },
+     "vault_list": {
+      "label": "Listed the notes",
+      "note": [
+       "book",
+       "Listed the notes",
+       "folder"
+      ]
+     },
+     "vault_write": {
+      "label": "Wrote the note",
+      "note": [
+       "book",
+       "Wrote the note",
+       "note"
+      ]
+     },
+     "vault_edit": {
+      "label": "Edited the note",
+      "note": [
+       "book",
+       "Edited the note",
+       "note"
+      ]
+     },
+     "vault_daily": {
+      "label": "Opened the daily note",
+      "note": [
+       "book",
+       "Opened the daily note"
+      ]
+     },
+     "vault_daily_block": {
+      "label": "Wrote in the daily note",
+      "note": [
+       "book",
+       "Wrote in the daily note",
+       "heading"
+      ]
+     },
+     "vault_move": {
+      "label": "Moved the note",
+      "note": [
+       "book",
+       "Moved the note",
+       "note"
+      ]
+     },
+     "day_conversations": {
+      "label": "Read the day's conversations",
+      "note": [
+       "chat",
+       "Read the day's conversations",
+       "date"
+      ]
+     },
+     "read_conversation": {
+      "label": "Read a conversation",
+      "note": [
+       "chat",
+       "Read a conversation"
+      ]
+     },
+     "day_activity": {
+      "label": "Read the day's activity",
+      "note": [
+       "tasks",
+       "Read the day's activity",
+       "date"
+      ]
+     },
+     "files_created": {
+      "label": "Listed the day's files",
+      "note": [
+       "file",
+       "Listed the day's files",
+       "date"
+      ]
+     },
+     "read_created_file": {
+      "label": "Read a file of the day",
+      "note": [
+       "file",
+       "Read",
+       "ref"
+      ]
+     },
+     "ask_person": {
+      "label": "Asked you a question",
+      "note": [
+       "chat",
+       "Asked you a question",
+       "title"
+      ]
+     },
+     "finish_run": {
+      "label": "Ended the run",
+      "note": [
+       "check",
+       "Ended the run"
+      ]
+     },
+     "discord_thread": {
+      "label": "Worked on a Discord thread",
+      "note": [
+       "chat",
+       "Worked on a Discord thread",
+       "title"
+      ]
+     },
+     "daily_notes": {
+      "label": "Read the daily notes",
+      "note": [
+       "book",
+       "Read the daily notes",
+       "start"
+      ]
+     },
+     "load_pack": {
+      "label": "Loaded a tool pack",
+      "note": [
+       "plug",
+       "Loaded the tool pack",
+       "pack"
+      ]
+     },
+     "unload_pack": {
+      "label": "Removed a tool pack",
+      "note": [
+       "plug",
+       "Removed the tool pack",
+       "pack"
+      ]
+     },
+     "automation_list": {
+      "label": "Looked at your automations",
+      "note": [
+       "play",
+       "Looked at your automations"
+      ]
+     },
+     "automation_create": {
+      "label": "Made an automation",
+      "note": [
+       "play",
+       "Made an automation",
+       "name"
+      ]
+     },
+     "automation_update": {
+      "label": "Changed an automation",
+      "note": [
+       "play",
+       "Changed an automation",
+       "name"
+      ]
+     },
+     "automation_delete": {
+      "label": "Deleted an automation",
+      "note": [
+       "play",
+       "Deleted an automation"
+      ]
+     },
+     "feed_follow": {
+      "label": "Followed a feed",
+      "note": [
+       "link",
+       "Followed a feed",
+       "url"
+      ]
+     },
+     "deferred_book": {
+      "label": "Booked a call for later",
+      "note": [
+       "calendar",
+       "Booked a call for later",
+       "tool"
+      ]
+     },
+     "deferred_list": {
+      "label": "Looked at the booked calls",
+      "note": [
+       "calendar",
+       "Looked at the booked calls"
+      ]
+     },
+     "deferred_cancel": {
+      "label": "Cancelled a booked call",
+      "note": [
+       "calendar",
+       "Cancelled a booked call"
+      ]
+     },
+     "plan_set": {
+      "label": "Set the plan",
+      "note": [
+       "check",
+       "Set the plan",
+       "title"
+      ]
+     },
+     "plan_update": {
+      "label": "Updated the plan",
+      "note": [
+       "check",
+       "Updated the plan"
+      ]
+     },
+     "delegate": {
+      "label": "Handed a task to a sub agent",
+      "note": [
+       "users",
+       "Handed a task to a sub agent",
+       "title"
+      ]
+     },
+     "stop": {
+      "label": "Stopped a sub agent",
+      "note": [
+       "stop",
+       "Stopped a sub agent"
+      ]
+     },
+     "skill_run": {
+      "label": "Ran a skill",
+      "note": [
+       "play",
+       "Ran the skill",
+       "name"
+      ]
      }
     }
-   }
-  },
-  "GET /v1/projects": {
-   "status": 200,
-   "body": {
-    "projects": []
    }
   },
   "GET /v1/connections": {
@@ -2820,207 +3534,14 @@
     "reminders": []
    }
   },
-  "GET /v1/automations": {
-   "status": 200,
-   "body": {
-    "automations": [],
-    "kinds": [
-     {
-      "kind": "mail.received",
-      "label": "A new message in the inbox of a connected Gmail mailbox",
-      "noun": "a mail",
-      "fields": {
-       "account": "text",
-       "mailbox": "text",
-       "from": "text",
-       "from_address": "text",
-       "subject": "text",
-       "snippet": "text",
-       "has_attachment": "bool",
-       "unread": "bool"
-      },
-      "read_tools": [
-       "mail_search",
-       "mail_read",
-       "mail_attachment_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "github.pull_request",
-      "label": "A pull request opened, closed or merged in a repository you added",
-      "noun": "a pull request",
-      "fields": {
-       "repo": "text",
-       "action": "text",
-       "title": "text",
-       "author": "text",
-       "branch": "text",
-       "base": "text",
-       "snippet": "text",
-       "draft": "bool",
-       "from_fork": "bool"
-      },
-      "read_tools": [
-       "github_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "github.push",
-      "label": "A push to a branch of a repository you added (a new branch included)",
-      "noun": "a push",
-      "fields": {
-       "repo": "text",
-       "branch": "text",
-       "author": "text",
-       "message": "text",
-       "created": "bool",
-       "forced": "bool"
-      },
-      "read_tools": [
-       "github_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.quiz_opens",
-      "label": "A Moodle quiz opens (at its opening time, in a course in progress)",
-      "noun": "a quiz opening",
-      "fields": {
-       "course": "text",
-       "quiz": "text",
-       "opens": "text",
-       "closes": "text"
-      },
-      "read_tools": [
-       "school_calendar",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.quiz_closes",
-      "label": "A Moodle quiz closes (at its closing time, in a course in progress)",
-      "noun": "a quiz closing",
-      "fields": {
-       "course": "text",
-       "quiz": "text",
-       "opens": "text",
-       "closes": "text"
-      },
-      "read_tools": [
-       "school_calendar",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.activity_added",
-      "label": "A new activity or file appears in a Moodle course in progress",
-      "noun": "a new Moodle activity",
-      "fields": {
-       "course": "text",
-       "section": "text",
-       "name": "text",
-       "type": "text"
-      },
-      "read_tools": [
-       "moodle_files",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.grade_posted",
-      "label": "A grade appears or changes in a Moodle course in progress",
-      "noun": "a Moodle grade",
-      "fields": {
-       "course": "text",
-       "item": "text",
-       "grade": "text",
-       "range": "text"
-      },
-      "read_tools": [
-       "school_grades",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "auriga.grade_posted",
-      "label": "An average or a mark appears or changes on Auriga (this school year)",
-      "noun": "an Auriga grade",
-      "fields": {
-       "code": "text",
-       "title": "text",
-       "value": "text",
-       "kind": "text"
-      },
-      "read_tools": [
-       "school_grades"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "auriga.planning_changed",
-      "label": "A class on Auriga's planning is added, moved, changes room or teachers, or is cancelled (the next four weeks)",
-      "noun": "a change of planning",
-      "fields": {
-       "date": "text",
-       "title": "text",
-       "change": "text",
-       "details": "text"
-      },
-      "read_tools": [
-       "school_calendar"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "feed.item",
-      "label": "A new item in a feed you follow (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv)",
-      "noun": "a new feed item",
-      "fields": {
-       "feed": "text",
-       "title": "text",
-       "author": "text",
-       "link": "text",
-       "summary": "text"
-      },
-      "read_tools": [
-       "web_fetch",
-       "web_search"
-      ],
-      "tainted": true,
-      "custom": false
-     }
-    ]
-   }
-  },
-  "GET /v1/event-sources": {
-   "status": 200,
-   "body": {
-    "sources": []
-   }
-  },
   "GET /v1/admin/status": {
    "status": 200,
    "body": {
-    "version": "1.8.1",
+    "version": "1.9.1",
     "release": "",
-    "boot": "f97ccbba3ad642a6bd0b14eee041fc05",
+    "boot": "00000000000000000000000000000001",
     "state": "running",
-    "uptime": 0.21688268100842834,
+    "uptime": 1.0,
     "lifecycle": {
      "state": "running",
      "running_turns": 0,
@@ -3109,7 +3630,7 @@
     "storage": {
      "database_mb": 0.8,
      "workspace_mb": 0.0,
-     "disk_percent": 18.6
+     "disk_percent": 10.0
     },
     "workspace": {
      "available": true,
@@ -3461,7 +3982,7 @@
   "GET /v1/workspace": {
    "status": 200,
    "body": {
-    "root": "/tmp/clara-sandbox-fkbmmizp/workspace",
+    "root": "/srv/clara-sandbox/workspace",
     "size": 148,
     "max_size": 5368709120,
     "max_file": 104857600,

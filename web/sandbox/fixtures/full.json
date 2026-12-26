@@ -1,37 +1,854 @@
 {
  "scenario": "full",
  "routes": {
+  "GET /v1/admin/backups": {
+   "status": 200,
+   "body": {
+    "last": null,
+    "remote": "",
+    "last_remote": null,
+    "problem": "",
+    "files": []
+   }
+  },
+  "GET /v1/admin/discord": {
+   "status": 200,
+   "body": {
+    "bot": {
+     "state": "not seen",
+     "seen_seconds": null,
+     "name": "",
+     "started_by_server": false,
+     "expected": false,
+     "problem": "",
+     "alert": ""
+    },
+    "channels": [
+     {
+      "id": "general",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "your conversation",
+       "the questions of scheduled runs"
+      ]
+     },
+     {
+      "id": "notification",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "reminders",
+       "tasks",
+       "scheduled tasks",
+       "automation started",
+       "hook results",
+       "hook failures",
+       "hook notices",
+       "new mail",
+       "clara's own notices",
+       "booked calls",
+       "answer ready",
+       "other notifications",
+       "updates"
+      ]
+     },
+     {
+      "id": "approval",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "approval requests, with buttons"
+      ]
+     },
+     {
+      "id": "alerts",
+      "known": false,
+      "name": "",
+      "missing": [],
+      "carries": [
+       "alerts"
+      ]
+     }
+    ],
+    "sync": {
+     "stopped": null,
+     "error": null,
+     "places": 0,
+     "threads": 0,
+     "trash": 0,
+     "archived": 1,
+     "at": "2026-01-01T09:00:00+00:00"
+    },
+    "categories": [
+     {
+      "id": "reminders",
+      "label": "Reminders",
+      "about": "A reminder you set has come due.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "tasks",
+      "label": "Tasks",
+      "about": "The reminders of a task on your to-do list.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "schedules",
+      "label": "Scheduled tasks",
+      "about": "What a scheduled task did, when it ends.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "automation_started",
+      "label": "Automation started",
+      "about": "A schedule or a hook that delivers to Discord began a run: the link of its forum thread.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_results",
+      "label": "Hook results",
+      "about": "A hook's run ended well (its summary).",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_failures",
+      "label": "Hook failures",
+      "about": "A hook's run failed, or was cut short.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "hook_notices",
+      "label": "Hook notices",
+      "about": "A hook that only notifies: a mail matched its conditions.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "mail",
+      "label": "New mail",
+      "about": "The inbox of a connected mailbox received a mail (the sender and the subject).",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "clara_notices",
+      "label": "Clara's own notices",
+      "about": "Clara notified you herself, with her notify tool.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "booked_calls",
+      "label": "Booked calls",
+      "about": "A tool call Clara booked for later has run, or could not.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "answers",
+      "label": "Answer ready",
+      "about": "A long answer is finished.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "notifications",
+      "label": "Other notifications",
+      "about": "Scripts and other clients that notify you.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "updates",
+      "label": "Updates",
+      "about": "Clara is updating, or has updated.",
+      "default": "notification",
+      "channel": "notification",
+      "can_be_off": true
+     },
+     {
+      "id": "alerts",
+      "label": "Alerts",
+      "about": "Something needs your attention: the disk, a backup, a connection, a hook falling behind.",
+      "default": "alerts",
+      "channel": "alerts",
+      "can_be_off": false
+     }
+    ],
+    "choices": [
+     "notification",
+     "general",
+     "alerts"
+    ],
+    "test": null
+   }
+  },
+  "GET /v1/admin/secrets": {
+   "status": 200,
+   "body": {
+    "secrets": [
+     {
+      "name": "ollama_api_key",
+      "purpose": "Ollama cloud API key (provider `cloud`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Ollama account keys",
+       "url": "https://ollama.com/settings/keys"
+      },
+      "settable": true
+     },
+     {
+      "name": "gemini_api_key",
+      "purpose": "Google Gemini API key (provider `gemini`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Google AI Studio keys",
+       "url": "https://aistudio.google.com/apikey"
+      },
+      "settable": true
+     },
+     {
+      "name": "deepseek_api_key",
+      "purpose": "DeepSeek API key (provider `deepseek`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "DeepSeek platform keys",
+       "url": "https://platform.deepseek.com/api_keys"
+      },
+      "settable": true
+     },
+     {
+      "name": "mistral_api_key",
+      "purpose": "Mistral API key (provider `mistral`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "Mistral console (API Keys)",
+       "url": "https://console.mistral.ai/"
+      },
+      "settable": true
+     },
+     {
+      "name": "opencode_go_api_key",
+      "purpose": "OpenCode Go API key (provider `opencode-go`)",
+      "set": false,
+      "updated_at": null,
+      "group": "Model providers",
+      "link": {
+       "label": "OpenCode console",
+       "url": "https://opencode.ai/console"
+      },
+      "settable": true
+     },
+     {
+      "name": "brave_api_key",
+      "purpose": "Brave Search API key (web search first, SearXNG after)",
+      "set": false,
+      "updated_at": null,
+      "group": "Web search",
+      "link": {
+       "label": "Brave Search API dashboard",
+       "url": "https://api-dashboard.search.brave.com/"
+      },
+      "settable": true
+     },
+     {
+      "name": "github_token",
+      "purpose": "GitHub fine-grained personal access token",
+      "set": false,
+      "updated_at": null,
+      "group": "GitHub",
+      "link": {
+       "label": "Create a fine-grained token",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "release_token",
+      "purpose": "Optional GitHub token for release downloads (public repositories need none)",
+      "set": false,
+      "updated_at": null,
+      "group": "GitHub",
+      "link": {
+       "label": "Create a fine-grained token",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_client_secret",
+      "purpose": "Google OAuth client secret (Drive and Gmail)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Google Cloud credentials",
+       "url": "https://console.cloud.google.com/apis/credentials"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_picker_api_key",
+      "purpose": "Unused (the Drive Picker is gone); removed in the next release",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Google Cloud credentials",
+       "url": "https://console.cloud.google.com/apis/credentials"
+      },
+      "settable": true
+     },
+     {
+      "name": "google_refresh_token",
+      "purpose": "Google refresh token (set by the Drive connection, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Connect it on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "gmail_refresh_token",
+      "purpose": "Gmail refresh token (set by the Gmail connection, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Google",
+      "link": {
+       "label": "Connect it on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "moodle_token",
+      "purpose": "Moodle token (set by the Moodle sign-in, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_refresh_token",
+      "purpose": "Auriga refresh token (set by the Auriga sign-in, not by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_email",
+      "purpose": "School email to sign in to Auriga again (kept by `clara auriga connect`, never set by hand)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "auriga_password",
+      "purpose": "School password to sign in to Auriga again (kept by `clara auriga connect`, never shown)",
+      "set": false,
+      "updated_at": null,
+      "group": "Moodle and Auriga",
+      "link": {
+       "label": "Sign in on the Connections page",
+       "url": "#/connections"
+      },
+      "settable": false
+     },
+     {
+      "name": "vault_git_token",
+      "purpose": "Token to push the Obsidian vault over HTTPS",
+      "set": false,
+      "updated_at": null,
+      "group": "Vault and backups",
+      "link": {
+       "label": "Create a fine-grained token on GitHub",
+       "url": "https://github.com/settings/personal-access-tokens/new"
+      },
+      "settable": true
+     },
+     {
+      "name": "restic_password",
+      "purpose": "Password of the restic repository for remote backups",
+      "set": false,
+      "updated_at": null,
+      "group": "Vault and backups",
+      "link": {
+       "label": "restic: preparing a repository",
+       "url": "https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html"
+      },
+      "settable": true
+     }
+    ]
+   }
+  },
+  "GET /v1/admin/tokens": {
+   "status": 200,
+   "body": {
+    "tokens": [
+     {
+      "id": 1,
+      "name": "sandbox",
+      "client": "cli",
+      "approvals": "all",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "last_used_at": "2026-01-01T09:00:00+00:00",
+      "revoked_at": null
+     },
+     {
+      "id": 2,
+      "name": "island",
+      "client": "script",
+      "approvals": "all",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "last_used_at": null,
+      "revoked_at": null
+     }
+    ],
+    "you": "sandbox"
+   }
+  },
+  "GET /v1/admin/usage": {
+   "status": 200,
+   "body": {
+    "period": "30d",
+    "group": "day",
+    "rows": [
+     {
+      "key": "2026-01-01",
+      "calls": 5,
+      "prompt": 500,
+      "completion": 81,
+      "cached": 0,
+      "duration_ms": 0,
+      "estimated": 0,
+      "failed": 0
+     }
+    ],
+    "totals": {
+     "calls": 5,
+     "prompt": 500,
+     "completion": 81,
+     "cached": 0
+    }
+   }
+  },
+  "GET /v1/admin/usage/history": {
+   "status": 200,
+   "body": {
+    "calls": [
+     {
+      "id": 5,
+      "at": "2026-01-01T09:00:00+00:00",
+      "kind": "chat",
+      "client": "cli",
+      "conversation_id": "c0000000000000001",
+      "provider": "local",
+      "model": "fake",
+      "prompt_tokens": 100,
+      "completion_tokens": 10,
+      "cached_tokens": 0,
+      "duration_ms": 0,
+      "outcome": "ok",
+      "estimated": 0
+     },
+     {
+      "id": 4,
+      "at": "2026-01-01T09:00:00+00:00",
+      "kind": "chat",
+      "client": "cli",
+      "conversation_id": "c0000000000000002",
+      "provider": "local",
+      "model": "fake",
+      "prompt_tokens": 100,
+      "completion_tokens": 4,
+      "cached_tokens": 0,
+      "duration_ms": 0,
+      "outcome": "ok",
+      "estimated": 0
+     },
+     {
+      "id": 3,
+      "at": "2026-01-01T09:00:00+00:00",
+      "kind": "chat",
+      "client": "cli",
+      "conversation_id": "c0000000000000002",
+      "provider": "local",
+      "model": "fake",
+      "prompt_tokens": 100,
+      "completion_tokens": 6,
+      "cached_tokens": 0,
+      "duration_ms": 0,
+      "outcome": "ok",
+      "estimated": 0
+     },
+     {
+      "id": 2,
+      "at": "2026-01-01T09:00:00+00:00",
+      "kind": "chat",
+      "client": "cli",
+      "conversation_id": "c0000000000000002",
+      "provider": "local",
+      "model": "fake",
+      "prompt_tokens": 100,
+      "completion_tokens": 6,
+      "cached_tokens": 0,
+      "duration_ms": 0,
+      "outcome": "ok",
+      "estimated": 0
+     },
+     {
+      "id": 1,
+      "at": "2026-01-01T09:00:00+00:00",
+      "kind": "chat",
+      "client": "cli",
+      "conversation_id": "c0000000000000003",
+      "provider": "local",
+      "model": "fake",
+      "prompt_tokens": 100,
+      "completion_tokens": 55,
+      "cached_tokens": 0,
+      "duration_ms": 0,
+      "outcome": "ok",
+      "estimated": 0
+     }
+    ]
+   }
+  },
+  "GET /v1/deferred": {
+   "status": 200,
+   "body": {
+    "calls": [],
+    "max_pending": 50
+   }
+  },
+  "GET /v1/memory/facts": {
+   "status": 200,
+   "body": {
+    "facts": [],
+    "live": 0,
+    "waiting": 0
+   }
+  },
+  "GET /v1/workspace/runs": {
+   "status": 200,
+   "body": {
+    "runs": []
+   }
+  },
+  "GET /v1/projects": {
+   "status": 200,
+   "body": {
+    "projects": []
+   }
+  },
+  "GET /v1/automations": {
+   "status": 200,
+   "body": {
+    "automations": [
+     {
+      "id": 1,
+      "name": "Mail digest",
+      "enabled": true,
+      "when": {
+       "type": "or",
+       "of": [
+        {
+         "type": "event",
+         "kind": "mail.received",
+         "filter": {}
+        }
+       ]
+      },
+      "when_words": "a mail",
+      "kinds": [
+       "mail.received"
+      ],
+      "missing_kinds": [],
+      "timezone": "Europe/Paris",
+      "action": "run",
+      "prompt": "Summarise the new mail.",
+      "documents": [],
+      "conversation": null,
+      "project": null,
+      "model": "",
+      "local_only": false,
+      "per_run": true,
+      "catch_up": "all",
+      "overlap": "queue",
+      "max_per_hour": 20,
+      "max_age_hours": 0,
+      "include_self": false,
+      "rerun_interrupted": false,
+      "attempts": 3,
+      "announce": true,
+      "in_history": false,
+      "mode": null,
+      "mode_packs": [],
+      "missing_packs": [
+       "mail"
+      ],
+      "keep_days": null,
+      "keep_hours": null,
+      "keep_last": null,
+      "next_at": null,
+      "next_local": null,
+      "running": false,
+      "waiting_run": null,
+      "queued": 0,
+      "runs": 0,
+      "last": null,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00"
+     }
+    ],
+    "kinds": [
+     {
+      "kind": "mail.received",
+      "label": "A new message in the inbox of a connected Gmail mailbox",
+      "noun": "a mail",
+      "fields": {
+       "account": "text",
+       "mailbox": "text",
+       "from": "text",
+       "from_address": "text",
+       "subject": "text",
+       "snippet": "text",
+       "has_attachment": "bool",
+       "unread": "bool"
+      },
+      "read_tools": [
+       "mail_search",
+       "mail_read",
+       "mail_attachment_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.pull_request",
+      "label": "A pull request opened, closed or merged in a repository you added",
+      "noun": "a pull request",
+      "fields": {
+       "repo": "text",
+       "action": "text",
+       "title": "text",
+       "author": "text",
+       "branch": "text",
+       "base": "text",
+       "snippet": "text",
+       "draft": "bool",
+       "from_fork": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "github.push",
+      "label": "A push to a branch of a repository you added (a new branch included)",
+      "noun": "a push",
+      "fields": {
+       "repo": "text",
+       "branch": "text",
+       "author": "text",
+       "message": "text",
+       "created": "bool",
+       "forced": "bool"
+      },
+      "read_tools": [
+       "github_read"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_opens",
+      "label": "A Moodle quiz opens (at its opening time, in a course in progress)",
+      "noun": "a quiz opening",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.quiz_closes",
+      "label": "A Moodle quiz closes (at its closing time, in a course in progress)",
+      "noun": "a quiz closing",
+      "fields": {
+       "course": "text",
+       "quiz": "text",
+       "opens": "text",
+       "closes": "text"
+      },
+      "read_tools": [
+       "school_calendar",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.activity_added",
+      "label": "A new activity or file appears in a Moodle course in progress",
+      "noun": "a new Moodle activity",
+      "fields": {
+       "course": "text",
+       "section": "text",
+       "name": "text",
+       "type": "text"
+      },
+      "read_tools": [
+       "moodle_files",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "moodle.grade_posted",
+      "label": "A grade appears or changes in a Moodle course in progress",
+      "noun": "a Moodle grade",
+      "fields": {
+       "course": "text",
+       "item": "text",
+       "grade": "text",
+       "range": "text"
+      },
+      "read_tools": [
+       "school_grades",
+       "moodle_courses"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.grade_posted",
+      "label": "An average or a mark appears or changes on Auriga (this school year)",
+      "noun": "an Auriga grade",
+      "fields": {
+       "code": "text",
+       "title": "text",
+       "value": "text",
+       "kind": "text"
+      },
+      "read_tools": [
+       "school_grades"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "auriga.planning_changed",
+      "label": "A class on Auriga's planning is added, moved, changes room or teachers, or is cancelled (the next four weeks)",
+      "noun": "a change of planning",
+      "fields": {
+       "date": "text",
+       "title": "text",
+       "change": "text",
+       "details": "text"
+      },
+      "read_tools": [
+       "school_calendar"
+      ],
+      "tainted": true,
+      "custom": false
+     },
+     {
+      "kind": "feed.item",
+      "label": "A new item in a feed you follow (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv)",
+      "noun": "a new feed item",
+      "fields": {
+       "feed": "text",
+       "title": "text",
+       "author": "text",
+       "link": "text",
+       "summary": "text"
+      },
+      "read_tools": [
+       "web_fetch",
+       "web_search"
+      ],
+      "tainted": true,
+      "custom": false
+     }
+    ]
+   }
+  },
+  "GET /v1/automations/1/runs": {
+   "status": 200,
+   "body": {
+    "runs": []
+   }
+  },
+  "GET /v1/event-sources": {
+   "status": 200,
+   "body": {
+    "sources": []
+   }
+  },
   "GET /v1/conversations?history=true&kind=any&limit=200": {
    "status": 200,
    "body": {
     "conversations": [
      {
-      "id": "ca677d925b83870e6",
-      "title": "Plan the week",
-      "titled_by": "you",
-      "client": "cli",
-      "kind": "chat",
-      "pinned": true,
-      "project": null,
-      "model": "",
-      "incognito": false,
-      "local_only": false,
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "updated_at": "2026-11-29T17:05:47+00:00",
-      "summarised": false,
-      "packs": [
-       "web"
-      ],
-      "archived": false,
-      "archived_by": "",
-      "mode": null,
-      "parent": null,
-      "preview": "Plan my week, please.",
-      "group": null,
-      "dictation": false
-     },
-     {
-      "id": "ca95b660ac864babf",
+      "id": "c0000000000000002",
       "title": "A longer chat",
       "titled_by": "you",
       "client": "cli",
@@ -41,8 +858,8 @@
       "model": "",
       "incognito": false,
       "local_only": false,
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "updated_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00",
       "summarised": false,
       "packs": [
        "web"
@@ -54,6 +871,31 @@
       "preview": "What is a good name for a cat?",
       "group": null,
       "dictation": false
+     },
+     {
+      "id": "c0000000000000003",
+      "title": "Plan the week",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": true,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "Plan my week, please.",
+      "group": null,
+      "dictation": false
      }
     ]
    }
@@ -63,7 +905,7 @@
    "body": {
     "conversations": [
      {
-      "id": "c0b3b702c58217c50",
+      "id": "c0000000000000001",
       "title": "Notes on a file",
       "titled_by": "you",
       "client": "cli",
@@ -73,8 +915,8 @@
       "model": "",
       "incognito": false,
       "local_only": false,
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "updated_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00",
       "summarised": false,
       "packs": [
        "web"
@@ -95,32 +937,7 @@
    "body": {
     "conversations": [
      {
-      "id": "ca677d925b83870e6",
-      "title": "Plan the week",
-      "titled_by": "you",
-      "client": "cli",
-      "kind": "chat",
-      "pinned": true,
-      "project": null,
-      "model": "",
-      "incognito": false,
-      "local_only": false,
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "updated_at": "2026-11-29T17:05:47+00:00",
-      "summarised": false,
-      "packs": [
-       "web"
-      ],
-      "archived": false,
-      "archived_by": "",
-      "mode": null,
-      "parent": null,
-      "preview": "Plan my week, please.",
-      "group": null,
-      "dictation": false
-     },
-     {
-      "id": "ca95b660ac864babf",
+      "id": "c0000000000000002",
       "title": "A longer chat",
       "titled_by": "you",
       "client": "cli",
@@ -130,8 +947,8 @@
       "model": "",
       "incognito": false,
       "local_only": false,
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "updated_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00",
       "summarised": false,
       "packs": [
        "web"
@@ -141,6 +958,31 @@
       "mode": null,
       "parent": null,
       "preview": "What is a good name for a cat?",
+      "group": null,
+      "dictation": false
+     },
+     {
+      "id": "c0000000000000003",
+      "title": "Plan the week",
+      "titled_by": "you",
+      "client": "cli",
+      "kind": "chat",
+      "pinned": true,
+      "project": null,
+      "model": "",
+      "incognito": false,
+      "local_only": false,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "updated_at": "2026-01-01T09:00:00+00:00",
+      "summarised": false,
+      "packs": [
+       "web"
+      ],
+      "archived": false,
+      "archived_by": "",
+      "mode": null,
+      "parent": null,
+      "preview": "Plan my week, please.",
       "group": null,
       "dictation": false
      }
@@ -580,7 +1422,24 @@
   "GET /v1/audit?limit=200": {
    "status": 200,
    "body": {
-    "entries": []
+    "entries": [
+     {
+      "id": 1,
+      "at": "2026-01-01T09:00:00+00:00",
+      "conversation_id": null,
+      "turn_id": "",
+      "tool": "mode",
+      "target": "mode",
+      "level": "write",
+      "situation": "interactive",
+      "args_digest": "",
+      "rule_id": null,
+      "effect": "allow",
+      "outcome": "mode",
+      "approval_id": null,
+      "detail": "sandbox made the mode Mail reader"
+     }
+    ]
    }
   },
   "GET /v1/workspace/tree?depth=6": {
@@ -591,15 +1450,15 @@
      {
       "path": "notes",
       "kind": "dir",
-      "size": 40,
-      "modified": 1795971947.3777366,
+      "size": 4096,
+      "modified": 1767258000.0,
       "depth": 0
      },
      {
       "path": "README.md",
       "kind": "file",
       "size": 148,
-      "modified": 1795971947.3781803,
+      "modified": 1767258000.0,
       "depth": 0
      }
     ]
@@ -610,123 +1469,18 @@
    "body": {
     "commits": [
      {
-      "commit": "284db05",
-      "at": "2026-11-29T18:05:47+01:00",
+      "commit": "0000001",
+      "at": "2026-01-01T09:00:00+00:00",
       "author": "Clara",
       "message": "Workspace created"
      }
     ]
    }
   },
-  "GET /v1/conversations/ca677d925b83870e6": {
+  "GET /v1/conversations/c0000000000000002": {
    "status": 200,
    "body": {
-    "id": "ca677d925b83870e6",
-    "title": "Plan the week",
-    "titled_by": "you",
-    "client": "cli",
-    "kind": "chat",
-    "pinned": true,
-    "project": null,
-    "model": "",
-    "incognito": false,
-    "local_only": false,
-    "created_at": "2026-11-29T17:05:47+00:00",
-    "updated_at": "2026-11-29T17:05:47+00:00",
-    "summarised": false,
-    "packs": [
-     "web"
-    ],
-    "archived": false,
-    "archived_by": "",
-    "mode": null,
-    "parent": null,
-    "context": {
-     "conversation": "ca677d925b83870e6",
-     "summary": "",
-     "messages": 2,
-     "tokens": 5601,
-     "window": 32768,
-     "assumed": false,
-     "percent": 17.1
-    },
-    "answering": false,
-    "tainted": false,
-    "dictation": false,
-    "files": [],
-    "approvals": []
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/messages": {
-   "status": 200,
-   "body": {
-    "conversation": "ca677d925b83870e6",
-    "messages": [
-     {
-      "id": 1,
-      "role": "user",
-      "content": "Plan my week, please.",
-      "created_at": "2026-11-29T17:05:47+00:00",
-      "client": "cli"
-     },
-     {
-      "id": 2,
-      "role": "assistant",
-      "content": "Here is a plan for the week:\n\n- **Monday**: write the report for the team\n- **Tuesday**: meet the supplier at 10:00\n- **Wednesday**: free afternoon\n\n```python\nprint(\"Have a good week\")\n```\n\nTell me what you want to change.",
-      "created_at": "2026-11-29T17:05:47+00:00"
-     }
-    ]
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/mode": {
-   "status": 200,
-   "body": {
-    "own": null,
-    "mode": "default",
-    "source": "default",
-    "follows": {
-     "mode": "default",
-     "source": "default"
-    },
-    "packs": []
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/grants": {
-   "status": 200,
-   "body": {
-    "grants": [],
-    "ended": []
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/panel": {
-   "status": 200,
-   "body": {
-    "files": [],
-    "notes": [],
-    "forms": []
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/goal": {
-   "status": 200,
-   "body": {
-    "goal": null,
-    "running": false
-   }
-  },
-  "GET /v1/conversations/ca677d925b83870e6/plan": {
-   "status": 200,
-   "body": null
-  },
-  "GET /v1/conversations/ca677d925b83870e6/sub-agents": {
-   "status": 200,
-   "body": {
-    "sub_agents": []
-   }
-  },
-  "GET /v1/conversations/ca95b660ac864babf": {
-   "status": 200,
-   "body": {
-    "id": "ca95b660ac864babf",
+    "id": "c0000000000000002",
     "title": "A longer chat",
     "titled_by": "you",
     "client": "cli",
@@ -736,8 +1490,8 @@
     "model": "",
     "incognito": false,
     "local_only": false,
-    "created_at": "2026-11-29T17:05:47+00:00",
-    "updated_at": "2026-11-29T17:05:47+00:00",
+    "created_at": "2026-01-01T09:00:00+00:00",
+    "updated_at": "2026-01-01T09:00:00+00:00",
     "summarised": false,
     "packs": [
      "web"
@@ -747,69 +1501,70 @@
     "mode": null,
     "parent": null,
     "context": {
-     "conversation": "ca95b660ac864babf",
+     "conversation": "c0000000000000002",
      "summary": "",
      "messages": 6,
-     "tokens": 5574,
+     "tokens": 5753,
      "window": 32768,
      "assumed": false,
-     "percent": 17.0
+     "percent": 17.6
     },
     "answering": false,
     "tainted": false,
     "dictation": false,
     "files": [],
-    "approvals": []
+    "approvals": [],
+    "settled": {}
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/messages": {
+  "GET /v1/conversations/c0000000000000002/messages": {
    "status": 200,
    "body": {
-    "conversation": "ca95b660ac864babf",
+    "conversation": "c0000000000000002",
     "messages": [
      {
       "id": 3,
       "role": "user",
       "content": "What is a good name for a cat?",
-      "created_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
       "client": "cli"
      },
      {
       "id": 4,
       "role": "assistant",
       "content": "Milo is a classic choice.",
-      "created_at": "2026-11-29T17:05:47+00:00"
+      "created_at": "2026-01-01T09:00:00+00:00"
      },
      {
       "id": 5,
       "role": "user",
       "content": "Give me three more.",
-      "created_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
       "client": "cli"
      },
      {
       "id": 6,
       "role": "assistant",
       "content": "Ginger, Pepper and Tofu.",
-      "created_at": "2026-11-29T17:05:47+00:00"
+      "created_at": "2026-01-01T09:00:00+00:00"
      },
      {
       "id": 7,
       "role": "user",
       "content": "Thanks, I keep the first one.",
-      "created_at": "2026-11-29T17:05:47+00:00",
+      "created_at": "2026-01-01T09:00:00+00:00",
       "client": "cli"
      },
      {
       "id": 8,
       "role": "assistant",
       "content": "You are welcome.",
-      "created_at": "2026-11-29T17:05:47+00:00"
+      "created_at": "2026-01-01T09:00:00+00:00"
      }
     ]
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/mode": {
+  "GET /v1/conversations/c0000000000000002/mode": {
    "status": 200,
    "body": {
     "own": null,
@@ -822,14 +1577,14 @@
     "packs": []
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/grants": {
+  "GET /v1/conversations/c0000000000000002/grants": {
    "status": 200,
    "body": {
     "grants": [],
     "ended": []
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/panel": {
+  "GET /v1/conversations/c0000000000000002/panel": {
    "status": 200,
    "body": {
     "files": [],
@@ -837,18 +1592,124 @@
     "forms": []
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/goal": {
+  "GET /v1/conversations/c0000000000000002/goal": {
    "status": 200,
    "body": {
     "goal": null,
     "running": false
    }
   },
-  "GET /v1/conversations/ca95b660ac864babf/plan": {
+  "GET /v1/conversations/c0000000000000002/plan": {
    "status": 200,
    "body": null
   },
-  "GET /v1/conversations/ca95b660ac864babf/sub-agents": {
+  "GET /v1/conversations/c0000000000000002/sub-agents": {
+   "status": 200,
+   "body": {
+    "sub_agents": []
+   }
+  },
+  "GET /v1/conversations/c0000000000000003": {
+   "status": 200,
+   "body": {
+    "id": "c0000000000000003",
+    "title": "Plan the week",
+    "titled_by": "you",
+    "client": "cli",
+    "kind": "chat",
+    "pinned": true,
+    "project": null,
+    "model": "",
+    "incognito": false,
+    "local_only": false,
+    "created_at": "2026-01-01T09:00:00+00:00",
+    "updated_at": "2026-01-01T09:00:00+00:00",
+    "summarised": false,
+    "packs": [
+     "web"
+    ],
+    "archived": false,
+    "archived_by": "",
+    "mode": null,
+    "parent": null,
+    "context": {
+     "conversation": "c0000000000000003",
+     "summary": "",
+     "messages": 2,
+     "tokens": 5780,
+     "window": 32768,
+     "assumed": false,
+     "percent": 17.6
+    },
+    "answering": false,
+    "tainted": false,
+    "dictation": false,
+    "files": [],
+    "approvals": [],
+    "settled": {}
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/messages": {
+   "status": 200,
+   "body": {
+    "conversation": "c0000000000000003",
+    "messages": [
+     {
+      "id": 1,
+      "role": "user",
+      "content": "Plan my week, please.",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "client": "cli"
+     },
+     {
+      "id": 2,
+      "role": "assistant",
+      "content": "Here is a plan for the week:\n\n- **Monday**: write the report for the team\n- **Tuesday**: meet the supplier at 10:00\n- **Wednesday**: free afternoon\n\n```python\nprint(\"Have a good week\")\n```\n\nTell me what you want to change.",
+      "created_at": "2026-01-01T09:00:00+00:00"
+     }
+    ]
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/mode": {
+   "status": 200,
+   "body": {
+    "own": null,
+    "mode": "default",
+    "source": "default",
+    "follows": {
+     "mode": "default",
+     "source": "default"
+    },
+    "packs": []
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/grants": {
+   "status": 200,
+   "body": {
+    "grants": [],
+    "ended": []
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/panel": {
+   "status": 200,
+   "body": {
+    "files": [],
+    "notes": [],
+    "forms": []
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/goal": {
+   "status": 200,
+   "body": {
+    "goal": null,
+    "running": false
+   }
+  },
+  "GET /v1/conversations/c0000000000000003/plan": {
+   "status": 200,
+   "body": null
+  },
+  "GET /v1/conversations/c0000000000000003/sub-agents": {
    "status": 200,
    "body": {
     "sub_agents": []
@@ -1115,6 +1976,13 @@
       },
       {
        "tool": "",
+       "class": "pack_load",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      {
+       "tool": "",
        "class": "subagent_stop",
        "target": "",
        "verdict": "ask",
@@ -1122,11 +1990,24 @@
       }
      ],
      "default": true,
-     "file": "/tmp/clara-sandbox-ivra2_xn/default-mode.toml",
+     "file": "/srv/clara-sandbox/default-mode.toml",
      "from_file": true
     },
     "modes": [
-     {"name": "Mail reader", "packs": ["mail"], "verdicts": [], "default": false, "uses": {"conversations": 0, "projects": 0, "automations": 0}}
+     {
+      "name": "Mail reader",
+      "packs": [
+       "mail"
+      ],
+      "verdicts": [],
+      "default": false,
+      "uses": {
+       "conversations": 0,
+       "automation_conversations": 0,
+       "automations": 0,
+       "projects": 0
+      }
+     }
     ],
     "tools": [
      {
@@ -1461,6 +2342,14 @@
       "pack": null
      },
      {
+      "name": "load_pack",
+      "description": "Load a tool pack into this conversation: its tools are offered to you from your next step and stay on until it is removed. Load one when the person's request needs its tools; a pack gives no permissio",
+      "classes": [
+       "pack_load"
+      ],
+      "pack": null
+     },
+     {
       "name": "mail_attachment_read",
       "description": "Read the text of an email attachment (text, code, PDF, Word): a quarantined reader reads it and gives you its report. Say in `focus` what you want to know from it.",
       "classes": [
@@ -1736,6 +2625,14 @@
       "pack": null
      },
      {
+      "name": "unload_pack",
+      "description": "Remove a tool pack from this conversation when its tools are no longer needed: they are no longer offered.",
+      "classes": [
+       "pack_load"
+      ],
+      "pack": null
+     },
+     {
       "name": "update_task",
       "description": "Change a task; only what you give changes. `reminders` replaces those to come ([] stops them), `due` the deadline (empty: none), status done ends the reminders, parent_id moves it (0: a main task).",
       "classes": [
@@ -1982,6 +2879,10 @@
       "description": "Run a skill that needs a tool pack that is off here: the request shows the skill, the pack and every argument, and allowing it switches the pack on for the conversation"
      },
      {
+      "class": "pack_load",
+      "description": "Load or remove a tool pack in a chat: only a pack the mode lists, and its tools still follow the mode's verdicts"
+     },
+     {
       "class": "subagent_stop",
       "description": "Stop a sub agent that is working: the request names it, its task ends marked interrupted, and it is asked each time (no Approve all next)"
      }
@@ -2061,6 +2962,1609 @@
       "id": "discord_thread",
       "label": "Discord thread",
       "where": "automation"
+     }
+    ]
+   }
+  },
+  "GET /v1/modes/Mail reader": {
+   "status": 200,
+   "body": {
+    "name": "Mail reader",
+    "packs": [
+     "mail"
+    ],
+    "verdicts": [],
+    "default": false,
+    "uses": {
+     "conversations": 0,
+     "automation_conversations": 0,
+     "automations": 0,
+     "projects": 0
+    },
+    "effective": [
+     {
+      "tool": "add_task",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ask_person",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "ask_person",
+      "shown": false
+     },
+     {
+      "tool": "ask_questions",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "automation_create",
+      "class": "automation",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "automation",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "automations",
+      "shown": false
+     },
+     {
+      "tool": "automation_delete",
+      "class": "automation",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "automation",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "automations",
+      "shown": false
+     },
+     {
+      "tool": "automation_list",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "automations",
+      "shown": false
+     },
+     {
+      "tool": "automation_update",
+      "class": "automation",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "automation",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "automations",
+      "shown": false
+     },
+     {
+      "tool": "cancel_reminder",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "day_activity",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "day_activity",
+      "shown": false
+     },
+     {
+      "tool": "day_conversations",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "day_conversations",
+      "shown": false
+     },
+     {
+      "tool": "deferred_book",
+      "class": "deferred",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "deferred",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "deferred_calls",
+      "shown": false
+     },
+     {
+      "tool": "deferred_cancel",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "deferred_calls",
+      "shown": false
+     },
+     {
+      "tool": "deferred_list",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "deferred_calls",
+      "shown": false
+     },
+     {
+      "tool": "delegate",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "delete_task",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "discord_forget",
+      "class": "discord_forget",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "discord_forget",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "discord_say",
+      "class": "discord",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "discord",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "discord_thread",
+      "class": "discord",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "discord",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "discord_thread",
+      "shown": false
+     },
+     {
+      "tool": "drive_create",
+      "class": "drive_write",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "drive_write",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_delete",
+      "class": "drive_trash",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "drive_trash",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_list",
+      "class": "drive_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_read",
+      "class": "drive_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_restore",
+      "class": "drive_restore",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_restore",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_search",
+      "class": "drive_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "drive_update",
+      "class": "drive_write",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "drive_write",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "feed_follow",
+      "class": "feed_follow",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "feed_follow",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "automations",
+      "shown": false
+     },
+     {
+      "tool": "files_created",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "files_created",
+      "shown": false
+     },
+     {
+      "tool": "finish_run",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "ask_person",
+      "shown": false
+     },
+     {
+      "tool": "folder_find",
+      "class": "folder_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "folder_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_find",
+      "class": "folder_sensitive",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "folder_sensitive",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_grep",
+      "class": "folder_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "folder_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_grep",
+      "class": "folder_sensitive",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "folder_sensitive",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_list",
+      "class": "folder_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "folder_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_read",
+      "class": "folder_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "folder_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "folder_read",
+      "class": "folder_sensitive",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "folder_sensitive",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "forget",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "github_branch",
+      "class": "github_write",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "github_write",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "github",
+      "shown": false
+     },
+     {
+      "tool": "github_issue",
+      "class": "github_write",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "github_write",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "github",
+      "shown": false
+     },
+     {
+      "tool": "github_pr",
+      "class": "github_write",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "github_write",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "github",
+      "shown": false
+     },
+     {
+      "tool": "github_read",
+      "class": "github_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "github_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "github",
+      "shown": false
+     },
+     {
+      "tool": "github_write",
+      "class": "github_write",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "github_write",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "github",
+      "shown": false
+     },
+     {
+      "tool": "list_project_files",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "list_reminders",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "list_tasks",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "load_pack",
+      "class": "pack_load",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "pack_load",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "mail_attachment_read",
+      "class": "mail_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_attachment_save",
+      "class": "mail_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_draft",
+      "class": "mail_draft",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "mail_draft",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_label",
+      "class": "mail_label",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "mail_label",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_label_create",
+      "class": "mail_label",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "mail_label",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_label_delete",
+      "class": "mail_label_delete",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "mail_label_delete",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_labels",
+      "class": "mail_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_mark_read",
+      "class": "mail_mark",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "mail_mark",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_read",
+      "class": "mail_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_restore",
+      "class": "mail_restore",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_restore",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_search",
+      "class": "mail_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "mail_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_send",
+      "class": "mail_send",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "mail_send",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "mail_trash",
+      "class": "mail_trash",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "mail_trash",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "mail",
+      "shown": true
+     },
+     {
+      "tool": "moodle_courses",
+      "class": "school_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "school_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "school",
+      "shown": false
+     },
+     {
+      "tool": "moodle_file_save",
+      "class": "school_save",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "school_save",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "school",
+      "shown": false
+     },
+     {
+      "tool": "moodle_files",
+      "class": "school_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "school_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "school",
+      "shown": false
+     },
+     {
+      "tool": "notify",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "plan_set",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "plan",
+      "shown": false
+     },
+     {
+      "tool": "plan_update",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "plan",
+      "shown": false
+     },
+     {
+      "tool": "present",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "present",
+      "class": "drive_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "qcm",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "qcm",
+      "shown": false
+     },
+     {
+      "tool": "read_conversation",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "day_conversations",
+      "shown": false
+     },
+     {
+      "tool": "read_conversation_file",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "read_created_file",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "files_created",
+      "shown": false
+     },
+     {
+      "tool": "read_created_file",
+      "class": "drive_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "drive_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "files_created",
+      "shown": false
+     },
+     {
+      "tool": "read_project_file",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "recall_facts",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "remember",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "remind",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "school_calendar",
+      "class": "school_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "school_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "school",
+      "shown": false
+     },
+     {
+      "tool": "school_grades",
+      "class": "school_read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "school_read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "school",
+      "shown": false
+     },
+     {
+      "tool": "search_history",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "search_project",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "skill_run",
+      "class": "skill_run",
+      "verdict": "approve",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "skill_run",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "skill_run",
+      "class": "skill_pack",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "skill_pack",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "stop",
+      "class": "subagent_stop",
+      "verdict": "ask",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "subagent_stop",
+       "target": "",
+       "verdict": "ask",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "unload_pack",
+      "class": "pack_load",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "pack_load",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "update_task",
+      "class": "memory",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "memory",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "web_fetch",
+      "class": "fetch_trusted",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "fetch_trusted",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "web",
+      "shown": false
+     },
+     {
+      "tool": "web_fetch",
+      "class": "fetch_other",
+      "verdict": "approve",
+      "tainted": "ask",
+      "line": {
+       "tool": "",
+       "class": "fetch_other",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "ask"
+      },
+      "from": "default",
+      "pack": "web",
+      "shown": false
+     },
+     {
+      "tool": "web_search",
+      "class": "web_search",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "web_search",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": "web",
+      "shown": false
+     },
+     {
+      "tool": "ws_delete",
+      "class": "ws_destroy",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_destroy",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_edit",
+      "class": "ws_write",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_write",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_list",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_log",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_move",
+      "class": "ws_write",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_write",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_move",
+      "class": "ws_destroy",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_destroy",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_read",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_run",
+      "class": "run",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "run",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_run",
+      "class": "run_network",
+      "verdict": "refuse",
+      "tainted": "refuse",
+      "line": {
+       "tool": "",
+       "class": "run_network",
+       "target": "",
+       "verdict": "refuse",
+       "tainted": "refuse"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_search",
+      "class": "read",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "read",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_write",
+      "class": "ws_write",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_write",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
+     },
+     {
+      "tool": "ws_write",
+      "class": "ws_destroy",
+      "verdict": "approve",
+      "tainted": "approve",
+      "line": {
+       "tool": "",
+       "class": "ws_destroy",
+       "target": "",
+       "verdict": "approve",
+       "tainted": "approve"
+      },
+      "from": "default",
+      "pack": null,
+      "shown": true
      }
     ]
    }
@@ -2422,6 +4926,37 @@
        "Deleted a task"
       ]
      },
+     "read_conversation_file": {
+      "label": "Read the file",
+      "note": [
+       "clip",
+       "Read the file",
+       "name"
+      ]
+     },
+     "list_project_files": {
+      "label": "Listed the project's files",
+      "note": [
+       "folder",
+       "Listed the project's files"
+      ]
+     },
+     "read_project_file": {
+      "label": "Read",
+      "note": [
+       "folder",
+       "Read",
+       "path"
+      ]
+     },
+     "search_project": {
+      "label": "Searched the project",
+      "note": [
+       "folder",
+       "Searched the project for",
+       "query"
+      ]
+     },
      "qcm": {
       "label": "Made a quiz",
       "note": [
@@ -2437,20 +4972,20 @@
        "Asked you a question"
       ]
      },
-     "ask_person": {
-      "label": "Asked you a question",
+     "discord_forget": {
+      "label": "Forgot a deleted Discord thread",
       "note": [
-       "chat",
-       "Asked you a question",
-       "title"
+       "trash",
+       "Forgot a deleted Discord thread",
+       "target"
       ]
      },
-     "read_conversation_file": {
-      "label": "Read the file",
+     "discord_say": {
+      "label": "Wrote to you on Discord",
       "note": [
-       "clip",
-       "Read the file",
-       "name"
+       "chat",
+       "Wrote to you on Discord",
+       "title"
       ]
      },
      "folder_list": {
@@ -2483,29 +5018,6 @@
        "folder",
        "Read a file on your computer",
        "path"
-      ]
-     },
-     "list_project_files": {
-      "label": "Listed the project's files",
-      "note": [
-       "folder",
-       "Listed the project's files"
-      ]
-     },
-     "read_project_file": {
-      "label": "Read",
-      "note": [
-       "folder",
-       "Read",
-       "path"
-      ]
-     },
-     "search_project": {
-      "label": "Searched the project",
-      "note": [
-       "folder",
-       "Searched the project for",
-       "query"
       ]
      },
      "ws_list": {
@@ -2699,268 +5211,6 @@
        "file"
       ]
      },
-     "open_second_brain": {
-      "label": "Opened the vault",
-      "note": [
-       "book",
-       "Opened the vault"
-      ]
-     },
-     "load_pack": {
-      "label": "Loaded a tool pack",
-      "note": [
-       "plug",
-       "Loaded the tool pack",
-       "pack"
-      ]
-     },
-     "unload_pack": {
-      "label": "Removed a tool pack",
-      "note": [
-       "plug",
-       "Removed the tool pack",
-       "pack"
-      ]
-     },
-     "vault_search": {
-      "label": "Searched the vault",
-      "note": [
-       "book",
-       "Searched the vault for",
-       "query"
-      ]
-     },
-     "vault_read": {
-      "label": "Read the note",
-      "note": [
-       "book",
-       "Read the note",
-       "note"
-      ]
-     },
-     "vault_list": {
-      "label": "Listed the notes",
-      "note": [
-       "book",
-       "Listed the notes",
-       "folder"
-      ]
-     },
-     "vault_write": {
-      "label": "Wrote the note",
-      "note": [
-       "book",
-       "Wrote the note",
-       "note"
-      ]
-     },
-     "vault_edit": {
-      "label": "Edited the note",
-      "note": [
-       "book",
-       "Edited the note",
-       "note"
-      ]
-     },
-     "vault_daily": {
-      "label": "Opened the daily note",
-      "note": [
-       "book",
-       "Opened the daily note"
-      ]
-     },
-     "vault_move": {
-      "label": "Moved the note",
-      "note": [
-       "book",
-       "Moved the note",
-       "note"
-      ]
-     },
-     "vault_daily_block": {
-      "label": "Wrote in the daily note",
-      "note": [
-       "book",
-       "Wrote in the daily note",
-       "heading"
-      ]
-     },
-     "daily_notes": {
-      "label": "Read the daily notes",
-      "note": [
-       "book",
-       "Read the daily notes",
-       "start"
-      ]
-     },
-     "day_conversations": {
-      "label": "Read the day's conversations",
-      "note": [
-       "chat",
-       "Read the day's conversations",
-       "date"
-      ]
-     },
-     "read_conversation": {
-      "label": "Read a conversation",
-      "note": [
-       "chat",
-       "Read a conversation"
-      ]
-     },
-     "day_activity": {
-      "label": "Read the day's activity",
-      "note": [
-       "tasks",
-       "Read the day's activity",
-       "date"
-      ]
-     },
-     "files_created": {
-      "label": "Listed the day's files",
-      "note": [
-       "file",
-       "Listed the day's files",
-       "date"
-      ]
-     },
-     "read_created_file": {
-      "label": "Read a file of the day",
-      "note": [
-       "file",
-       "Read",
-       "ref"
-      ]
-     },
-     "automation_list": {
-      "label": "Looked at your automations",
-      "note": [
-       "play",
-       "Looked at your automations"
-      ]
-     },
-     "automation_create": {
-      "label": "Made an automation",
-      "note": [
-       "play",
-       "Made an automation",
-       "name"
-      ]
-     },
-     "automation_update": {
-      "label": "Changed an automation",
-      "note": [
-       "play",
-       "Changed an automation",
-       "name"
-      ]
-     },
-     "automation_delete": {
-      "label": "Deleted an automation",
-      "note": [
-       "play",
-       "Deleted an automation"
-      ]
-     },
-     "feed_follow": {
-      "label": "Followed a feed",
-      "note": [
-       "link",
-       "Followed a feed",
-       "url"
-      ]
-     },
-     "skill_run": {
-      "label": "Ran a skill",
-      "note": [
-       "play",
-       "Ran the skill",
-       "name"
-      ]
-     },
-     "plan_set": {
-      "label": "Set the plan",
-      "note": [
-       "check",
-       "Set the plan",
-       "title"
-      ]
-     },
-     "plan_update": {
-      "label": "Updated the plan",
-      "note": [
-       "check",
-       "Updated the plan"
-      ]
-     },
-     "delegate": {
-      "label": "Handed a task to a sub agent",
-      "note": [
-       "users",
-       "Handed a task to a sub agent",
-       "title"
-      ]
-     },
-     "stop": {
-      "label": "Stopped a sub agent",
-      "note": [
-       "stop",
-       "Stopped a sub agent"
-      ]
-     },
-     "finish_run": {
-      "label": "Ended the run",
-      "note": [
-       "check",
-       "Ended the run"
-      ]
-     },
-     "discord_say": {
-      "label": "Wrote to you on Discord",
-      "note": [
-       "chat",
-       "Wrote to you on Discord",
-       "title"
-      ]
-     },
-     "discord_thread": {
-      "label": "Worked on a Discord thread",
-      "note": [
-       "chat",
-       "Worked on a Discord thread",
-       "title"
-      ]
-     },
-     "discord_forget": {
-      "label": "Forgot a deleted Discord thread",
-      "note": [
-       "trash",
-       "Forgot a deleted Discord thread",
-       "target"
-      ]
-     },
-     "deferred_book": {
-      "label": "Booked a call for later",
-      "note": [
-       "calendar",
-       "Booked a call for later",
-       "tool"
-      ]
-     },
-     "deferred_list": {
-      "label": "Looked at the booked calls",
-      "note": [
-       "calendar",
-       "Looked at the booked calls"
-      ]
-     },
-     "deferred_cancel": {
-      "label": "Cancelled a booked call",
-      "note": [
-       "calendar",
-       "Cancelled a booked call"
-      ]
-     },
      "mail_search": {
       "label": "Searched your mail",
       "note": [
@@ -3094,14 +5344,262 @@
        "Saved a Moodle document",
        "path"
       ]
+     },
+     "open_second_brain": {
+      "label": "Opened the vault",
+      "note": [
+       "book",
+       "Opened the vault"
+      ]
+     },
+     "vault_search": {
+      "label": "Searched the vault",
+      "note": [
+       "book",
+       "Searched the vault for",
+       "query"
+      ]
+     },
+     "vault_read": {
+      "label": "Read the note",
+      "note": [
+       "book",
+       "Read the note",
+       "note"
+      ]
+     },
+     "vault_list": {
+      "label": "Listed the notes",
+      "note": [
+       "book",
+       "Listed the notes",
+       "folder"
+      ]
+     },
+     "vault_write": {
+      "label": "Wrote the note",
+      "note": [
+       "book",
+       "Wrote the note",
+       "note"
+      ]
+     },
+     "vault_edit": {
+      "label": "Edited the note",
+      "note": [
+       "book",
+       "Edited the note",
+       "note"
+      ]
+     },
+     "vault_daily": {
+      "label": "Opened the daily note",
+      "note": [
+       "book",
+       "Opened the daily note"
+      ]
+     },
+     "vault_daily_block": {
+      "label": "Wrote in the daily note",
+      "note": [
+       "book",
+       "Wrote in the daily note",
+       "heading"
+      ]
+     },
+     "vault_move": {
+      "label": "Moved the note",
+      "note": [
+       "book",
+       "Moved the note",
+       "note"
+      ]
+     },
+     "day_conversations": {
+      "label": "Read the day's conversations",
+      "note": [
+       "chat",
+       "Read the day's conversations",
+       "date"
+      ]
+     },
+     "read_conversation": {
+      "label": "Read a conversation",
+      "note": [
+       "chat",
+       "Read a conversation"
+      ]
+     },
+     "day_activity": {
+      "label": "Read the day's activity",
+      "note": [
+       "tasks",
+       "Read the day's activity",
+       "date"
+      ]
+     },
+     "files_created": {
+      "label": "Listed the day's files",
+      "note": [
+       "file",
+       "Listed the day's files",
+       "date"
+      ]
+     },
+     "read_created_file": {
+      "label": "Read a file of the day",
+      "note": [
+       "file",
+       "Read",
+       "ref"
+      ]
+     },
+     "ask_person": {
+      "label": "Asked you a question",
+      "note": [
+       "chat",
+       "Asked you a question",
+       "title"
+      ]
+     },
+     "finish_run": {
+      "label": "Ended the run",
+      "note": [
+       "check",
+       "Ended the run"
+      ]
+     },
+     "discord_thread": {
+      "label": "Worked on a Discord thread",
+      "note": [
+       "chat",
+       "Worked on a Discord thread",
+       "title"
+      ]
+     },
+     "daily_notes": {
+      "label": "Read the daily notes",
+      "note": [
+       "book",
+       "Read the daily notes",
+       "start"
+      ]
+     },
+     "load_pack": {
+      "label": "Loaded a tool pack",
+      "note": [
+       "plug",
+       "Loaded the tool pack",
+       "pack"
+      ]
+     },
+     "unload_pack": {
+      "label": "Removed a tool pack",
+      "note": [
+       "plug",
+       "Removed the tool pack",
+       "pack"
+      ]
+     },
+     "automation_list": {
+      "label": "Looked at your automations",
+      "note": [
+       "play",
+       "Looked at your automations"
+      ]
+     },
+     "automation_create": {
+      "label": "Made an automation",
+      "note": [
+       "play",
+       "Made an automation",
+       "name"
+      ]
+     },
+     "automation_update": {
+      "label": "Changed an automation",
+      "note": [
+       "play",
+       "Changed an automation",
+       "name"
+      ]
+     },
+     "automation_delete": {
+      "label": "Deleted an automation",
+      "note": [
+       "play",
+       "Deleted an automation"
+      ]
+     },
+     "feed_follow": {
+      "label": "Followed a feed",
+      "note": [
+       "link",
+       "Followed a feed",
+       "url"
+      ]
+     },
+     "deferred_book": {
+      "label": "Booked a call for later",
+      "note": [
+       "calendar",
+       "Booked a call for later",
+       "tool"
+      ]
+     },
+     "deferred_list": {
+      "label": "Looked at the booked calls",
+      "note": [
+       "calendar",
+       "Looked at the booked calls"
+      ]
+     },
+     "deferred_cancel": {
+      "label": "Cancelled a booked call",
+      "note": [
+       "calendar",
+       "Cancelled a booked call"
+      ]
+     },
+     "plan_set": {
+      "label": "Set the plan",
+      "note": [
+       "check",
+       "Set the plan",
+       "title"
+      ]
+     },
+     "plan_update": {
+      "label": "Updated the plan",
+      "note": [
+       "check",
+       "Updated the plan"
+      ]
+     },
+     "delegate": {
+      "label": "Handed a task to a sub agent",
+      "note": [
+       "users",
+       "Handed a task to a sub agent",
+       "title"
+      ]
+     },
+     "stop": {
+      "label": "Stopped a sub agent",
+      "note": [
+       "stop",
+       "Stopped a sub agent"
+      ]
+     },
+     "skill_run": {
+      "label": "Ran a skill",
+      "note": [
+       "play",
+       "Ran the skill",
+       "name"
+      ]
      }
     }
-   }
-  },
-  "GET /v1/projects": {
-   "status": 200,
-   "body": {
-    "projects": []
    }
   },
   "GET /v1/connections": {
@@ -3186,218 +5684,14 @@
     "reminders": []
    }
   },
-  "GET /v1/automations": {
-   "status": 200,
-   "body": {
-    "automations": [
-     {
-      "id": 1, "name": "Mail digest", "enabled": true, "when": {"type": "event", "kind": "mail.received", "filter": {}},
-      "when_words": "when a new message arrives in the inbox of a connected Gmail mailbox", "kinds": ["mail.received"], "missing_kinds": [],
-      "timezone": "Europe/Paris", "action": "run", "prompt": "Summarise the new mail.", "documents": [], "conversation": null, "project": null,
-      "model": "", "local_only": false, "per_run": null, "catch_up": null, "overlap": null, "max_per_hour": 20, "max_age_hours": 0,
-      "include_self": false, "rerun_interrupted": null, "attempts": 3, "announce": true, "in_history": false,
-      "mode": null, "mode_packs": [], "missing_packs": ["mail"], "keep_days": null, "keep_hours": null, "keep_last": null,
-      "next_at": null, "next_local": null, "running": false, "waiting_run": null, "queued": 0, "runs": 0, "last": null,
-      "created_at": "2026-12-01T08:00:00Z", "updated_at": "2026-12-01T08:00:00Z"
-     }
-    ],
-    "kinds": [
-     {
-      "kind": "mail.received",
-      "label": "A new message in the inbox of a connected Gmail mailbox",
-      "noun": "a mail",
-      "fields": {
-       "account": "text",
-       "mailbox": "text",
-       "from": "text",
-       "from_address": "text",
-       "subject": "text",
-       "snippet": "text",
-       "has_attachment": "bool",
-       "unread": "bool"
-      },
-      "read_tools": [
-       "mail_search",
-       "mail_read",
-       "mail_attachment_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "github.pull_request",
-      "label": "A pull request opened, closed or merged in a repository you added",
-      "noun": "a pull request",
-      "fields": {
-       "repo": "text",
-       "action": "text",
-       "title": "text",
-       "author": "text",
-       "branch": "text",
-       "base": "text",
-       "snippet": "text",
-       "draft": "bool",
-       "from_fork": "bool"
-      },
-      "read_tools": [
-       "github_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "github.push",
-      "label": "A push to a branch of a repository you added (a new branch included)",
-      "noun": "a push",
-      "fields": {
-       "repo": "text",
-       "branch": "text",
-       "author": "text",
-       "message": "text",
-       "created": "bool",
-       "forced": "bool"
-      },
-      "read_tools": [
-       "github_read"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.quiz_opens",
-      "label": "A Moodle quiz opens (at its opening time, in a course in progress)",
-      "noun": "a quiz opening",
-      "fields": {
-       "course": "text",
-       "quiz": "text",
-       "opens": "text",
-       "closes": "text"
-      },
-      "read_tools": [
-       "school_calendar",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.quiz_closes",
-      "label": "A Moodle quiz closes (at its closing time, in a course in progress)",
-      "noun": "a quiz closing",
-      "fields": {
-       "course": "text",
-       "quiz": "text",
-       "opens": "text",
-       "closes": "text"
-      },
-      "read_tools": [
-       "school_calendar",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.activity_added",
-      "label": "A new activity or file appears in a Moodle course in progress",
-      "noun": "a new Moodle activity",
-      "fields": {
-       "course": "text",
-       "section": "text",
-       "name": "text",
-       "type": "text"
-      },
-      "read_tools": [
-       "moodle_files",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "moodle.grade_posted",
-      "label": "A grade appears or changes in a Moodle course in progress",
-      "noun": "a Moodle grade",
-      "fields": {
-       "course": "text",
-       "item": "text",
-       "grade": "text",
-       "range": "text"
-      },
-      "read_tools": [
-       "school_grades",
-       "moodle_courses"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "auriga.grade_posted",
-      "label": "An average or a mark appears or changes on Auriga (this school year)",
-      "noun": "an Auriga grade",
-      "fields": {
-       "code": "text",
-       "title": "text",
-       "value": "text",
-       "kind": "text"
-      },
-      "read_tools": [
-       "school_grades"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "auriga.planning_changed",
-      "label": "A class on Auriga's planning is added, moved, changes room or teachers, or is cancelled (the next four weeks)",
-      "noun": "a change of planning",
-      "fields": {
-       "date": "text",
-       "title": "text",
-       "change": "text",
-       "details": "text"
-      },
-      "read_tools": [
-       "school_calendar"
-      ],
-      "tainted": true,
-      "custom": false
-     },
-     {
-      "kind": "feed.item",
-      "label": "A new item in a feed you follow (RSS or Atom: a YouTube channel, a blog, a podcast, arXiv)",
-      "noun": "a new feed item",
-      "fields": {
-       "feed": "text",
-       "title": "text",
-       "author": "text",
-       "link": "text",
-       "summary": "text"
-      },
-      "read_tools": [
-       "web_fetch",
-       "web_search"
-      ],
-      "tainted": true,
-      "custom": false
-     }
-    ]
-   }
-  },
-  "GET /v1/event-sources": {
-   "status": 200,
-   "body": {
-    "sources": []
-   }
-  },
   "GET /v1/admin/status": {
    "status": 200,
    "body": {
-    "version": "1.8.1",
+    "version": "1.9.1",
     "release": "",
-    "boot": "069dee435cfe491da5fcccd1f9809d46",
+    "boot": "00000000000000000000000000000004",
     "state": "running",
-    "uptime": 0.2721608988940716,
+    "uptime": 1.0,
     "lifecycle": {
      "state": "running",
      "running_turns": 0,
@@ -3486,7 +5780,7 @@
     "storage": {
      "database_mb": 1.3,
      "workspace_mb": 0.0,
-     "disk_percent": 18.6
+     "disk_percent": 10.0
     },
     "workspace": {
      "available": true,
@@ -3838,7 +6132,7 @@
   "GET /v1/workspace": {
    "status": 200,
    "body": {
-    "root": "/tmp/clara-sandbox-ivra2_xn/workspace",
+    "root": "/srv/clara-sandbox/workspace",
     "size": 148,
     "max_size": 5368709120,
     "max_file": 104857600,
@@ -3883,8 +6177,8 @@
    "events": [
     {
      "type": "turn",
-     "id": "b3a2083ceb504b14be3e46a9372cf439",
-     "conversation": "ca677d925b83870e6",
+     "id": "00000000000000000000000000000005",
+     "conversation": "c0000000000000003",
      "model": "local:fake",
      "incognito": false,
      "local_only": false
@@ -4078,7 +6372,7 @@
     {
      "type": "done",
      "reply": "Here is a plan for the week:\n\n- **Monday**: write the report for the team\n- **Tuesday**: meet the supplier at 10:00\n- **Wednesday**: free afternoon\n\n```python\nprint(\"Have a good week\")\n```\n\nTell me what you want to change.",
-     "conversation": "ca677d925b83870e6",
+     "conversation": "c0000000000000003",
      "tools": [],
      "files": [],
      "usage": {
@@ -4090,14 +6384,14 @@
       1
      ],
      "context": {
-      "tokens": 5601,
+      "tokens": 5780,
       "window": 32768,
-      "percent": 17.1,
+      "percent": 17.6,
       "assumed": false
      },
      "model": "local:fake",
      "tainted": false,
-     "seconds": 0.0
+     "seconds": 2.0
     }
    ]
   },
@@ -4106,8 +6400,8 @@
    "events": [
     {
      "type": "turn",
-     "id": "f2b908dbfd854ffdb25c22b9297234d0",
-     "conversation": "ca95b660ac864babf",
+     "id": "00000000000000000000000000000006",
+     "conversation": "c0000000000000002",
      "model": "local:fake",
      "incognito": false,
      "local_only": false
@@ -4141,7 +6435,7 @@
     {
      "type": "done",
      "reply": "Milo is a classic choice.",
-     "conversation": "ca95b660ac864babf",
+     "conversation": "c0000000000000002",
      "tools": [],
      "files": [],
      "usage": {
@@ -4153,14 +6447,14 @@
       3
      ],
      "context": {
-      "tokens": 5547,
+      "tokens": 5726,
       "window": 32768,
-      "percent": 16.9,
+      "percent": 17.5,
       "assumed": false
      },
      "model": "local:fake",
      "tainted": false,
-     "seconds": 0.0
+     "seconds": 2.0
     }
    ]
   },
@@ -4169,8 +6463,8 @@
    "events": [
     {
      "type": "turn",
-     "id": "dab3a4c91e2c47278ed845207a24152e",
-     "conversation": "ca95b660ac864babf",
+     "id": "00000000000000000000000000000007",
+     "conversation": "c0000000000000002",
      "model": "local:fake",
      "incognito": false,
      "local_only": false
@@ -4204,7 +6498,7 @@
     {
      "type": "done",
      "reply": "Ginger, Pepper and Tofu.",
-     "conversation": "ca95b660ac864babf",
+     "conversation": "c0000000000000002",
      "tools": [],
      "files": [],
      "usage": {
@@ -4216,14 +6510,14 @@
       5
      ],
      "context": {
-      "tokens": 5560,
+      "tokens": 5739,
       "window": 32768,
-      "percent": 17.0,
+      "percent": 17.5,
       "assumed": false
      },
      "model": "local:fake",
      "tainted": false,
-     "seconds": 0.0
+     "seconds": 2.0
     }
    ]
   },
@@ -4232,8 +6526,8 @@
    "events": [
     {
      "type": "turn",
-     "id": "b0a03c83d964413bac358bd8a2a71d1e",
-     "conversation": "ca95b660ac864babf",
+     "id": "00000000000000000000000000000008",
+     "conversation": "c0000000000000002",
      "model": "local:fake",
      "incognito": false,
      "local_only": false
@@ -4263,7 +6557,7 @@
     {
      "type": "done",
      "reply": "You are welcome.",
-     "conversation": "ca95b660ac864babf",
+     "conversation": "c0000000000000002",
      "tools": [],
      "files": [],
      "usage": {
@@ -4275,14 +6569,14 @@
       7
      ],
      "context": {
-      "tokens": 5574,
+      "tokens": 5753,
       "window": 32768,
-      "percent": 17.0,
+      "percent": 17.6,
       "assumed": false
      },
      "model": "local:fake",
      "tainted": false,
-     "seconds": 0.0
+     "seconds": 2.0
     }
    ]
   },
@@ -4291,8 +6585,8 @@
    "events": [
     {
      "type": "turn",
-     "id": "9e3da2a4f543432a9e69bc8d7af6a000",
-     "conversation": "c0b3b702c58217c50",
+     "id": "00000000000000000000000000000009",
+     "conversation": "c0000000000000001",
      "model": "local:fake",
      "incognito": false,
      "local_only": false
@@ -4342,7 +6636,7 @@
     {
      "type": "done",
      "reply": "Done. The file is saved in your workspace.",
-     "conversation": "c0b3b702c58217c50",
+     "conversation": "c0000000000000001",
      "tools": [],
      "files": [],
      "usage": {
@@ -4354,14 +6648,14 @@
       9
      ],
      "context": {
-      "tokens": 5551,
+      "tokens": 5730,
       "window": 32768,
-      "percent": 16.9,
+      "percent": 17.5,
       "assumed": false
      },
      "model": "local:fake",
      "tainted": false,
-     "seconds": 0.0
+     "seconds": 2.0
     }
    ]
   }

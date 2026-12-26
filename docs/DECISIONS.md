@@ -1275,3 +1275,11 @@ This **reverses** the earlier choice « Facts from tainted turns: kept, shown to
 ## A synced repository is outside content in a project too (owner's decision, 2026-12-26)
 
 All synced repositories taint the conversation, as `github_read` does, yours or not. It happens when the text reaches the model: a `read_project_file` or `search_project` result that holds a synced file's lines, and the system prompt of a project small enough to be given whole, which therefore taints its conversations from the first turn. The taint is written on the conversation, so removing the repository does not lift it. Uploaded files are yours and do not taint. File names alone (the listing in the prompt, `list_project_files`) do not either.
+## One API contract, recorded from the server (owner's decision, 2026-12-26)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **The contract is what a real server answered, recorded**, not an OpenAPI schema or response models | The routes return plain dicts: a schema of them says nothing, and the island and phone read JSON | `scripts/sandbox_record.py`, `web/sandbox/fixtures/` |
+| **Shapes are compared, not values**, and the items of a list share one shape, per `type` for events | A changed word is not a broken client; a missing key or another type is | `tests/test_api_contract.py` |
+| **Ids, dates and durations are replaced by fixed values, and conversation lists sorted by title** | A re-run must not rewrite the files | `normalise` in the recorder |
+| **The web's types are checked, not generated**, and only those declared in `src/lib` | A field the server adds is fine; rewriting the types was not asked for | `web/tests/contract.test.mjs` |

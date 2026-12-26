@@ -10,7 +10,7 @@ export type Line = { tool: string; class: string; target: string; verdict: Verdi
 /** What uses a mode. `dictation_clients` is there only when a dictation client does (the server leaves it out otherwise, so that a confirmation made before it existed still stands). */
 export type Uses = { conversations: number; automation_conversations: number; automations: number; projects: number; dictation_clients?: number };
 export type Effective = {
-  tool: string; class: string; verdict: Verdict; tainted: Verdict; line: string | null; from: 'mode' | 'default';
+  tool: string; class: string; verdict: Verdict; tainted: Verdict; line: Line | null; from: 'mode' | 'default';
   /** The tool's pack, or null. */
   pack: string | null;
   /** False when the tool's pack is off in this mode: the default mode decides it and the mode's table leaves it out. */
