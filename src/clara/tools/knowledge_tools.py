@@ -64,18 +64,31 @@ def _list_project_files(context: ToolContext, folder: str = "") -> str:
 
 
 def _read_project_file(context: ToolContext, path: str, start_line: Any = 1, end_line: Any = None) -> str:
-    return context.services.projects.read(
+    synced: list[str] = []
+    text = context.services.projects.read(
         _project(context),
         str(path),
         optional_number(start_line, "start_line") or 1,
         optional_number(end_line, "end_line"),
         context.turn.read_chars,
+        synced,
     )
+    _taint_synced(context, synced)
+    return text
 
 
 async def _search_project(context: ToolContext, query: str, folder: str = "", regex: Any = False) -> str:
     search = context.services.projects.search
-    return await offload.run(search, _project(context), str(query), str(folder or ""), flag(regex))
+    synced: list[str] = []
+    text = await offload.run(search, _project(context), str(query), str(folder or ""), flag(regex), synced)
+    _taint_synced(context, synced)
+    return text
+
+
+def _taint_synced(context: ToolContext, synced: list[str]) -> None:
+    """A synced repository's text is outside content, as `github_read`'s is. Uploaded files are yours."""
+    if synced:
+        context.taint("read a file of a synced repository")
 
 
 def _qcm(context: ToolContext, questions: Any, title: str = "") -> str:

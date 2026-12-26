@@ -162,6 +162,10 @@ class TurnPrompt:
             if state.project_id is not None:
                 context = self.s.projects.context(state.project_id, plan.choice.window)
                 project = context.text if context else ""
+                if context and context.synced:  # a synced repository's text is in the prompt: the turn has read it
+                    state.tainted = True
+                    if conversation:  # kept: the answers carry it after the repository is gone
+                        self.s.conversations.taint(conversation.id, "a synced repository in the prompt")
             news, told = self._news_block(conversation.id) if conversation else ("", [])
             files = (
                 self._files_context(conversation.id) if conversation and CONVERSATION_FILE_TOOLS - plan.hidden else ""

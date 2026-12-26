@@ -19,6 +19,7 @@ from clara.agent.turn import ChatRequest, normal_url
 from clara.connectors.web import Page
 from clara.egress import PrivateText
 from clara.gate import Situation
+from clara.knowledge.ingest import ExtractedFile
 from clara.llm.types import LlmError
 from clara.ops.alerts import Alerts
 from clara.textutil import json_object
@@ -1301,3 +1302,47 @@ async def test_a_call_allowed_after_its_turn_is_still_tainted(firewall):
     third = store.create("cli").id
     await allowed(firewall, "outside", {"fact": "the person likes coffee"}, context(firewall, conversation=third))
     assert store.is_tainted(third)
+
+
+# ----------------------------------------------------------------------
+# A repository synced into a project is outside content, as `github_read` is
+# ----------------------------------------------------------------------
+def project_with_files(services):
+    project = services.projects.create("p")
+    services.projects.add(project.id, [ExtractedFile("mine.md", "", "needle of mine")])
+    source = services.projects.add_source(project.id, "someone/repo", "main", "repo")
+    services.projects.replace_source_files(source, [ExtractedFile("repo/README.md", "", HOSTILE)], [], "abc")
+    return project.id
+
+
+@pytest.mark.parametrize(("name", "arguments", "tainted"), [
+    ("read_project_file", {"path": "repo/README.md"}, True),
+    ("search_project", {"query": "attacker"}, True),
+    ("read_project_file", {"path": "mine.md"}, False),
+    ("search_project", {"query": "needle"}, False),
+    ("list_project_files", {}, False),
+])
+async def test_reading_a_file_of_a_synced_repository_taints_the_conversation(services, name, arguments, tainted):
+    project = project_with_files(services)
+    chat = services.conversations.create("web", project_id=project).id
+    ctx = context(services, conversation=chat)
+    ctx.turn.project_id = project
+    await call(services, name, arguments, ctx)
+    assert ctx.turn.tainted is tainted and services.conversations.is_tainted(chat) is tainted
+
+
+async def test_a_synced_repository_put_in_the_prompt_taints_the_conversation_for_good(services, llm):
+    project = project_with_files(services)
+    llm.replies = ["Read."]
+    events = [event async for event in services.agent.turn(ChatRequest("hello", client="web", project=project))]
+    chat = next(event for event in events if "conversation" in event)["conversation"]
+    assert HOSTILE in json.dumps(llm.seen[0]["messages"]) and services.conversations.is_tainted(chat)
+
+
+async def test_uploaded_files_in_the_prompt_do_not_taint(services, llm):
+    project = services.projects.create("p")
+    services.projects.add(project.id, [ExtractedFile("mine.md", "", "needle of mine")])
+    llm.replies = ["Read."]
+    events = [event async for event in services.agent.turn(ChatRequest("hello", client="web", project=project.id))]
+    chat = next(event for event in events if "conversation" in event)["conversation"]
+    assert not services.conversations.is_tainted(chat)

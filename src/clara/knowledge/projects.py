@@ -111,6 +111,7 @@ class ProjectContext:
     text: str
     inline: bool  # the files are in it; else Clara has tools to read them
     tokens: int  # what the files weigh, all of them, in tokens
+    synced: bool = False  # the text of a synced repository's file is in it: outside content
 
 
 def _now() -> str:
@@ -543,6 +544,7 @@ class Projects:
         tokens = self.weight(project_id)
         inline = tokens <= self.inline_budget(window)
         parts = [f"## Project: {project.name}\nThis conversation is part of this project."]
+        synced = False
         if project.description:
             parts.append(project.description)
         if project.instructions:
@@ -552,8 +554,10 @@ class Projects:
         elif inline:
             with self._lock:
                 rows = self._db.execute(
-                    "SELECT path, kind, content FROM project_files WHERE project_id = ? ORDER BY path", (project_id,)
+                    "SELECT path, kind, content, source_id FROM project_files WHERE project_id = ? ORDER BY path",
+                    (project_id,),
                 ).fetchall()
+            synced = any(row["source_id"] is not None for row in rows)
             documents = []
             for row in rows:
                 body = row["content"].rstrip()
@@ -569,7 +573,7 @@ class Projects:
             )
         else:
             parts.append(self._listing(project, window))
-        return ProjectContext("\n\n".join(parts), inline, tokens)
+        return ProjectContext("\n\n".join(parts), inline, tokens, synced)
 
     def _listing(self, project: Project, window: int) -> str:
         budget = min(LISTING_SHARE * window, LISTING_MAX_TOKENS)
@@ -607,18 +611,30 @@ class Projects:
         return "\n".join(shown)
 
     def read(
-        self, project_id: int, path: str, start: int = 1, end: int | None = None, max_chars: int = READ_MAX_CHARS
+        self,
+        project_id: int,
+        path: str,
+        start: int = 1,
+        end: int | None = None,
+        max_chars: int = READ_MAX_CHARS,
+        synced: list[str] | None = None,
     ) -> str:
+        """`synced` collects the paths of the synced repositories' files whose text is returned."""
         found = self.file(project_id, path.strip().strip("/"))
         if found is None:
             return f"No file {path!r} in the project (list_project_files gives the paths)."
         info, content = found
+        if synced is not None and info.source_id is not None:
+            synced.append(info.path)
         return read_lines(info.path, content, start, end, max_chars)
 
-    def search(self, project_id: int, query: str, folder: str = "", regex: bool = False) -> str:
+    def search(
+        self, project_id: int, query: str, folder: str = "", regex: bool = False, synced: list[str] | None = None
+    ) -> str:
+        """`synced`: as for `read`."""
         pattern = search_pattern(query, regex)
         folder = folder.strip().strip("/")
-        sql = "SELECT path, content FROM project_files WHERE project_id = ?"
+        sql = "SELECT path, content, source_id FROM project_files WHERE project_id = ?"
         params: list = [project_id]
         if folder:
             sql += " AND path LIKE ? ESCAPE '\\'"
@@ -636,6 +652,8 @@ class Projects:
             if room > 0:
                 found = matching_lines(row["path"], row["content"], pattern, room)
                 matches += found
+                if found and synced is not None and row["source_id"] is not None:
+                    synced.append(row["path"])
                 hit = bool(found)
             else:  # the list is full: only whether the file matches still counts, its first match is enough
                 hit = any(pattern.search(line) for line in row["content"].splitlines())
