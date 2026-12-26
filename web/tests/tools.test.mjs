@@ -1,8 +1,23 @@
 // The words of a tool line (src/lib/tools.ts): what a call that did not go as asked is called, and what a run says about them.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { note, outcome, problems, settle, summary, withoutWarnings } from '../src/lib/tools.ts';
+import { note, outcome, problems, settle, summary, useNotes, withoutWarnings } from '../src/lib/tools.ts';
+
+// the words as the server serves them, from the sandbox's recording of GET /v1/tools
+const served = JSON.parse(readFileSync(new URL('../sandbox/fixtures/empty.json', import.meta.url))).routes['GET /v1/tools'].body.tools;
+const table = Object.fromEntries(Object.entries(served).map(([name, tool]) => [name, tool.note]));
+useNotes(table);
+
+test('a tool the list does not have, and every tool before it arrives, is named by its tool', () => {
+  const said = (name) => [note({ name, arguments: {} }).icon, note({ name, arguments: {} }).label];
+  assert.deepEqual(said('an_old_tool'), ['bolt', 'an old tool']);
+  useNotes({});
+  assert.deepEqual(said('ws_read'), ['bolt', 'ws read']);
+  useNotes(table);
+  assert.deepEqual(said('ws_read'), ['file', 'Read']);
+});
 
 const save = { name: 'moodle_file_save', arguments: { path: 'courses/algo.pdf' } };
 

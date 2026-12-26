@@ -14,6 +14,7 @@ is written; the stored answer then replaces what was shown.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -87,7 +88,7 @@ class Watch:
             self.mirror.live.publish(self._event("token", text=event.get("text", "")))
         elif kind == "tool_start":
             self.turn.names.append(str(event.get("name", "")))
-            self.mirror.live.publish(self._event("summary", text=text.tools_line(self.turn.names)))
+            self.mirror.live.publish(self._event("summary", text=text.tools_line(self.turn.names, self.mirror.labels)))
         elif kind == "present":
             ref = str(event.get("ref") or event.get("path") or "")
             if ref and ref not in self.turn.presented:
@@ -106,7 +107,7 @@ class Watch:
         self.turn.done = True
         stored = self.mirror.answer_of(self.turn.conversation, self.turn.turn)
         if stored is None:  # not stored (a question that was not kept): what was written is what there is
-            body = text.answer_text(self.turn.names, "".join(self.turn.text), self.turn.presented)
+            body = text.answer_text(self.turn.names, "".join(self.turn.text), self.mirror.labels, self.turn.presented)
         else:
             body = stored["text"]
         self.mirror.live.publish(
@@ -124,13 +125,14 @@ class Watch:
         if self.turn is None or self.turn.done:
             return
         self.turn.done = True
-        body = text.answer_text(self.turn.names, "".join(self.turn.text), self.turn.presented)
+        body = text.answer_text(self.turn.names, "".join(self.turn.text), self.mirror.labels, self.turn.presented)
         self.mirror.live.publish(self._event("done", text=body, digest=text.digest(body), files=[], failed=True))
 
 
 class Mirror:
-    def __init__(self, db: Database, events: Events):
+    def __init__(self, db: Database, events: Events, labels: Mapping[str, str]):
         self.db = db
+        self.labels = labels  # tool -> what she did, as each tool declares it
         self.events = events
         self.live = Live()
 
@@ -350,7 +352,7 @@ class Mirror:
             reply = None
             if turn["names"] or turn["texts"]:
                 body = text.answer_text(
-                    turn["names"], "\n\n".join(turn["texts"]), presented(turn["calls"], turn["results"])
+                    turn["names"], "\n\n".join(turn["texts"]), self.labels, presented(turn["calls"], turn["results"])
                 )
                 reply = {"text": body, "digest": text.digest(body)}
             result.append({"key": turn["key"], "user": turn["user"], "reply": reply})

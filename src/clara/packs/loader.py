@@ -125,6 +125,8 @@ def loader_tools() -> list[Tool]:
             fixed("pack_load", "write", TARGET, lambda arguments: f"Load the tool pack {arguments.get('pack')}."),
             parameter,
             ("pack",),
+            label="Loaded a tool pack",
+            note=("plug", "Loaded the tool pack", "pack"),
         ),
         Tool(
             "unload_pack",
@@ -133,5 +135,7 @@ def loader_tools() -> list[Tool]:
             fixed("pack_load", "write", TARGET, lambda arguments: f"Remove the tool pack {arguments.get('pack')}."),
             parameter,
             ("pack",),
+            label="Removed a tool pack",
+            note=("plug", "Removed the tool pack", "pack"),
         ),
     ]

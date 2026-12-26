@@ -146,5 +146,7 @@ def feed_tools() -> list[Tool]:
             },
             ("url",),
             prepare=_prepare,
+            label="Followed a feed",
+            note=("link", "Followed a feed", "url"),
         )
     ]

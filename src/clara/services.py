@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from .settings import Settings
     from .skills import Skills
     from .timekeeping import DeferredCalls, Reminders, Tasks
-    from .tools.base import Toolbox
+    from .tools.base import Tool, Toolbox
     from .tools.folder_tools import FolderGrants
     from .workspace.provenance import Provenance
     from .workspace.sandbox import Sandbox
@@ -131,6 +131,7 @@ class Services:
     # the vault and disk part of the status, read one at a time (ops/status.py)
     status_probe: StatusProbe = field(default_factory=StatusProbe)
     mirror: Mirror | None = None  # the conversations kept in Discord
+    catalogue: dict[str, Tool] = field(default_factory=dict)  # every tool there can be, set up or not (their words)
     boot_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     started: float = field(default_factory=time.monotonic)
 

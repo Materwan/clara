@@ -947,6 +947,8 @@ def mail_tools() -> list[Tool]:
             (),
             parallel=True,
             taints=True,
+            label="Searched your mail",
+            note=("mail", "Searched your mail for", "query"),
         ),
         Tool(
             "mail_read",
@@ -959,6 +961,8 @@ def mail_tools() -> list[Tool]:
             ("message",),
             parallel=True,
             taints=True,
+            label="Read a mail",
+            note=("mail", "Read a mail"),
         ),
         Tool(
             "mail_attachment_read",
@@ -976,6 +980,8 @@ def mail_tools() -> list[Tool]:
             ("message", "attachment"),
             parallel=True,
             taints=True,
+            label="Read a mail attachment",
+            note=("clip", "Read a mail attachment"),
         ),
         Tool(
             "mail_attachment_save",
@@ -991,6 +997,8 @@ def mail_tools() -> list[Tool]:
             },
             ("message", "attachment", "path"),
             taints=True,
+            label="Saved a mail attachment",
+            note=("download", "Saved a mail attachment", "path"),
         ),
         Tool(
             "mail_draft",
@@ -1000,6 +1008,8 @@ def mail_tools() -> list[Tool]:
             _describe_draft,
             compose,
             ("body",),
+            label="Saved a mail draft",
+            note=("mail", "Saved a mail draft", "subject"),
         ),
         Tool(
             "mail_send",
@@ -1011,6 +1021,8 @@ def mail_tools() -> list[Tool]:
             _describe_send,
             compose,
             ("to", "body"),
+            label="Sent a mail",
+            note=("mail", "Sent a mail", "subject"),
         ),
         Tool(
             "mail_labels",
@@ -1020,6 +1032,8 @@ def mail_tools() -> list[Tool]:
             {"account": ACCOUNT},
             (),
             parallel=True,
+            label="Looked at your mail labels",
+            note=("mail", "Looked at your mail labels"),
         ),
         Tool(
             "mail_label_create",
@@ -1031,6 +1045,8 @@ def mail_tools() -> list[Tool]:
                 "account": ACCOUNT,
             },
             ("name",),
+            label="Made a mail label",
+            note=("mail", "Made a mail label", "name"),
         ),
         Tool(
             "mail_label",
@@ -1040,6 +1056,8 @@ def mail_tools() -> list[Tool]:
             _describe_label,
             {"message": message, "add": LABEL_NAMES, "remove": LABEL_NAMES, "account": ACCOUNT},
             ("message",),
+            label="Labelled a mail",
+            note=("mail", "Labelled a mail"),
         ),
         Tool(
             "mail_trash",
@@ -1049,6 +1067,8 @@ def mail_tools() -> list[Tool]:
             _describe_trash,
             {"message": message, "account": ACCOUNT},
             ("message",),
+            label="Moved a mail to the Trash",
+            note=("mail", "Moved a mail to the Trash"),
         ),
         Tool(
             "mail_restore",
@@ -1057,6 +1077,8 @@ def mail_tools() -> list[Tool]:
             _describe_restore,
             {"message": message, "account": ACCOUNT},
             ("message",),
+            label="Took a mail out of the Trash",
+            note=("mail", "Took a mail out of the Trash"),
         ),
         Tool(
             "mail_mark_read",
@@ -1065,6 +1087,8 @@ def mail_tools() -> list[Tool]:
             _describe_mark_read,
             {"message": message, "account": ACCOUNT},
             ("message",),
+            label="Marked a mail as read",
+            note=("mail", "Marked a mail as read"),
         ),
         Tool(
             "mail_label_delete",
@@ -1077,5 +1101,7 @@ def mail_tools() -> list[Tool]:
                 "account": ACCOUNT,
             },
             ("name",),
+            label="Deleted a mail label",
+            note=("mail", "Deleted a mail label", "name"),
         ),
     ]

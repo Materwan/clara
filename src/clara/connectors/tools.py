@@ -477,6 +477,8 @@ def web_tools() -> list[Tool]:
             parallel=True,
             taints=True,
             public=True,
+            label="Searched the web",
+            note=("globe", "Searched the web for", "query"),
         ),
         Tool(
             "web_fetch",
@@ -499,6 +501,8 @@ def web_tools() -> list[Tool]:
             parallel=True,
             taints=True,
             public=True,
+            label="Read a page",
+            note=("globe", "Read a page", "url"),
         ),
     ]
 
@@ -536,6 +540,8 @@ def github_tools() -> list[Tool]:
             ("repo", "action"),
             parallel=True,
             taints=True,
+            label="Looked at",
+            note=("branch", "Looked at", "repo"),
         ),
         Tool(
             "github_write",
@@ -552,6 +558,8 @@ def github_tools() -> list[Tool]:
                 "message": {"type": "string"},
             },
             ("repo", "action", "path"),
+            label="Changed a file in",
+            note=("branch", "Changed a file in", "repo"),
         ),
         Tool(
             "github_branch",
@@ -565,6 +573,8 @@ def github_tools() -> list[Tool]:
                 "from_branch": {"type": "string"},
             },
             ("repo", "action", "name"),
+            label="Worked on a branch",
+            note=("branch", "Worked on a branch", "name"),
         ),
         Tool(
             "github_pr",
@@ -589,6 +599,8 @@ def github_tools() -> list[Tool]:
                 "number": {"type": "integer"},
             },
             ("repo", "action"),
+            label="Worked on a pull request",
+            note=("branch", "Worked on a pull request", "title"),
         ),
         Tool(
             "github_issue",
@@ -610,6 +622,8 @@ def github_tools() -> list[Tool]:
                 "number": {"type": "integer"},
             },
             ("repo", "action"),
+            label="Worked on an issue",
+            note=("branch", "Worked on an issue", "title"),
         ),
     ]
 
@@ -625,6 +639,8 @@ def drive_tools() -> list[Tool]:
             {"folder": file},
             parallel=True,
             taints=True,
+            label="Listed Drive files",
+            note=("cloud", "Listed Drive files"),
         ),
         Tool(
             "drive_read",
@@ -640,6 +656,8 @@ def drive_tools() -> list[Tool]:
             ("file",),
             parallel=True,
             taints=True,
+            label="Read a Drive file",
+            note=("cloud", "Read a Drive file", "file"),
         ),
         Tool(
             "drive_search",
@@ -657,6 +675,8 @@ def drive_tools() -> list[Tool]:
             ("query",),
             parallel=True,
             taints=True,
+            label="Searched Drive",
+            note=("cloud", "Searched Drive for", "query"),
         ),
         Tool(
             "drive_create",
@@ -670,6 +690,8 @@ def drive_tools() -> list[Tool]:
                 "google_doc": {"type": "boolean"},
             },
             ("name", "content"),
+            label="Created on Drive",
+            note=("cloud", "Created on Drive", "name"),
         ),
         Tool(
             "drive_update",
@@ -690,6 +712,8 @@ def drive_tools() -> list[Tool]:
             ),
             {"file": file, "content": {"type": "string"}},
             ("file", "content"),
+            label="Replaced a Drive file",
+            note=("cloud", "Replaced a Drive file", "file"),
         ),
         Tool(
             "drive_delete",
@@ -699,6 +723,8 @@ def drive_tools() -> list[Tool]:
             _describe_delete,
             {"file": file},
             ("file",),
+            label="Moved a Drive file to the trash",
+            note=("cloud", "Moved a Drive file to the trash", "file"),
         ),
         Tool(
             "drive_restore",
@@ -707,5 +733,7 @@ def drive_tools() -> list[Tool]:
             _describe_restore,
             {"file": file},
             ("file",),
+            label="Restored a Drive file from the trash",
+            note=("cloud", "Restored a Drive file from the trash", "file"),
         ),
     ]

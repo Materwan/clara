@@ -261,7 +261,7 @@ def test_discord_gets_a_line_with_the_path_and_the_live_and_stored_answers_agree
     sync = next(c for c in services.mirror.sync(0)["conversations"] if c["id"] == conversation.id)
     stored = sync["turns"][0]["reply"]["text"]
     assert stored == "🔧 Presented · 1 actions\nBelow.\n📎 reports/plan.md"
-    assert text.answer_text(["present"], "Below.", ["reports/plan.md"]) == stored  # what the live path writes
+    assert text.answer_text(["present"], "Below.", services.mirror.labels, ["reports/plan.md"]) == stored  # what the live path writes
 
 
 # ---- a note of the vault ---------------------------------------------------------------------------------------------
@@ -416,6 +416,6 @@ def test_references_are_cleaned_the_same_way_whoever_reads_them():
 
 
 def test_discord_gets_a_line_for_a_note_and_a_drive_file_too():
-    assert text.answer_text(["present"], "Below.", ["vault:Ideas/Kayak.md", "drive:f1"]) == (
+    assert text.answer_text(["present"], "Below.", {"present": "Presented"}, ["vault:Ideas/Kayak.md", "drive:f1"]) == (
         "🔧 Presented · 1 actions\nBelow.\n📎 vault:Ideas/Kayak.md\n📎 drive:f1")
 

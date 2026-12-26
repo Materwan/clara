@@ -29,6 +29,7 @@
   import { type Chip, type Command, chipsFor, commandOf, drawn, filterSkills, insertSkill, menuKey, mirrorOf, optionId, resendOf, slashWord } from '../lib/skills';
   import { conversations, go, live, narrow, route, toast, ui } from '../lib/state.svelte';
   import { type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
+  import { loadToolNotes } from '../lib/toolNotes.svelte';
   import { splitTurns } from '../lib/turns';
   import { waitingLine } from '../lib/waiting';
 
@@ -202,6 +203,7 @@
       api.get('/v1/models').catch(() => null),
       api.get('/v1/packs', { where: 'chat' }).catch(() => null),
       api.get('/v1/projects').catch(() => null),
+      loadToolNotes().catch(() => undefined), // until then, and if it fails, a tool line is named by its tool
     ]);
     if (found) models = found;
     if (packs) packList = packs.packs;

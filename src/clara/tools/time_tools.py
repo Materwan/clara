@@ -193,6 +193,8 @@ def time_tools() -> list[Tool]:
                 "targets": targets,
             },
             required=("text", "when"),
+            label="Set a reminder",
+            note=("bell", "Set a reminder", "text"),
         ),
         Tool(
             name="list_reminders",
@@ -200,6 +202,8 @@ def time_tools() -> list[Tool]:
             function=_list_reminders,
             describe=fixed("read", "read", "reminders", "List reminders"),
             parallel=True,
+            label="Checked your reminders",
+            note=("bell", "Checked your reminders"),
         ),
         Tool(
             name="cancel_reminder",
@@ -208,6 +212,8 @@ def time_tools() -> list[Tool]:
             describe=fixed("memory", "write", "reminders", lambda a: f"Cancel reminder {a.get('reminder_id')}"),
             parameters={"reminder_id": {"type": "integer"}},
             required=("reminder_id",),
+            label="Cancelled a reminder",
+            note=("bell", "Cancelled a reminder"),
         ),
         Tool(
             name="notify",
@@ -223,6 +229,8 @@ def time_tools() -> list[Tool]:
                 "targets": targets,
             },
             required=("text",),
+            label="Notified you",
+            note=("bell", "Notified you", "text"),
         ),
         Tool(
             name="add_task",
@@ -241,6 +249,8 @@ def time_tools() -> list[Tool]:
                 "parent_id": {"type": "integer", "description": "The task it is part of."},
             },
             required=("title",),
+            label="Added a task",
+            note=("tasks", "Added a task", "title"),
         ),
         Tool(
             name="list_tasks",
@@ -252,6 +262,8 @@ def time_tools() -> list[Tool]:
                 "status": {"type": "string", "enum": [*STATUSES, "all"], "description": "Default: open."},
             },
             parallel=True,
+            label="Read your tasks",
+            note=("tasks", "Read your tasks"),
         ),
         Tool(
             name="update_task",
@@ -271,6 +283,8 @@ def time_tools() -> list[Tool]:
                 "parent_id": {"type": "integer", "description": "Make it a sub task of that task; 0: a main task."},
             },
             required=("task_id",),
+            label="Updated a task",
+            note=("tasks", "Updated a task", "title"),
         ),
         Tool(
             name="delete_task",
@@ -279,5 +293,7 @@ def time_tools() -> list[Tool]:
             describe=fixed("memory", "write", "tasks", lambda a: f"Delete task {a.get('task_id')}"),
             parameters={"task_id": {"type": "integer"}},
             required=("task_id",),
+            label="Deleted a task",
+            note=("tasks", "Deleted a task"),
         ),
     ]

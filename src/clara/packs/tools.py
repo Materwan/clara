@@ -325,6 +325,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             _day_conversations,
             fixed("read", "read", "history", lambda a: f"Read the conversations of {a.get('date') or 'the day'}"),
             {"date": date},
+            label="Read the day's conversations",
+            note=("chat", "Read the day's conversations", "date"),
         ),
         Tool(
             "read_conversation",
@@ -343,6 +345,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             },
             ("conversation",),
             parallel=True,
+            label="Read a conversation",
+            note=("chat", "Read a conversation"),
         ),
         Tool(
             "day_activity",
@@ -351,6 +355,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             _day_activity,
             fixed("read", "read", "history", lambda a: f"Read the activity of {a.get('date') or 'the day'}"),
             {"date": date},
+            label="Read the day's activity",
+            note=("tasks", "Read the day's activity", "date"),
         ),
         Tool(
             "files_created",
@@ -365,6 +371,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
                 "offset": {"type": "integer", "description": "Go on from this entry (the list is cut at 60)."},
             },
             parallel=True,
+            label="Listed the day's files",
+            note=("file", "Listed the day's files", "date"),
         ),
         Tool(
             "read_created_file",
@@ -384,6 +392,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             },
             ("ref",),
             parallel=True,
+            label="Read a file of the day",
+            note=("file", "Read", "ref"),
         ),
         Tool(
             "ask_person",
@@ -397,6 +407,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
                 "title": {"type": "string", "description": "Optional short title (default: the conversation's)."},
             },
             ("question",),
+            label="Asked you a question",
+            note=("chat", "Asked you a question", "title"),
         ),
         Tool(
             "finish_run",
@@ -406,6 +418,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             fixed("memory", "write", "tasks", "Finish the scheduled run"),
             {"summary": {"type": "string", "description": "One to three sentences."}},
             ("summary",),
+            label="Ended the run",
+            note=("check", "Ended the run"),
         ),
         Tool(
             "discord_thread",
@@ -419,6 +433,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
                 "title": {"type": "string", "description": "The thread's name (default: the conversation's title)."},
             },
             ("action",),
+            label="Worked on a Discord thread",
+            note=("chat", "Worked on a Discord thread", "title"),
         ),
     ]
     if with_vault:
@@ -436,6 +452,8 @@ def pack_tools(with_vault: bool) -> list[Tool]:
                 },
                 ("start",),
                 parallel=True,
+                label="Read the daily notes",
+                note=("book", "Read the daily notes", "start"),
             )
         )
     return tools

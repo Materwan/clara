@@ -154,7 +154,7 @@ async def main(scenario: str) -> None:
                 await record(http, routes, f"/v1/modes/{mode['name']}")
             for path, params in [
                 ("/v1/auth/me", None), ("/v1/approvals", {"status": "pending"}), ("/v1/admin/alerts", None),
-                ("/v1/models", None), ("/v1/packs", None), ("/v1/projects", None), ("/v1/connections", None),
+                ("/v1/models", None), ("/v1/packs", None), ("/v1/tools", None), ("/v1/projects", None), ("/v1/connections", None),
                 ("/v1/memory/scopes", None), ("/v1/feeds", None), ("/v1/trigger-events", None), ("/v1/skills", None),
                 ("/v1/tasks", None), ("/v1/reminders", None), ("/v1/automations", None), ("/v1/event-sources", None),
                 ("/v1/admin/status", None), ("/v1/admin/settings", None), ("/v1/admin/models", None),

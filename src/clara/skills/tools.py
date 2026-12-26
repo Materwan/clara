@@ -156,5 +156,7 @@ def skill_tools() -> list[Tool]:
                 },
             },
             ("name",),
+            label="Ran a skill",
+            note=("play", "Ran the skill", "name"),
         )
     ]

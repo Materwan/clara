@@ -124,6 +124,8 @@ def knowledge_tools() -> list[Tool]:
                 "name": {"type": "string", "description": "Its name instead (several files can share one)."},
                 "start_line": {"type": "integer", "description": "First line of a document (default 1)."},
             },
+            label="Read the file",
+            note=("clip", "Read the file", "name"),
         ),
         Tool(
             name="list_project_files",
@@ -132,6 +134,8 @@ def knowledge_tools() -> list[Tool]:
             describe=fixed("read", "read", "memory", "List project files"),
             parameters={"folder": {"type": "string", "description": "Optional folder, e.g. src/app."}},
             parallel=True,
+            label="Listed the project's files",
+            note=("folder", "Listed the project's files"),
         ),
         Tool(
             name="read_project_file",
@@ -145,6 +149,8 @@ def knowledge_tools() -> list[Tool]:
             },
             required=("path",),
             parallel=True,
+            label="Read",
+            note=("folder", "Read", "path"),
         ),
         Tool(
             name="search_project",
@@ -158,6 +164,8 @@ def knowledge_tools() -> list[Tool]:
             },
             required=("query",),
             parallel=True,
+            label="Searched the project",
+            note=("folder", "Searched the project for", "query"),
         ),
         Tool(
             name=QCM,
@@ -207,6 +215,8 @@ def knowledge_tools() -> list[Tool]:
                 },
             },
             required=("questions",),
+            label="Made a quiz",
+            note=("quiz", "Made a quiz", "title"),
         ),
         Tool(
             name=ASK,
@@ -250,6 +260,8 @@ def knowledge_tools() -> list[Tool]:
                 },
             },
             required=("questions",),
+            label="Asked you a question",
+            note=("chat", "Asked you a question"),
         ),
     ]
 

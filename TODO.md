@@ -405,6 +405,7 @@ Large (weeks; a design first):
   `SourceEvent` in a neutral module so `connectors` and `automations` stop importing each other.
 - One API contract for the web, the island and the phone.
 - A pack declares its tools whole (tool objects, labels, notes), served by `/v1/packs`; the mirror and the web read them from there.
+  **Done on `feat/tool-labels` (2026-12-26):** the words are on each `Tool` (some are in no pack) and served by `GET /v1/tools`.
 - Taint carried by the data (rows, files, facts) instead of the turn.
 
 What I corrected or added to the owner's plan:

@@ -429,6 +429,8 @@ def workspace_tools() -> list[Tool]:
             fixed("read", "read", lambda c, a: _target(a), lambda a: f"List {a.get('path') or 'the workspace'}"),
             {"path": path, "depth": {"type": "integer", "description": "Levels shown (default 2, at most 6)."}},
             parallel=True,
+            label="Listed the workspace",
+            note=("file", "Listed the workspace", "path"),
         ),
         Tool(
             "ws_read",
@@ -448,6 +450,8 @@ def workspace_tools() -> list[Tool]:
             },
             ("path",),
             parallel=True,
+            label="Read",
+            note=("file", "Read", "path"),
         ),
         Tool(
             "ws_search",
@@ -462,6 +466,8 @@ def workspace_tools() -> list[Tool]:
             },
             ("query",),
             parallel=True,
+            label="Searched the workspace",
+            note=("file", "Searched the workspace for", "query"),
         ),
         Tool(
             "ws_log",
@@ -470,6 +476,8 @@ def workspace_tools() -> list[Tool]:
             fixed("read", "read", lambda c, a: _target(a), lambda a: f"History of {a.get('path') or 'the workspace'}"),
             {"path": path, "limit": {"type": "integer"}},
             parallel=True,
+            label="Read the history",
+            note=("file", "Read the history", "path"),
         ),
         Tool(
             "ws_write",
@@ -483,6 +491,8 @@ def workspace_tools() -> list[Tool]:
                 "overwrite": {"type": "boolean", "description": "Replace an existing file."},
             },
             ("path", "content"),
+            label="Wrote",
+            note=("file", "Wrote", "path"),
         ),
         Tool(
             "ws_edit",
@@ -497,6 +507,8 @@ def workspace_tools() -> list[Tool]:
                 "replace_all": {"type": "boolean"},
             },
             ("path", "old_text", "new_text"),
+            label="Edited",
+            note=("file", "Edited", "path"),
         ),
         Tool(
             "ws_move",
@@ -505,6 +517,8 @@ def workspace_tools() -> list[Tool]:
             _describe_move,
             {"path": path, "destination": path},
             ("path", "destination"),
+            label="Moved",
+            note=("file", "Moved", "path"),
         ),
         Tool(
             "ws_delete",
@@ -513,6 +527,8 @@ def workspace_tools() -> list[Tool]:
             fixed("ws_destroy", "destructive", lambda c, a: _target(a), lambda a: f"Delete {a.get('path')}"),
             {"path": path},
             ("path",),
+            label="Deleted",
+            note=("file", "Deleted", "path"),
         ),
         Tool(
             present.PRESENT,
@@ -531,6 +547,8 @@ def workspace_tools() -> list[Tool]:
                 }
             },
             ("path",),
+            label="Presented",
+            note=("file", "Presented", "path"),
         ),
         Tool(
             "ws_run",
@@ -553,5 +571,7 @@ def workspace_tools() -> list[Tool]:
                 },
             },
             ("command",),
+            label="Ran",
+            note=("terminal", "Ran", "command"),
         ),
     ]

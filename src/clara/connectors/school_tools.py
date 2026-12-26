@@ -598,6 +598,8 @@ def school_tools() -> list[Tool]:
             },
             (),
             parallel=True,
+            label="Read the school calendar",
+            note=("calendar", "Read your school calendar"),
         ),
         Tool(
             "school_grades",
@@ -622,6 +624,8 @@ def school_tools() -> list[Tool]:
             },
             (),
             parallel=True,
+            label="Read your grades",
+            note=("book", "Read your grades"),
         ),
         Tool(
             "moodle_courses",
@@ -638,6 +642,8 @@ def school_tools() -> list[Tool]:
             },
             (),
             parallel=True,
+            label="Listed your Moodle courses",
+            note=("book", "Listed your Moodle courses"),
         ),
         Tool(
             "moodle_files",
@@ -648,6 +654,8 @@ def school_tools() -> list[Tool]:
             {"course": course, "section": {"type": "string", "description": "A section number, or part of its name."}},
             ("course",),
             parallel=True,
+            label="Listed the files of a Moodle course",
+            note=("folder", "Listed the files of a Moodle course", "course"),
         ),
         Tool(
             "moodle_file_save",
@@ -665,5 +673,7 @@ def school_tools() -> list[Tool]:
                 "path": {"type": "string", "description": "Workspace path, e.g. moodle/algo/chapter1.pdf."},
             },
             ("course", "file", "path"),
+            label="Saved a Moodle document",
+            note=("download", "Saved a Moodle document", "path"),
         ),
     ]

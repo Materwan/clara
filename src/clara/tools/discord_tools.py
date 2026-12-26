@@ -109,6 +109,8 @@ def discord_tools() -> list[Tool]:
                 "summary": {"type": "string"},
             },
             required=("kind",),
+            label="Forgot a deleted Discord thread",
+            note=("trash", "Forgot a deleted Discord thread", "target"),
         ),
         Tool(
             name="discord_say",
@@ -125,5 +127,7 @@ def discord_tools() -> list[Tool]:
                 "title": {"type": "string", "description": "Optional short title (default: the conversation's)."},
             },
             required=("text",),
+            label="Wrote to you on Discord",
+            note=("chat", "Wrote to you on Discord", "title"),
         ),
     ]

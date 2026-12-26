@@ -225,6 +225,8 @@ def vault_tools() -> list[Tool]:
             "projects, ideas, knowledge. Call it when they matter.",
             _open,
             fixed("read", "read", "vault:", "Open the vault"),
+            label="Opened the vault",
+            note=("book", "Opened the vault"),
         ),
         Tool(
             "vault_search",
@@ -239,6 +241,8 @@ def vault_tools() -> list[Tool]:
             {"query": {"type": "string"}, "folder": {"type": "string"}, "limit": {"type": "integer"}},
             ("query",),
             parallel=True,
+            label="Searched the vault",
+            note=("book", "Searched the vault for", "query"),
         ),
         Tool(
             "vault_read",
@@ -248,6 +252,8 @@ def vault_tools() -> list[Tool]:
             {"note": NOTE, "start_line": {"type": "integer"}},
             ("note",),
             parallel=True,
+            label="Read the note",
+            note=("book", "Read the note", "note"),
         ),
         Tool(
             "vault_list",
@@ -256,6 +262,8 @@ def vault_tools() -> list[Tool]:
             fixed("read", "read", lambda c, a: "vault:" + str(a.get("folder") or ""), "List the vault"),
             {"folder": {"type": "string"}, "depth": {"type": "integer"}},
             parallel=True,
+            label="Listed the notes",
+            note=("book", "Listed the notes", "folder"),
         ),
         Tool(
             "vault_write",
@@ -269,6 +277,8 @@ def vault_tools() -> list[Tool]:
                 "content": {"type": "string"},
             },
             ("note",),
+            label="Wrote the note",
+            note=("book", "Wrote the note", "note"),
         ),
         Tool(
             "vault_edit",
@@ -285,6 +295,8 @@ def vault_tools() -> list[Tool]:
                 "replace_all": {"type": "boolean"},
             },
             ("note",),
+            label="Edited the note",
+            note=("book", "Edited the note", "note"),
         ),
         Tool(
             "vault_daily",
@@ -292,6 +304,8 @@ def vault_tools() -> list[Tool]:
             _daily,
             _describe_daily,
             {"action": {"type": "string", "enum": ["read", "append"]}, "text": {"type": "string"}},
+            label="Opened the daily note",
+            note=("book", "Opened the daily note"),
         ),
         Tool(
             "vault_daily_block",
@@ -314,6 +328,8 @@ def vault_tools() -> list[Tool]:
                 "heading": {"type": "string", "description": "The heading it goes under. Default: Récap (Clara)."},
             },
             ("content",),
+            label="Wrote in the daily note",
+            note=("book", "Wrote in the daily note", "heading"),
         ),
         Tool(
             "vault_move",
@@ -327,6 +343,8 @@ def vault_tools() -> list[Tool]:
             ),
             {"note": NOTE, "destination": {"type": "string", "description": "Its new path."}},
             ("note", "destination"),
+            label="Moved the note",
+            note=("book", "Moved the note", "note"),
         ),
     ]
 

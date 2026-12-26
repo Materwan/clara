@@ -253,6 +253,8 @@ def deferred_tools() -> list[Tool]:
                 },
             },
             ("tool", "at"),
+            label="Booked a call for later",
+            note=("calendar", "Booked a call for later", "tool"),
         ),
         Tool(
             "deferred_list",
@@ -260,6 +262,8 @@ def deferred_tools() -> list[Tool]:
             _list,
             _describe_list,
             parallel=True,
+            label="Looked at the booked calls",
+            note=("calendar", "Looked at the booked calls"),
         ),
         Tool(
             "deferred_cancel",
@@ -268,5 +272,7 @@ def deferred_tools() -> list[Tool]:
             fixed("memory", "write", TARGET, lambda a: f"Cancel booked call {a.get('id')}"),
             {"id": {"type": "integer", "description": "The number shown by deferred_list."}},
             ("id",),
+            label="Cancelled a booked call",
+            note=("calendar", "Cancelled a booked call"),
         ),
     ]

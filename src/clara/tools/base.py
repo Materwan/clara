@@ -139,6 +139,10 @@ class Tool:
     # Looks something up before the gate is asked, because `describe` is not async: Toolbox.call awaits it first, so the request can
     # show what the call would act on (a feed and its latest titles). Whatever it needs the gate to approve first, it asks itself.
     prepare: Callable[[ToolContext, dict], Awaitable[None]] | None = None
+    # The words of a call in a tool line, declared with the tool: Discord's (the mirror), and the web's
+    # (icon, what she did, the argument that says what about), served by GET /v1/tools.
+    label: str = ""
+    note: tuple[str, ...] = ()
 
     @property
     def classes(self) -> tuple[str, ...]:

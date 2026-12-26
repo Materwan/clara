@@ -1240,3 +1240,13 @@ A pure move: no behaviour changed, and every name still imports from `clara.auto
 | **Sending, following a run, its events, stop and reconnect live in `answerStream(page)`.** It owns what only the stream sets (`busy`, `waiting`, `waitsFor`, the questions, the unread and queued messages, the abort controller); the page gives the rest as getters and setters, never as copies | One place for the stream, and Svelte 5 reactivity is kept: a value is read when an event arrives | `web/src/lib/answer.svelte.ts` |
 | **The message model and the grouping of the history are plain TypeScript** | The page and the stream both build messages | `web/src/lib/messages.ts` |
 | **The older rows that name `Chat.svelte` for `follow`, `attach`, `stop` or `group` now mean these two files** | Past entries are not rewritten | above |
+
+## A tool declares its own words (2026-12-26)
+
+The mirror's `LABELS` and the web's `NOTES` had to follow the toolbox by hand, and drifted (audit DUP-13, PAK-30). No text or icon changes.
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **Each `Tool` has a `label` (Discord) and a `note` (web).** A test fails on a tool without them | The words are written where the tool is; some tools are in no pack, so the pack cannot hold them | `tools/base.py`, `tests/test_twin_tables.py` |
+| **`GET /v1/tools` lists every tool there can be** (`static_tools()`), not only the set up ones | A stored call of a tool that is off (no vault) keeps its words | `api/tools.py`, `Services.catalogue` |
+| **The web asks once, when the chat opens.** Before that, and for a name it does not get, the line is the tool's name with a bolt | A conversation does not wait for the list | `web/src/lib/toolNotes.svelte.ts` |

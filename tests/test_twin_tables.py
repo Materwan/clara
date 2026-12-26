@@ -13,30 +13,19 @@ from clara.api.admin import NewToken
 from clara.auth.tokens import CLIENTS
 from clara.events.store import TARGETS
 from clara.gate.approvals import ANSWERS
-from clara.mirror.text import LABELS
 from clara.panel.forms import CLIENTS as FORM_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
 COUCOU = Path.home() / "coucou"  # the island and phone repository, when it is checked out beside Clara (not in CI)
 
 
-def web_notes() -> set[str]:
-    source = (ROOT / "web" / "src" / "lib" / "tools.ts").read_text(encoding="utf-8")
-    table = source.split("const NOTES", 1)[1].split("\n};", 1)[0]
-    return set(re.findall(r"^  (\w+): \[", table, re.M))
-
-
-def test_the_mirror_labels_name_every_tool_and_only_tools(everything):
-    names = set(everything.toolbox.names)
-    assert sorted(names - LABELS.keys()) == [], "mirror/text.py LABELS lacks these tools"
-    assert sorted(LABELS.keys() - names) == [], "mirror/text.py LABELS names tools that do not exist"
-
-
-def test_the_web_notes_name_every_tool_and_only_tools(everything):
-    names, notes = set(everything.toolbox.names), web_notes()
-    assert len(notes) > 50  # the table was found and read
-    assert sorted(names - notes) == [], "web/src/lib/tools.ts NOTES lacks these tools"
-    assert sorted(notes - names) == [], "web/src/lib/tools.ts NOTES names tools that do not exist"
+def test_every_tool_declares_its_words(everything):
+    tools = {name: everything.toolbox.get(name) for name in everything.toolbox.names}
+    assert sorted(set(tools) - set(everything.catalogue)) == [], "app.static_tools() lacks these, so GET /v1/tools does"
+    every = {**everything.catalogue, **tools}
+    assert sorted(name for name, tool in every.items() if not tool.label) == [], "these tools have no Discord label"
+    bare = sorted(name for name, tool in every.items() if len(tool.note) not in (2, 3) or not all(tool.note))
+    assert bare == [], "these tools have no web note"
 
 
 def test_the_client_names_follow_the_tokens():

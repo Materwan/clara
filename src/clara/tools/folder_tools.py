@@ -315,6 +315,8 @@ def folder_tools() -> list[Tool]:
             parameters={"path": PATH_PARAMETER},
             taints=True,
             remote=_remote("folder_list"),
+            label="Listed a folder on your computer",
+            note=("folder", "Listed a folder on your computer", "path"),
         ),
         Tool(
             "folder_find",
@@ -329,6 +331,8 @@ def folder_tools() -> list[Tool]:
             required=("pattern",),
             taints=True,
             remote=_remote("folder_find"),
+            label="Looked for files by name",
+            note=("folder", "Looked for files named", "pattern"),
         ),
         Tool(
             "folder_grep",
@@ -344,6 +348,8 @@ def folder_tools() -> list[Tool]:
             required=("pattern",),
             taints=True,
             remote=_remote("folder_grep"),
+            label="Searched your files",
+            note=("folder", "Searched your files for", "pattern"),
         ),
         Tool(
             "folder_read",
@@ -357,5 +363,7 @@ def folder_tools() -> list[Tool]:
             required=("path",),
             taints=True,
             remote=_remote("folder_read"),
+            label="Read a file on your computer",
+            note=("folder", "Read a file on your computer", "path"),
         ),
     ]

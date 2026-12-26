@@ -493,6 +493,8 @@ def automation_tools() -> list[Tool]:
             _describe_list,
             {"id": {"type": "integer", "description": "Show this one in full."}},
             parallel=True,
+            label="Looked at your automations",
+            note=("play", "Looked at your automations"),
         ),
         Tool(
             "automation_create",
@@ -502,6 +504,8 @@ def automation_tools() -> list[Tool]:
             _describe_create,
             fields,
             ("name", "when"),
+            label="Made an automation",
+            note=("play", "Made an automation", "name"),
         ),
         Tool(
             "automation_update",
@@ -510,6 +514,8 @@ def automation_tools() -> list[Tool]:
             _describe_update,
             {"id": {"type": "integer"}, **fields},
             ("id",),
+            label="Changed an automation",
+            note=("play", "Changed an automation", "name"),
         ),
         Tool(
             "automation_delete",
@@ -518,5 +524,7 @@ def automation_tools() -> list[Tool]:
             _describe_delete,
             {"id": {"type": "integer"}},
             ("id",),
+            label="Deleted an automation",
+            note=("play", "Deleted an automation"),
         ),
     ]

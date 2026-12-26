@@ -230,6 +230,8 @@ def plan_tools() -> list[Tool]:
                 },
             },
             ("title", "steps"),
+            label="Set the plan",
+            note=("check", "Set the plan", "title"),
         ),
         Tool(
             "plan_update",
@@ -256,5 +258,7 @@ def plan_tools() -> list[Tool]:
                 }
             },
             ("changes",),
+            label="Updated the plan",
+            note=("check", "Updated the plan"),
         ),
     ]

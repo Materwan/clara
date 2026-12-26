@@ -108,8 +108,8 @@ def test_documents_of_a_question_are_named_not_repeated(services):
 
 def test_the_tools_line_counts_and_names_the_kinds_like_the_web_site(services):
     names = ["web_search"] * 24 + ["web_fetch"] * 6 + ["ws_read"]
-    assert text.tools_line(names) == "🔧 Searched the web ×24, read a page ×6, read · 31 actions"
-    assert text.tools_line([]) == ""
+    assert text.tools_line(names, services.mirror.labels) == "🔧 Searched the web ×24, read a page ×6, read · 31 actions"
+    assert text.tools_line([], {}) == ""
 
 
 def test_a_question_asked_again_is_a_new_turn_and_the_old_one_leaves_the_mirror(services):

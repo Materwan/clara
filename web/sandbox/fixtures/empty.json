@@ -1961,6 +1961,777 @@
     ]
    }
   },
+  "GET /v1/tools": {
+   "status": 200,
+   "body": {
+    "tools": {
+     "remember": {
+      "label": "Remembered",
+      "note": [
+       "memory",
+       "Remembered",
+       "fact"
+      ]
+     },
+     "forget": {
+      "label": "Forgot a fact",
+      "note": [
+       "memory",
+       "Forgot a fact"
+      ]
+     },
+     "recall_facts": {
+      "label": "Looked in memory",
+      "note": [
+       "memory",
+       "Looked in memory for",
+       "query"
+      ]
+     },
+     "search_history": {
+      "label": "Searched earlier conversations",
+      "note": [
+       "chat",
+       "Searched earlier conversations for",
+       "query"
+      ]
+     },
+     "remind": {
+      "label": "Set a reminder",
+      "note": [
+       "bell",
+       "Set a reminder",
+       "text"
+      ]
+     },
+     "list_reminders": {
+      "label": "Checked your reminders",
+      "note": [
+       "bell",
+       "Checked your reminders"
+      ]
+     },
+     "cancel_reminder": {
+      "label": "Cancelled a reminder",
+      "note": [
+       "bell",
+       "Cancelled a reminder"
+      ]
+     },
+     "notify": {
+      "label": "Notified you",
+      "note": [
+       "bell",
+       "Notified you",
+       "text"
+      ]
+     },
+     "add_task": {
+      "label": "Added a task",
+      "note": [
+       "tasks",
+       "Added a task",
+       "title"
+      ]
+     },
+     "list_tasks": {
+      "label": "Read your tasks",
+      "note": [
+       "tasks",
+       "Read your tasks"
+      ]
+     },
+     "update_task": {
+      "label": "Updated a task",
+      "note": [
+       "tasks",
+       "Updated a task",
+       "title"
+      ]
+     },
+     "delete_task": {
+      "label": "Deleted a task",
+      "note": [
+       "tasks",
+       "Deleted a task"
+      ]
+     },
+     "qcm": {
+      "label": "Made a quiz",
+      "note": [
+       "quiz",
+       "Made a quiz",
+       "title"
+      ]
+     },
+     "ask_questions": {
+      "label": "Asked you a question",
+      "note": [
+       "chat",
+       "Asked you a question"
+      ]
+     },
+     "ask_person": {
+      "label": "Asked you a question",
+      "note": [
+       "chat",
+       "Asked you a question",
+       "title"
+      ]
+     },
+     "read_conversation_file": {
+      "label": "Read the file",
+      "note": [
+       "clip",
+       "Read the file",
+       "name"
+      ]
+     },
+     "folder_list": {
+      "label": "Listed a folder on your computer",
+      "note": [
+       "folder",
+       "Listed a folder on your computer",
+       "path"
+      ]
+     },
+     "folder_find": {
+      "label": "Looked for files by name",
+      "note": [
+       "folder",
+       "Looked for files named",
+       "pattern"
+      ]
+     },
+     "folder_grep": {
+      "label": "Searched your files",
+      "note": [
+       "folder",
+       "Searched your files for",
+       "pattern"
+      ]
+     },
+     "folder_read": {
+      "label": "Read a file on your computer",
+      "note": [
+       "folder",
+       "Read a file on your computer",
+       "path"
+      ]
+     },
+     "list_project_files": {
+      "label": "Listed the project's files",
+      "note": [
+       "folder",
+       "Listed the project's files"
+      ]
+     },
+     "read_project_file": {
+      "label": "Read",
+      "note": [
+       "folder",
+       "Read",
+       "path"
+      ]
+     },
+     "search_project": {
+      "label": "Searched the project",
+      "note": [
+       "folder",
+       "Searched the project for",
+       "query"
+      ]
+     },
+     "ws_list": {
+      "label": "Listed the workspace",
+      "note": [
+       "file",
+       "Listed the workspace",
+       "path"
+      ]
+     },
+     "ws_read": {
+      "label": "Read",
+      "note": [
+       "file",
+       "Read",
+       "path"
+      ]
+     },
+     "ws_search": {
+      "label": "Searched the workspace",
+      "note": [
+       "file",
+       "Searched the workspace for",
+       "query"
+      ]
+     },
+     "ws_log": {
+      "label": "Read the history",
+      "note": [
+       "file",
+       "Read the history",
+       "path"
+      ]
+     },
+     "ws_write": {
+      "label": "Wrote",
+      "note": [
+       "file",
+       "Wrote",
+       "path"
+      ]
+     },
+     "ws_edit": {
+      "label": "Edited",
+      "note": [
+       "file",
+       "Edited",
+       "path"
+      ]
+     },
+     "ws_move": {
+      "label": "Moved",
+      "note": [
+       "file",
+       "Moved",
+       "path"
+      ]
+     },
+     "ws_delete": {
+      "label": "Deleted",
+      "note": [
+       "file",
+       "Deleted",
+       "path"
+      ]
+     },
+     "present": {
+      "label": "Presented",
+      "note": [
+       "file",
+       "Presented",
+       "path"
+      ]
+     },
+     "ws_run": {
+      "label": "Ran",
+      "note": [
+       "terminal",
+       "Ran",
+       "command"
+      ]
+     },
+     "web_search": {
+      "label": "Searched the web",
+      "note": [
+       "globe",
+       "Searched the web for",
+       "query"
+      ]
+     },
+     "web_fetch": {
+      "label": "Read a page",
+      "note": [
+       "globe",
+       "Read a page",
+       "url"
+      ]
+     },
+     "github_read": {
+      "label": "Looked at",
+      "note": [
+       "branch",
+       "Looked at",
+       "repo"
+      ]
+     },
+     "github_write": {
+      "label": "Changed a file in",
+      "note": [
+       "branch",
+       "Changed a file in",
+       "repo"
+      ]
+     },
+     "github_branch": {
+      "label": "Worked on a branch",
+      "note": [
+       "branch",
+       "Worked on a branch",
+       "name"
+      ]
+     },
+     "github_pr": {
+      "label": "Worked on a pull request",
+      "note": [
+       "branch",
+       "Worked on a pull request",
+       "title"
+      ]
+     },
+     "github_issue": {
+      "label": "Worked on an issue",
+      "note": [
+       "branch",
+       "Worked on an issue",
+       "title"
+      ]
+     },
+     "drive_list": {
+      "label": "Listed Drive files",
+      "note": [
+       "cloud",
+       "Listed Drive files"
+      ]
+     },
+     "drive_read": {
+      "label": "Read a Drive file",
+      "note": [
+       "cloud",
+       "Read a Drive file",
+       "file"
+      ]
+     },
+     "drive_search": {
+      "label": "Searched Drive",
+      "note": [
+       "cloud",
+       "Searched Drive for",
+       "query"
+      ]
+     },
+     "drive_create": {
+      "label": "Created on Drive",
+      "note": [
+       "cloud",
+       "Created on Drive",
+       "name"
+      ]
+     },
+     "drive_update": {
+      "label": "Replaced a Drive file",
+      "note": [
+       "cloud",
+       "Replaced a Drive file",
+       "file"
+      ]
+     },
+     "drive_delete": {
+      "label": "Moved a Drive file to the trash",
+      "note": [
+       "cloud",
+       "Moved a Drive file to the trash",
+       "file"
+      ]
+     },
+     "drive_restore": {
+      "label": "Restored a Drive file from the trash",
+      "note": [
+       "cloud",
+       "Restored a Drive file from the trash",
+       "file"
+      ]
+     },
+     "open_second_brain": {
+      "label": "Opened the vault",
+      "note": [
+       "book",
+       "Opened the vault"
+      ]
+     },
+     "load_pack": {
+      "label": "Loaded a tool pack",
+      "note": [
+       "plug",
+       "Loaded the tool pack",
+       "pack"
+      ]
+     },
+     "unload_pack": {
+      "label": "Removed a tool pack",
+      "note": [
+       "plug",
+       "Removed the tool pack",
+       "pack"
+      ]
+     },
+     "vault_search": {
+      "label": "Searched the vault",
+      "note": [
+       "book",
+       "Searched the vault for",
+       "query"
+      ]
+     },
+     "vault_read": {
+      "label": "Read the note",
+      "note": [
+       "book",
+       "Read the note",
+       "note"
+      ]
+     },
+     "vault_list": {
+      "label": "Listed the notes",
+      "note": [
+       "book",
+       "Listed the notes",
+       "folder"
+      ]
+     },
+     "vault_write": {
+      "label": "Wrote the note",
+      "note": [
+       "book",
+       "Wrote the note",
+       "note"
+      ]
+     },
+     "vault_edit": {
+      "label": "Edited the note",
+      "note": [
+       "book",
+       "Edited the note",
+       "note"
+      ]
+     },
+     "vault_daily": {
+      "label": "Opened the daily note",
+      "note": [
+       "book",
+       "Opened the daily note"
+      ]
+     },
+     "vault_move": {
+      "label": "Moved the note",
+      "note": [
+       "book",
+       "Moved the note",
+       "note"
+      ]
+     },
+     "vault_daily_block": {
+      "label": "Wrote in the daily note",
+      "note": [
+       "book",
+       "Wrote in the daily note",
+       "heading"
+      ]
+     },
+     "daily_notes": {
+      "label": "Read the daily notes",
+      "note": [
+       "book",
+       "Read the daily notes",
+       "start"
+      ]
+     },
+     "day_conversations": {
+      "label": "Read the day's conversations",
+      "note": [
+       "chat",
+       "Read the day's conversations",
+       "date"
+      ]
+     },
+     "read_conversation": {
+      "label": "Read a conversation",
+      "note": [
+       "chat",
+       "Read a conversation"
+      ]
+     },
+     "day_activity": {
+      "label": "Read the day's activity",
+      "note": [
+       "tasks",
+       "Read the day's activity",
+       "date"
+      ]
+     },
+     "files_created": {
+      "label": "Listed the day's files",
+      "note": [
+       "file",
+       "Listed the day's files",
+       "date"
+      ]
+     },
+     "read_created_file": {
+      "label": "Read a file of the day",
+      "note": [
+       "file",
+       "Read",
+       "ref"
+      ]
+     },
+     "automation_list": {
+      "label": "Looked at your automations",
+      "note": [
+       "play",
+       "Looked at your automations"
+      ]
+     },
+     "automation_create": {
+      "label": "Made an automation",
+      "note": [
+       "play",
+       "Made an automation",
+       "name"
+      ]
+     },
+     "automation_update": {
+      "label": "Changed an automation",
+      "note": [
+       "play",
+       "Changed an automation",
+       "name"
+      ]
+     },
+     "automation_delete": {
+      "label": "Deleted an automation",
+      "note": [
+       "play",
+       "Deleted an automation"
+      ]
+     },
+     "feed_follow": {
+      "label": "Followed a feed",
+      "note": [
+       "link",
+       "Followed a feed",
+       "url"
+      ]
+     },
+     "skill_run": {
+      "label": "Ran a skill",
+      "note": [
+       "play",
+       "Ran the skill",
+       "name"
+      ]
+     },
+     "plan_set": {
+      "label": "Set the plan",
+      "note": [
+       "check",
+       "Set the plan",
+       "title"
+      ]
+     },
+     "plan_update": {
+      "label": "Updated the plan",
+      "note": [
+       "check",
+       "Updated the plan"
+      ]
+     },
+     "delegate": {
+      "label": "Handed a task to a sub agent",
+      "note": [
+       "users",
+       "Handed a task to a sub agent",
+       "title"
+      ]
+     },
+     "stop": {
+      "label": "Stopped a sub agent",
+      "note": [
+       "stop",
+       "Stopped a sub agent"
+      ]
+     },
+     "finish_run": {
+      "label": "Ended the run",
+      "note": [
+       "check",
+       "Ended the run"
+      ]
+     },
+     "discord_say": {
+      "label": "Wrote to you on Discord",
+      "note": [
+       "chat",
+       "Wrote to you on Discord",
+       "title"
+      ]
+     },
+     "discord_thread": {
+      "label": "Worked on a Discord thread",
+      "note": [
+       "chat",
+       "Worked on a Discord thread",
+       "title"
+      ]
+     },
+     "discord_forget": {
+      "label": "Forgot a deleted Discord thread",
+      "note": [
+       "trash",
+       "Forgot a deleted Discord thread",
+       "target"
+      ]
+     },
+     "deferred_book": {
+      "label": "Booked a call for later",
+      "note": [
+       "calendar",
+       "Booked a call for later",
+       "tool"
+      ]
+     },
+     "deferred_list": {
+      "label": "Looked at the booked calls",
+      "note": [
+       "calendar",
+       "Looked at the booked calls"
+      ]
+     },
+     "deferred_cancel": {
+      "label": "Cancelled a booked call",
+      "note": [
+       "calendar",
+       "Cancelled a booked call"
+      ]
+     },
+     "mail_search": {
+      "label": "Searched your mail",
+      "note": [
+       "mail",
+       "Searched your mail for",
+       "query"
+      ]
+     },
+     "mail_read": {
+      "label": "Read a mail",
+      "note": [
+       "mail",
+       "Read a mail"
+      ]
+     },
+     "mail_attachment_read": {
+      "label": "Read a mail attachment",
+      "note": [
+       "clip",
+       "Read a mail attachment"
+      ]
+     },
+     "mail_attachment_save": {
+      "label": "Saved a mail attachment",
+      "note": [
+       "download",
+       "Saved a mail attachment",
+       "path"
+      ]
+     },
+     "mail_draft": {
+      "label": "Saved a mail draft",
+      "note": [
+       "mail",
+       "Saved a mail draft",
+       "subject"
+      ]
+     },
+     "mail_send": {
+      "label": "Sent a mail",
+      "note": [
+       "mail",
+       "Sent a mail",
+       "subject"
+      ]
+     },
+     "mail_labels": {
+      "label": "Looked at your mail labels",
+      "note": [
+       "mail",
+       "Looked at your mail labels"
+      ]
+     },
+     "mail_label_create": {
+      "label": "Made a mail label",
+      "note": [
+       "mail",
+       "Made a mail label",
+       "name"
+      ]
+     },
+     "mail_label": {
+      "label": "Labelled a mail",
+      "note": [
+       "mail",
+       "Labelled a mail"
+      ]
+     },
+     "mail_trash": {
+      "label": "Moved a mail to the Trash",
+      "note": [
+       "mail",
+       "Moved a mail to the Trash"
+      ]
+     },
+     "mail_restore": {
+      "label": "Took a mail out of the Trash",
+      "note": [
+       "mail",
+       "Took a mail out of the Trash"
+      ]
+     },
+     "mail_mark_read": {
+      "label": "Marked a mail as read",
+      "note": [
+       "mail",
+       "Marked a mail as read"
+      ]
+     },
+     "mail_label_delete": {
+      "label": "Deleted a mail label",
+      "note": [
+       "mail",
+       "Deleted a mail label",
+       "name"
+      ]
+     },
+     "school_calendar": {
+      "label": "Read the school calendar",
+      "note": [
+       "calendar",
+       "Read your school calendar"
+      ]
+     },
+     "school_grades": {
+      "label": "Read your grades",
+      "note": [
+       "book",
+       "Read your grades"
+      ]
+     },
+     "moodle_courses": {
+      "label": "Listed your Moodle courses",
+      "note": [
+       "book",
+       "Listed your Moodle courses"
+      ]
+     },
+     "moodle_files": {
+      "label": "Listed the files of a Moodle course",
+      "note": [
+       "folder",
+       "Listed the files of a Moodle course",
+       "course"
+      ]
+     },
+     "moodle_file_save": {
+      "label": "Saved a Moodle document",
+      "note": [
+       "download",
+       "Saved a Moodle document",
+       "path"
+      ]
+     }
+    }
+   }
+  },
   "GET /v1/projects": {
    "status": 200,
    "body": {

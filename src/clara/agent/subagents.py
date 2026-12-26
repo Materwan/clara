@@ -504,6 +504,8 @@ def delegate_tools() -> list[Tool]:
             ("task", "title"),
             parallel=True,
             taints=True,
+            label="Handed a task to a sub agent",
+            note=("users", "Handed a task to a sub agent", "title"),
         ),
         Tool(
             "stop",
@@ -519,5 +521,7 @@ def delegate_tools() -> list[Tool]:
                 }
             },
             ("sub_agent",),
+            label="Stopped a sub agent",
+            note=("stop", "Stopped a sub agent"),
         ),
     ]

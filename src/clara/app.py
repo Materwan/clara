@@ -54,6 +54,7 @@ from .api import projects as projects_api
 from .api import retention as retention_api
 from .api import skills as skills_api
 from .api import time as time_api
+from .api import tools as tools_api
 from .api import vault as vault_api
 from .api import web as web_api
 from .api import workspace as workspace_api
@@ -194,7 +195,8 @@ def build_services(settings: Settings, db: Database, *, provider_factory=None) -
     providers = Providers(settings, secrets, runtime, provider_factory)
     catalog = Catalog(db, providers)
     audit = Audit(db)
-    static = frozenset(tool.name for tool in static_tools())
+    catalogue = {tool.name: tool for tool in static_tools()}
+    static = frozenset(catalogue)
     try:
         default, note, from_file = load_default(settings.default_mode_file, static)
     except DefaultModeError as error:
@@ -223,7 +225,8 @@ def build_services(settings: Settings, db: Database, *, provider_factory=None) -
         usage=UsageLog(db),
         facts=Facts(db),
         conversations=Conversations(db),
-        mirror=Mirror(db, events),
+        mirror=Mirror(db, events, {name: tool.label for name, tool in catalogue.items()}),
+        catalogue=catalogue,
         conversation_files=ConversationFiles(db),
         projects=Projects(
             db,
@@ -471,6 +474,7 @@ def create_app(s: Services) -> FastAPI:
     app.include_router(feeds_api.router)
     app.include_router(vault_api.router)
     app.include_router(packs_api.router)
+    app.include_router(tools_api.router)
     app.include_router(discord_api.router)
     app.include_router(dictation_api.router)
     app.include_router(web_api.router)

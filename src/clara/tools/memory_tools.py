@@ -202,6 +202,8 @@ def memory_tools() -> list[Tool]:
                 "category": {"type": "string", "description": "Optional: a word such as preference, person, project."},
             },
             required=("fact",),
+            label="Remembered",
+            note=("memory", "Remembered", "fact"),
         ),
         Tool(
             name="forget",
@@ -210,6 +212,8 @@ def memory_tools() -> list[Tool]:
             describe=_memory_action("write", lambda a: f"Forget fact {a.get('fact_id')}"),
             parameters={"fact_id": {"type": "integer"}},
             required=("fact_id",),
+            label="Forgot a fact",
+            note=("memory", "Forgot a fact"),
         ),
         Tool(
             name="recall_facts",
@@ -225,6 +229,8 @@ def memory_tools() -> list[Tool]:
             },
             required=("query",),
             parallel=True,
+            label="Looked in memory",
+            note=("memory", "Looked in memory for", "query"),
         ),
         Tool(
             name="search_history",
@@ -237,5 +243,7 @@ def memory_tools() -> list[Tool]:
             parameters={"query": {"type": "string", "description": "Words to look for."}},
             required=("query",),
             parallel=True,
+            label="Searched earlier conversations",
+            note=("chat", "Searched earlier conversations for", "query"),
         ),
     ]
