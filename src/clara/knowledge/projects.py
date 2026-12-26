@@ -23,6 +23,7 @@ import re2
 from ..agent.estimate import CHARS_PER_TOKEN, estimate_tokens
 from ..db import Database
 from ..mirror.clock import bump
+from ..textutil import cut
 from ..timeutil import now_iso
 from .ingest import ExtractedFile, Skipped
 
@@ -196,7 +197,7 @@ def matching_lines(path: str, content: str, pattern: Any, room: int) -> list[str
             break
         if pattern.search(line):
             text = line.strip()
-            found.append(f"{path}:{number}: {text if len(text) <= SEARCH_LINE else text[: SEARCH_LINE - 1] + '…'}")
+            found.append(f"{path}:{number}: {cut(text, SEARCH_LINE)}")
     return found
 
 

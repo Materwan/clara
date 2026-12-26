@@ -40,6 +40,7 @@ from ..auth import Blocked, FailureLimiter
 from ..connectors.github_events import Ignored, Refused, from_webhook, repository_of, short
 from ..db import Database
 from ..gate import Action, Audit, Decision, Situation
+from ..github_api import REPO
 from ..secrets import SecretsStore
 from ..secrets.store import EVENT_SOURCE_PREFIX
 from ..timeutil import iso, now_iso, parse_iso, utcnow
@@ -59,7 +60,6 @@ RATE_PER_MINUTE = 60
 BODY_LIMIT = 64 * 1024
 MAX_AHEAD = timedelta(days=1)  # an event may not claim to be from further in the future than this
 TYPES = ("text", "bool")
-REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 SIGNATURE = re.compile(r"sha256=([0-9a-fA-F]{64})")  # X-Hub-Signature-256: the hex of an HMAC-SHA256, either case
 ID_PATTERN = r"k[0-9a-f]{32}"  # the address: 128 random bits; the middleware lets exactly this shape through
 FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")

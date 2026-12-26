@@ -1151,3 +1151,16 @@ automation's conversation; both are kept as written and marked.
 | **`PUT /v1/automations/{id}/mode`, the packs `ask_person` and `discord_thread` and the deletion of a mode are unchanged**: a mode may list a pack for runs only (a chat never gets it: `Packs.hidden`), `asks` reads the packs of the resolved mode, and a deleted mode still moves its automations to the default mode and counts them | Nothing to change | `api/modes.py`, `Packs.hidden` |
 | **The web form (2026-12-02):** the form has a Mode field (the `ModeSelect` of the list row, an **Edit the modes** link, the packs of the mode and the missing-packs hint worked out in the page); the mode is set with `PUT /v1/automations/{id}/mode` after the save, because `POST` takes no mode | The form's old « Special tools » and « Tools of the run » fields are gone; Cancel must change nothing | `pages/Automation.svelte` |
 | **Not tried:** the migration on a copy of real data, a real model on a run in a migrated mode, the Automation page in a browser | The suite only | n/a |
+
+## One shared helper each (2026-12-26)
+
+The TODO item of that name (audit findings DUP-6, CON-31, CON-6, DUP-2, DUP-4, DUP-3).
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **One retry rule** for the mail, Drive and GitHub clients: after a 429, or a 503 on anything but a POST, three tries in all, `Retry-After` capped at 5 s. GitHub is not retried when its allowance is used up or it asks for more than 5 s | The rule Gmail already had. Drive and GitHub did not retry. GitHub asks not to be called again before the time it gives | `http_retry.py`, `github_api.py` |
+| **Moodle, Auriga, web fetch, the search engines and the token endpoints are not moved onto it** | Their retries, deadlines and egress guard differ; one base client would be a redesign (CON-31 stays open for them) | n/a |
+| **The two HTML converters share what is not read and where a `<head>` ends**, and keep their own output rules | A web page keeps headings and links apart; mail drops what CSS hides | `htmltext.py` |
+| **The path doors share the split and the `..` refusal only** | Absolute paths, dot folders, NFC, control characters and lengths differ on purpose or by door; making them alike would change which names are accepted | `textutil.relative_parts` |
+| **The one-line cut is `textutil.cut`**. Left as they are: approval and booked-call summaries (one character over the limit), GitHub event text (no mark), log lines, compaction, block cuts | Their output differs | `textutil.py` |
+

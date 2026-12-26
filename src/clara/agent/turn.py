@@ -63,6 +63,7 @@ from ..memory.conversations import RAN, Conversation, StoredMessage, TurnRow, in
 from ..panel import asks
 from ..panel.forms import CLIENTS as FORM_CLIENTS
 from ..skills.store import split_summary, with_skills
+from ..textutil import cut
 from ..timeutil import zone
 from ..tools.background import Waited
 from ..tools.base import CallResult, Dispatch, ToolContext, TurnState
@@ -161,10 +162,6 @@ def clean_title(text: str) -> str:
     if len(line) > TITLE_LENGTH:
         line = line[:TITLE_LENGTH].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
     return line
-
-
-def _shorten(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 URL_RE = re.compile(r"https?://[^\s<>\"'`\])}]+", re.IGNORECASE)
@@ -732,7 +729,7 @@ class Agent:
         threshold = self.settings.notify_long_turn
         if request.quiet or request.ephemeral or not threshold or seconds < threshold:
             return
-        reply = _shorten(" ".join(done["reply"].split()), NOTIFIED_REPLY)
+        reply = cut(" ".join(done["reply"].split()), NOTIFIED_REPLY)
         minutes, rest = divmod(int(seconds), 60)
         took = f"{minutes} min {rest:02d} s" if minutes else f"{rest} s"
         text = f"Clara has finished answering (it took {took})." + (f"\n{reply}" if reply else "")
@@ -1559,7 +1556,7 @@ class Agent:
             "type": "tool",
             "name": call.name,
             "arguments": call.arguments,
-            "result": _shorten(text, TOOL_EVENT_RESULT),
+            "result": cut(text, TOOL_EVENT_RESULT),
             "truncated": len(text) > TOOL_EVENT_RESULT,
         }
         if outcome.approval is not None:

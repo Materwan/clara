@@ -3,6 +3,10 @@
 Every release has a section here, under its tag; the release workflow publishes that section as the release notes
 (what changed, migrations, new settings). Dates are in UTC.
 
+## Unreleased
+
+**Shared helpers (structure review, « Medium »).** No migration, no new setting. A web page or a mail whose `<head>` is never closed (or a mail with an `<embed>`) is no longer read as empty. Drive and GitHub requests are tried again after a 429 or a 503 (never a POST after a 503), as Gmail's were. A repository named with `.` or `..` segments is refused. A control character can no longer hide a `..` in the path of an imported file. A task's reminder plan is no longer lost when the model writes braces after its JSON. Approval cards turn more blank-looking invisible characters into spaces.
+
 ## v1.9.1 — 02/12/2026
 
 **An automation receives a mode, not a list of tools.** One migration (0043, which makes a mode for each automation that had a list of tools or packs, then drops the two columns). Read « Automations receive a mode, not a list of tools » before updating: it changes the API (`tools` and `packs` of an automation are refused with a 422), how a run gets its packs (its mode's only, so web search is on in a run only when its mode lists `web`), and the Automation page. **Not tried** on your real automations, with a real model, on Google, on Discord or on the island and the phone.

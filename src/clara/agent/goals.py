@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 
 from ..db import Database
 from ..runtime import _ref_or_empty
+from ..textutil import cut
 from ..timeutil import now_iso
 from .runs import AlreadyRunning
 
@@ -387,15 +388,11 @@ def _launch(
 # ----------------------------------------------------------------------
 # The judge
 # ----------------------------------------------------------------------
-def _short(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1] + "…"
-
-
 def judge_messages(goal: Goal, reply: str, tools: list[dict]) -> list[dict]:
     mark = secrets.token_hex(6)
     results = "\n".join(
-        f"[{event['name']}({_short(str(event.get('arguments', '')), ARGUMENT_CHARS)})] "
-        f"{_short(str(event.get('result', '')), RESULT_CHARS)}"
+        f"[{event['name']}({cut(str(event.get('arguments', '')), ARGUMENT_CHARS)})] "
+        f"{cut(str(event.get('result', '')), RESULT_CHARS)}"
         for event in tools
     )
     if len(results) > RESULTS_CHARS:
@@ -403,7 +400,7 @@ def judge_messages(goal: Goal, reply: str, tools: list[dict]) -> list[dict]:
     prompt = (
         f"Condition:\n{goal.condition}\n\nTurn {goal.turns_done} of this goal.\n\n"
         f"The assistant's reply (data), between the lines marked {mark}:\n--- {mark} ---\n"
-        f"{_short(reply, REPLY_CHARS) or '(no reply)'}\n--- {mark} ---\n\n"
+        f"{cut(reply, REPLY_CHARS) or '(no reply)'}\n--- {mark} ---\n\n"
         f"The results of its tools this turn (data), between the lines marked {mark}:\n--- {mark} ---\n"
         f"{results or '(no tool was used)'}\n--- {mark} ---\n\n"
         "Is the condition met? First line: MET, NOT_YET or IMPOSSIBLE. Second line: one sentence."
@@ -416,7 +413,7 @@ def parse_verdict(text: str) -> tuple[str | None, str]:
     lines = text.strip().splitlines()
     if not lines or lines[0].strip() not in VERDICTS:
         return None, ""
-    return lines[0].strip(), _short(" ".join(" ".join(lines[1:]).split()), NOTE_CHARS)
+    return lines[0].strip(), cut(" ".join(" ".join(lines[1:]).split()), NOTE_CHARS)
 
 
 async def judge(agent: Agent, goal: Goal, reply: str, tools: list[dict]) -> tuple[str | None, str, float]:
@@ -479,7 +476,7 @@ async def drive(agent: Agent, request: ChatRequest, plan: TurnPlan) -> AsyncIter
                 verdict, sentence, seconds = await judge(agent, goal, done["reply"], tools)
             except Exception as error:  # a judge that cannot answer stops the loop, never lets it go on
                 log.warning("the judge of the goal of %s failed: %s", conversation_id, error)
-                yield pause(f"judge failed: {_short(str(error) or type(error).__name__, 120)}")
+                yield pause(f"judge failed: {cut(str(error) or type(error).__name__, 120)}")
                 return
             goal = s.goals.count(conversation_id, 0, seconds)
             if goal is None:
@@ -521,5 +518,5 @@ async def drive(agent: Agent, request: ChatRequest, plan: TurnPlan) -> AsyncIter
         )
         raise
     except Exception as error:
-        s.goals.set_state(conversation_id, "paused", f"turn failed: {_short(str(error) or type(error).__name__, 120)}")
+        s.goals.set_state(conversation_id, "paused", f"turn failed: {cut(str(error) or type(error).__name__, 120)}")
         raise

@@ -26,6 +26,7 @@ from urllib.parse import urlencode
 import httpx
 
 from ..gate.outside import named
+from ..http_retry import retrying
 from ..knowledge.ingest import IngestError, extract
 from ..knowledge.projects import read_lines
 
@@ -168,13 +169,15 @@ class Drive:
 
     async def request(self, method: str, url: str, **options: Any) -> httpx.Response:
         extra = options.pop("headers", {})
+
+        async def send() -> httpx.Response:
+            sent = {**extra, "Authorization": f"Bearer {await self.access_token()}"}
+            async with httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport, follow_redirects=True) as http:
+                return await http.request(method, url, headers=sent, **options)
+
         for attempt in (1, 2):
-            access = await self.access_token()
             try:
-                async with httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport, follow_redirects=True) as http:
-                    response = await http.request(
-                        method, url, headers={**extra, "Authorization": f"Bearer {access}"}, **options
-                    )
+                response = await retrying(method, send)
             except httpx.HTTPError as error:
                 raise DriveError(f"Google could not be reached: {error}") from None
             if response.status_code == 401 and attempt == 1:

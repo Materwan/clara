@@ -14,10 +14,14 @@ from urllib.parse import quote
 
 import httpx
 
+from ..github_api import API, no_retry, rate_limited
+from ..github_api import REPO as REPO  # the Connections page checks names with it
+from ..github_api import headers as api_headers
+from ..http_retry import retrying
 from ..knowledge.ingest import IngestError, extract
 from ..knowledge.projects import read_lines
+from ..textutil import relative_parts
 
-API = "https://api.github.com"
 TIMEOUT = httpx.Timeout(20.0, read=60.0)
 MAX_FILE_BYTES = 30_000_000
 MAX_BODY = 20_000
@@ -25,7 +29,6 @@ LIST_LIMIT = 300
 SEARCH_LIMIT = 60
 PULLS_PAGE = 100
 PATCH_LIMIT = 8_000  # characters of one file's changes shown by `diff`
-REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 _BRANCH = re.compile(r"^[^\s~^:?*\[\\]{1,200}$")
 _REF = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$")
 
@@ -55,8 +58,8 @@ def branch_name(value: Any, what: str = "branch") -> str:
 
 
 def repo_path(value: Any) -> str:
-    parts = [part for part in str(value or "").replace("\\", "/").split("/") if part not in ("", ".")]
-    if ".." in parts:
+    parts = relative_parts(str(value or ""))
+    if parts is None:
         raise GitHubError("A path may not go up (..).")
     return "/".join(parts)
 
@@ -75,16 +78,15 @@ class GitHub:
         headers: dict[str, str] | None = None,
         **options: Any,
     ) -> httpx.Response:
-        headers = {
-            "Accept": accept,
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "clara",
-            "Authorization": f"Bearer {self.token}",
-            **(headers or {}),
-        }
+        sent = {**api_headers(self.token, accept=accept), **(headers or {})}
         try:
             async with httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport, follow_redirects=True) as http:
-                response = await http.request(method, f"{API}{url}", headers=headers, **options)
+                response = await retrying(
+                    method,
+                    lambda: http.request(method, f"{API}{url}", headers=sent, **options),
+                    # a write answered 503 may have been done: a second merge or delete would report a failure
+                    give_up=lambda answer: no_retry(answer) or (method != "GET" and answer.status_code == 503),
+                )
         except httpx.HTTPError as error:
             raise GitHubError(f"GitHub could not be reached: {error}") from None
         if response.is_error:
@@ -104,7 +106,7 @@ class GitHub:
             return GitHubError(
                 "GitHub refused the token (expired or revoked): set it again on the Connections page.", True
             )
-        if status in (403, 429) and response.headers.get("x-ratelimit-remaining") == "0":
+        if rate_limited(response):
             return GitHubError("GitHub says too many requests for now: try again later.")
         if status == 403:
             return GitHubError(f"The token may not do that ({detail}): its permissions may be too small.")

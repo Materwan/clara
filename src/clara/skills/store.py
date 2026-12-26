@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from ..db import Database
 from ..gate import Action, Audit, Decision, Situation
 from ..memory.conversations import RAN
+from ..textutil import cut
 from ..timeutil import now_iso
 from .parse import MAX_PROJECTS, MAX_SKILLS, RESERVED, Parsed, note_for
 
@@ -84,7 +85,7 @@ def substitute(body: str, arguments: str) -> str:
 
 def _cut(text: str, limit: int) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    return cut(text, limit, trim=True)
 
 
 def split_summary(summary: str) -> tuple[str, list[str]]:

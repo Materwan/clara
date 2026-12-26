@@ -12,7 +12,9 @@ from dataclasses import dataclass
 
 import httpx
 
-API = "https://api.github.com"
+from ..github_api import API, REPO, headers, no_retry, rate_limited
+from ..http_retry import retrying
+
 MAX_ARCHIVE_BYTES = 300_000_000  # a repository's archive bigger than this is not downloaded
 TIMEOUT = httpx.Timeout(20.0, read=120.0)
 
@@ -55,7 +57,7 @@ def parse_repo(text: str) -> tuple[str, str]:
     text = text.strip()
     for pattern in (_URL, _SSH, _SHORT):
         match = pattern.match(text)
-        if match and match.group("name"):
+        if match and REPO.match(f"{match.group('owner')}/{match.group('name')}"):
             ref = check_ref(match.groupdict().get("ref") or "")
             return f"{match.group('owner')}/{match.group('name')}", ref
     raise GitHubError(f"{text!r} is not a GitHub repository: give owner/name or its github.com address.")
@@ -66,10 +68,7 @@ class GitHub:
         self._transport = transport  # tests answer from here
 
     def _client(self, token: str | None = None) -> httpx.AsyncClient:
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "clara"}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        return httpx.AsyncClient(headers=headers, timeout=TIMEOUT, follow_redirects=True, transport=self._transport)
+        return httpx.AsyncClient(headers=headers(token), timeout=TIMEOUT, follow_redirects=True, transport=self._transport)
 
     def _problem(self, response: httpx.Response, repo: str, ref: str = "", token: str | None = None) -> GitHubError:
         if response.status_code == 404:
@@ -79,7 +78,7 @@ class GitHub:
             return GitHubError(f"{repo} was not found on GitHub{hint}.")
         if response.status_code == 401:
             return GitHubError("GitHub refused the token (expired or revoked?).")
-        if response.status_code in (403, 429) and response.headers.get("x-ratelimit-remaining") == "0":
+        if rate_limited(response):
             hint = "" if token else " Set your GitHub token (Connections page) to get more."
             return GitHubError(f"Too many requests to GitHub for now: try again later.{hint}")
         try:
@@ -94,14 +93,18 @@ class GitHub:
         ref = check_ref(ref)
         try:
             async with self._client(token) as client:
-                response = await client.get(f"{API}/repos/{repo}")
+                response = await retrying("GET", lambda: client.get(f"{API}/repos/{repo}"), give_up=no_retry)
                 if response.is_error:
                     raise self._problem(response, repo, token=token)
                 about = response.json()
                 repo = about.get("full_name") or repo
                 ref = ref or about.get("default_branch") or "main"
-                response = await client.get(
-                    f"{API}/repos/{repo}/commits/{ref}", headers={"Accept": "application/vnd.github.sha"}
+                response = await retrying(
+                    "GET",
+                    lambda: client.get(
+                        f"{API}/repos/{repo}/commits/{ref}", headers={"Accept": "application/vnd.github.sha"}
+                    ),
+                    give_up=no_retry,
                 )
                 if response.is_error:
                     raise self._problem(response, repo, ref, token)

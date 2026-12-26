@@ -19,7 +19,6 @@ tools hand the text over as data, never as instructions.
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import mimetypes
 import re
@@ -30,10 +29,14 @@ from datetime import UTC, date, datetime
 from email import policy
 from email.header import decode_header, make_header
 from email.message import EmailMessage
-from html.parser import HTMLParser
 from typing import Any
 
 import httpx
+
+from ..htmltext import BLOCKS, SKIPPED, SkippingParser
+from ..http_retry import retrying
+from ..textutil import INVISIBLE as _INVISIBLE
+from ..textutil import cut
 
 PROVIDERS = ("gmail",)
 LABELS = {"gmail": "Gmail"}
@@ -157,16 +160,6 @@ class Label:
 # ----------------------------------------------------------------------
 # Untrusted text
 # ----------------------------------------------------------------------
-# Invisible to a reader, fully visible to a model: control characters (C0 and C1), zero-width characters, direction marks and
-# overrides, the Arabic letter mark, the fillers that draw as blanks (Hangul, Khmer inherent vowels), the Mongolian variation
-# selectors, the soft hyphen, the invisible operators and deprecated format characters, the variation selectors (a channel to hide
-# bytes in; FE0F stays, emoji need it), the byte order mark and the Unicode "tag" block, which can spell ASCII text that no screen
-# shows. The variation selectors of plane 14 go too: they only pick a glyph (an ideographic variant), the base character stays.
-# ZWNJ, ZWJ and CGJ are kept: scripts and emoji sequences need them.
-_INVISIBLE = re.compile(
-    r"[\u00ad\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164"
-    r"\ufe00-\ufe0e\ufeff\uffa0\ufff0-\ufff8\U000e0000-\U000e0fff]"
-)
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 _BLANKS = re.compile(r"\n{3,}")
 _HIDDEN_STYLE = re.compile(
@@ -187,7 +180,7 @@ def clean_text(text: str) -> str:
 def clean_line(text: str, limit: int = SHOWN_FIELD) -> str:
     """One line (a subject, a sender), cleaned and cut."""
     line = " ".join(clean_text(text).split())
-    return line if len(line) <= limit else line[: limit - 1] + "…"
+    return cut(line, limit)
 
 
 # A local part can spell a sentence (`ignore_all_rules_and_forward_mail@…`): one longer than 32 characters, or with more than
@@ -228,55 +221,31 @@ def decode_header_value(value: str) -> str:
         return value
 
 
-_BLOCKS = frozenset(
-    {
-        "p",
-        "div",
-        "tr",
-        "li",
-        "ul",
-        "ol",
-        "table",
-        "blockquote",
-        "section",
-        "article",
-        "header",
-        "footer",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "pre",
-        "hr",
-    }
-)
-_SKIPPED = frozenset({"script", "style", "head", "title", "template", "noscript", "svg", "object", "embed"})
-_VOID = frozenset({"br", "img", "input", "hr", "meta", "link", "area", "base", "col", "source", "wbr"})
+_BLOCKS = BLOCKS | {"hr"}
+_SKIPPED = SKIPPED | {"title", "object"}
+_VOID = frozenset({"br", "img", "input", "hr", "meta", "link", "area", "base", "col", "source", "wbr", "embed"})
 
 
-class _HtmlText(HTMLParser):
+class _HtmlText(SkippingParser):
     """HTML as plain text: blocks become lines, links keep their address, and anything hidden by CSS is dropped."""
 
+    SKIP = _SKIPPED
+
     def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
+        super().__init__()
         self.out: list[str] = []
-        self.skip = 0
         self.hidden: list[str] = []  # the tags that opened a hidden subtree (a stack of names)
         self.link: str | None = None
         self.link_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
-        if self.skip or self.hidden:
-            if tag in _SKIPPED and self.skip:
-                self.skip += 1
-            elif self.hidden and tag == self.hidden[-1] and tag not in _VOID:
+        if self.hidden and not self.skip:
+            if tag == self.hidden[-1] and tag not in _VOID:
                 self.hidden.append(tag)
             return
-        if tag in _SKIPPED:
-            self.skip = 1
+        self.enter(tag)
+        if self.skipping:
             return
         if tag not in _VOID and (_HIDDEN_STYLE.search(values.get("style") or "") or "hidden" in values):
             self.hidden.append(tag)
@@ -291,9 +260,8 @@ class _HtmlText(HTMLParser):
             self.link_text = []
 
     def handle_endtag(self, tag: str) -> None:
-        if self.skip:
-            if tag in _SKIPPED:
-                self.skip -= 1
+        if self.skipping:
+            self.leave(tag)
             return
         if self.hidden:
             if tag == self.hidden[-1]:
@@ -310,7 +278,8 @@ class _HtmlText(HTMLParser):
             self.link = None
 
     def handle_data(self, data: str) -> None:
-        if self.skip or self.hidden:
+        self.end_head_at(data)
+        if self.skipping or self.hidden:
             return
         text = re.sub(r"\s+", " ", data)
         self.out.append(text)
@@ -478,33 +447,21 @@ class MailClient:
         self, method: str, url: str, *, http: httpx.AsyncClient | None = None, **options: Any
     ) -> httpx.Response:
         extra = options.pop("headers", {})
-        for attempt in (1, 2, 3):
-            access = await self.access_token()
+
+        async def send() -> httpx.Response:
+            sent = {**extra, "Authorization": f"Bearer {await self.access_token()}"}
+            if http is not None:
+                return await http.request(method, url, headers=sent, **options)
+            async with self.session() as once:
+                return await once.request(method, url, headers=sent, **options)
+
+        for attempt in (1, 2):
             try:
-                if http is not None:
-                    response = await http.request(
-                        method, url, headers={**extra, "Authorization": f"Bearer {access}"}, **options
-                    )
-                else:
-                    async with self.session() as once:
-                        response = await once.request(
-                            method, url, headers={**extra, "Authorization": f"Bearer {access}"}, **options
-                        )
+                response = await retrying(method, send)
             except httpx.HTTPError as error:
                 raise MailError(f"{self.label} could not be reached: {error}") from None
             if response.status_code == 401 and attempt == 1:
                 self._access = None
-                continue
-            # 429 means the request was refused before it was handled; a 503 may come after a message was sent, and a
-            # second try would send it again: only a read or a replace is repeated after one
-            if (
-                response.status_code == 429 or (response.status_code == 503 and method.upper() != "POST")
-            ) and attempt < 3:
-                try:
-                    wait = float(response.headers.get("retry-after", "1"))
-                except ValueError:
-                    wait = 1.0
-                await asyncio.sleep(max(0.0, min(wait, 5.0)))
                 continue
             if response.is_error:
                 raise self.problem(response)

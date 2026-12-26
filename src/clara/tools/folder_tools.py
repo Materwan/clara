@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from ..gate.actions import Action
+from ..textutil import relative_parts
 from ..timeutil import now_iso
 from .base import Remote, Tool, ToolContext, ToolError, acts_as, flag
 
@@ -65,8 +66,8 @@ def clean(value: Any) -> str:
         raise ToolError("the path is too long, or has a character no file name has")
     if text.startswith("/") or re.match(r"^[A-Za-z]:", text):
         raise ToolError("the path must be relative to the folder the person opened")
-    parts = [part for part in text.split("/") if part not in ("", ".")]
-    if ".." in parts:
+    parts = relative_parts(text)
+    if parts is None:
         raise ToolError("the path may not leave the folder the person opened")
     return "/".join(parts)
 

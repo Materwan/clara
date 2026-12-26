@@ -16,6 +16,8 @@ import zipfile
 from dataclasses import dataclass
 from xml.etree import ElementTree
 
+from ..textutil import relative_parts
+
 MAX_FILE_CHARS = 1_000_000  # characters of text one file may give (a bigger one is not worth a prompt)
 MAX_RAW_BYTES = 30_000_000  # a file in an archive bigger than this is not even read
 MAX_UNPACKED_BYTES = 600_000_000  # what one archive may unpack to, in all (a zip bomb stops here)
@@ -262,14 +264,10 @@ def extension(path: str) -> str:
 
 def clean_path(path: str) -> str:
     """A safe relative path: forward slashes, no leading slash, no `.` or `..`. IngestError if nothing is left."""
-    parts = []
-    for part in path.replace("\\", "/").split("/"):
-        part = part.strip()
-        if part in ("", "."):
-            continue
-        if part == "..":
-            raise IngestError(f"{path}: a path may not go up (..)")
-        parts.append(re.sub(r"[\x00-\x1f]", "", part))
+    # control characters go first: `.<NUL>.` must be judged as the `..` it becomes
+    parts = relative_parts(re.sub(r"[\x00-\x1f]", "", path), strip=True)
+    if parts is None:
+        raise IngestError(f"{path}: a path may not go up (..)")
     cleaned = "/".join(parts)
     if not cleaned:
         raise IngestError("A file has no name")

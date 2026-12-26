@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, Any
 from ..db import Database
 from ..events import Events, delivery
 from ..memory.retention import KEEP_FIELDS, Own, RetentionError, check_own, merged_own
+from ..textutil import cut
 from ..timekeeping.clock import MomentError, local_text, zone_of
 from ..timekeeping.dueloop import DueLoop
 from ..timeutil import iso, now_iso, parse_iso, resolve_local, utcnow, zone
@@ -179,7 +180,7 @@ def summary_of(reply: str) -> str:
     text = " ".join((reply.strip().split("\n\n", 1)[0]).split())
     if not text:
         return "Clara finished, without writing anything."
-    return text if len(text) <= MAX_SUMMARY else text[: MAX_SUMMARY - 1] + "…"
+    return cut(text, MAX_SUMMARY)
 
 
 Runner = Callable[

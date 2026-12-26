@@ -24,11 +24,11 @@ import re
 import socket
 from collections.abc import Callable
 from dataclasses import dataclass
-from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
+from ..htmltext import BLOCKS, SKIPPED, SkippingParser
 from ..knowledge.ingest import IngestError, extract
 
 USER_AGENT = "Mozilla/5.0 (compatible; Clara personal agent)"
@@ -107,46 +107,22 @@ async def resolve_public(host: str, port: int) -> str:
     return addresses[0]
 
 
-class _Text(HTMLParser):
-    SKIP = {"script", "style", "noscript", "svg", "template", "iframe", "head"}
-    BLOCK = {
-        "p",
-        "div",
-        "section",
-        "article",
-        "br",
-        "li",
-        "tr",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "pre",
-        "blockquote",
-        "header",
-        "footer",
-        "main",
-        "table",
-        "ul",
-        "ol",
-    }
+class _Text(SkippingParser):
+    SKIP = SKIPPED | {"iframe"}
+    BLOCK = BLOCKS | {"br", "main"}
 
     def __init__(self, base: str):
-        super().__init__(convert_charrefs=True)
+        super().__init__()
         self.base = base
         self.parts: list[str] = []
         self.links: list[tuple[str, str]] = []
         self.title = ""
-        self._skip = 0
         self._in_title = False
         self._href: str | None = None
         self._anchor: list[str] = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in self.SKIP:
-            self._skip += 1
+        self.enter(tag)
         if tag == "title":
             self._in_title = True
         if tag in self.BLOCK:
@@ -162,8 +138,7 @@ class _Text(HTMLParser):
                 self._anchor = []
 
     def handle_endtag(self, tag):
-        if tag in self.SKIP and self._skip:
-            self._skip -= 1
+        self.leave(tag)
         if tag == "title":
             self._in_title = False
         if tag in self.BLOCK:
@@ -178,7 +153,8 @@ class _Text(HTMLParser):
         if self._in_title:
             self.title += data
             return
-        if self._skip:
+        self.end_head_at(data)
+        if self.skipping:
             return
         self.parts.append(data)
         if self._href is not None:

@@ -11,12 +11,11 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-import re
 from datetime import datetime
 
 from ..agent.turn import Agent, ChatRequest
+from ..textutil import json_object
 from ..timeutil import zone
 from .clock import MomentError, local_text, read_moment
 from .reminders import AnnounceFailed, Reminder
@@ -57,15 +56,10 @@ FOLLOW_INSTRUCTIONS = (
 
 
 def _object(text: str) -> dict | None:
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
-    for candidate in (text, *re.findall(r"\{.*\}", text, flags=re.DOTALL)):
-        try:
-            found = json.loads(candidate)
-        except ValueError:
-            continue
-        if isinstance(found, dict):
-            return found
-    return None
+    try:
+        return json_object(text)
+    except ValueError:
+        return None
 
 
 def _moments(values: object, zone_name: str) -> list[datetime]:

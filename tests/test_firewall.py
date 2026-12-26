@@ -12,13 +12,14 @@ import time
 import pytest
 
 from clara.agent.model import ModelTimeout
-from clara.agent.reader import SHAPES, ReaderError, Report, check, parse_object
+from clara.agent.reader import SHAPES, ReaderError, Report, check
 from clara.agent.turn import ChatRequest, normal_url
 from clara.connectors.web import Page
 from clara.egress import PrivateText
 from clara.gate import Situation
 from clara.llm.types import LlmError
 from clara.ops.alerts import Alerts
+from clara.textutil import json_object
 from clara.tools.base import ToolContext, TurnState
 from clara.workspace.sandbox import RunResult
 from fakes import calls
@@ -196,10 +197,10 @@ def test_a_report_is_checked_field_by_field():
 
 
 def test_a_report_is_found_in_what_a_model_wrote_around_it():
-    assert parse_object('Sure! ```json\n{"summary": "a"}\n``` hope it helps')["summary"] == "a"
-    assert parse_object('thinking {oops} {"summary": "b", "x": {"y": 1}}')["summary"] == "b"
+    assert json_object('Sure! ```json\n{"summary": "a"}\n``` hope it helps')["summary"] == "a"
+    assert json_object('thinking {oops} {"summary": "b", "x": {"y": 1}}')["summary"] == "b"
     with pytest.raises(ValueError):
-        parse_object("I will not do that")
+        json_object("I will not do that")
 
 
 async def test_the_reader_has_no_tools_and_no_memory_and_sees_the_text_between_marks(firewall, llm):

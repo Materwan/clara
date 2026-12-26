@@ -24,6 +24,7 @@ from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from ..memory.conversations import NOT_RAN
+from ..textutil import cut
 from ..timekeeping import DONE, OPEN
 from ..timeutil import iso, parse_iso, resolve_local, zone
 
@@ -96,7 +97,7 @@ def read_day(text: str, today: date) -> date:
 
 def _flat(text: str, limit: int) -> str:
     text = " ".join((text or "").split())
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    return cut(text, limit, trim=True)
 
 
 def _cut(text: str, limit: int) -> str:

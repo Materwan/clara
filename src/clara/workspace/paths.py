@@ -11,7 +11,9 @@ import errno
 import os
 import stat
 import unicodedata
-from pathlib import Path, PurePosixPath
+from pathlib import Path
+
+from ..textutil import relative_parts
 
 MAX_PATH = 400
 
@@ -29,10 +31,10 @@ def clean(relative: str) -> str:
         raise PathError(f"{relative}: give a path inside the workspace, not an absolute one.")
     if "\x00" in text:
         raise PathError("A path cannot hold a NUL character.")
-    parts = [part for part in PurePosixPath(text).parts if part not in ("", ".")]
+    parts = relative_parts(text)
+    if parts is None:
+        raise PathError(f"{relative}: a path may not go up (..).")
     for part in parts:
-        if part == "..":
-            raise PathError(f"{relative}: a path may not go up (..).")
         if part == ".git":
             raise PathError(f"{relative}: the workspace's .git folder is not reachable.")
     return "/".join(parts)

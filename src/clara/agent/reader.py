@@ -15,7 +15,6 @@ text it would have summarised, a document is refused.
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 import secrets
@@ -25,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from ..connectors.mail import clean_line, clean_text
 from ..llm import NoModel
 from ..llm.retry import PAYMENT_STATUS, key_refused, retryable, status_of
+from ..textutil import cut, json_object
 from .model import ModelTimeout
 
 if TYPE_CHECKING:
@@ -261,17 +261,13 @@ class Gist:
     addressed_to_ai: bool = False
 
 
-def _cut(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
-
-
 def check(shape: Shape, raw: dict) -> dict[str, Any]:
     """The report a model gave, as the fields of the shape: unknown keys dropped, texts cut, choices checked."""
     values: dict[str, Any] = {}
     for field in shape.fields:
         value = raw.get(field.key)
         if field.kind == TEXT:
-            values[field.key] = _cut(clean_text(value), field.limit) if isinstance(value, str) else ""
+            values[field.key] = cut(clean_text(value), field.limit, trim=True) if isinstance(value, str) else ""
         elif field.kind == ENUM:
             word = value.strip().lower().replace(" ", "_") if isinstance(value, str) else ""
             values[field.key] = word if word in field.choices else (field.default if word else field.blank)
@@ -355,19 +351,6 @@ def without_ids(text: str, ids: re.Pattern[str]) -> str:
         text = found
 
 
-def parse_object(text: str) -> dict:
-    """The first JSON object in a model's answer (it may have put words or a code fence around it)."""
-    decoder = json.JSONDecoder()
-    for found in re.finditer(r"\{", text):
-        try:
-            value, _ = decoder.raw_decode(text[found.start() :])
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    raise ValueError("no JSON object")
-
-
 class Reader:
     def __init__(self, services: Services):
         self.s = services
@@ -416,7 +399,7 @@ class Reader:
                 cause, lasting = why_it_failed(error, choice.ref, choice.provider.id)
                 raise self._failing(cause, lasting=lasting) from None
             try:
-                found = check_answer(parse_object(answer))
+                found = check_answer(json_object(answer))
             except ValueError as error:
                 problem = str(error) or problem
                 log.info("the reader's answer was refused (attempt %d): %s", attempt + 1, problem)
@@ -521,7 +504,7 @@ class Reader:
                 key = str(entry.get("id", "")).strip().strip("[]")
                 gist = entry.get("gist")
                 if key in items and key not in found and isinstance(gist, str) and gist.strip():
-                    found[key] = Gist(_cut(clean_line(gist, GIST), GIST), entry.get("addressed_to_ai") is True)
+                    found[key] = Gist(cut(clean_line(gist, GIST), GIST, trim=True), entry.get("addressed_to_ai") is True)
             if not found:
                 raise ValueError("no usable item")
             return found

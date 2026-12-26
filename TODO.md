@@ -387,6 +387,7 @@ Medium (days; several modules):
 - Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.
 - One shared helper each for the HTTP client with retry (DUP-6, CON-31), HTML to text (CON-6), the JSON object in a model's answer
   (DUP-2), path normalising (DUP-4) and the one-line cut (DUP-3).
+  **Done on `feat/shared-helpers` (2026-12-26):** what was left as it is, and why, is in `docs/DECISIONS.md`, « One shared helper each ».
 - Save, then tell: a notification is written in the same transaction as the state; the event cursor is acknowledged after delivery
   (AUT-5, CON-13, OPS-10 / CTR-4).
 - Split the four largest files, each keeping its public face: `agent/turn.py`, `automations/service.py`, `web/src/pages/Chat.svelte`,

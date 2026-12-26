@@ -37,6 +37,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .. import __version__
 from ..db import backup_database
 from ..db.migrate import schema_version
+from ..github_api import API, headers, no_retry, rate_limited
+from ..http_retry import retrying
 from ..timeutil import utcnow
 from .lifecycle import EXIT_UPDATE
 
@@ -45,7 +47,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-API = "https://api.github.com"
 TAG = re.compile(r"^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 MAX_ASSET = 600_000_000
 PLAN = "update.json"
@@ -92,7 +93,7 @@ def safe_extract(archive: Path, destination: Path) -> None:
 
 def _github_refused(response: httpx.Response) -> str:
     """Why GitHub said no: out of the 60 requests an hour an anonymous caller gets, or something else."""
-    if response.status_code in (403, 429) and response.headers.get("x-ratelimit-remaining") == "0":
+    if rate_limited(response):
         reset = response.headers.get("x-ratelimit-reset", "")
         when = f" (it resets at {datetime.fromtimestamp(int(reset), UTC):%H:%M} UTC)" if reset.isdigit() else ""
         return (
@@ -122,18 +123,15 @@ class Updater:
         }
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "clara-updater"}
-        token = self.s.secrets.get("release_token")
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        return headers
+        return headers(self.s.secrets.get("release_token"), agent="clara-updater")
 
     async def releases(self) -> list[dict]:
         repo = self.s.settings.release_repo
         if not repo:
             raise UpdateError("Set CLARA_RELEASE_REPO (owner/name) to list releases.")
         async with httpx.AsyncClient(timeout=20, headers=self._headers(), follow_redirects=True) as http:
-            response = await http.get(f"{API}/repos/{repo}/releases", params={"per_page": 20})
+            url = f"{API}/repos/{repo}/releases"
+            response = await retrying("GET", lambda: http.get(url, params={"per_page": 20}), give_up=no_retry)
         if response.is_error:
             raise UpdateError(_github_refused(response))
         found = []

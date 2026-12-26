@@ -20,6 +20,7 @@ from ..knowledge.ingest import IngestError
 from ..knowledge.ingest import extract as extract_document
 from ..knowledge.projects import read_lines
 from ..knowledge.vault.vault import VaultError
+from ..textutil import cut
 from ..timeutil import iso, parse_iso, zone
 from ..workspace.paths import PathError, clean, resolve
 from ..workspace.store import WorkspaceError, human_size, looks_binary
@@ -79,7 +80,7 @@ def preview_of(text: str) -> str:
     for line in lines:
         words = " ".join(line.strip().lstrip("#>*- ").split())
         if words:
-            return words if len(words) <= PREVIEW else words[: PREVIEW - 1].rstrip() + "…"
+            return cut(words, PREVIEW, trim=True)
     return ""
 
 

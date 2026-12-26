@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from ..textutil import INVISIBLE, cut
+
 WHAT_SHOWN = 80  # characters of a subject or a file name
 WHO_SHOWN = 60  # characters of a sender
 PREVIEW_SHOWN = 80  # characters of the first line of a text a request shows whole below
@@ -31,10 +33,11 @@ def one_line(text: str, limit: int) -> str:
     """One plain line of at most `limit` characters: control and format characters (a newline, a right-to-left override, a
     zero-width space…) become spaces, runs of spaces one space, quotes and square brackets lose their meaning."""
     cleaned = "".join(
-        " " if unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") else char for char in str(text or "")
+        " " if unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") or INVISIBLE.match(char) else char
+        for char in str(text or "")
     )
     line = " ".join(cleaned.translate(_QUOTES).translate(_BRACKETS).split())
-    return line if len(line) <= limit else line[: limit - 1].rstrip() + "…"
+    return cut(line, limit, trim=True)
 
 
 def named(what: str, who: str = "", *, empty: str = "(untitled)") -> str:

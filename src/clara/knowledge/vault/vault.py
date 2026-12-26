@@ -27,6 +27,7 @@ from pathlib import Path
 
 from ...db import Database
 from ...memory.facts import fts_query
+from ...textutil import relative_parts
 from ...timeutil import iso, resolve_local, zone
 from ..projects import read_lines
 from .git import GitError, GitSync
@@ -111,12 +112,14 @@ class Vault:
         match = LINK.fullmatch(text)
         if match:
             text = match.group(1).strip()
-        parts = [part for part in text.split("/") if part not in ("", ".")]
+        parts = relative_parts(text)
+        if parts is None:
+            raise VaultError(f"{path}: not a place for notes.")
         if not parts and not must_be_note:
             return ""
         if not parts:
             raise VaultError("Give a note.")
-        if ".." in parts or any(part.startswith(".") for part in parts) or parts[0] in HIDDEN:
+        if any(part.startswith(".") for part in parts) or parts[0] in HIDDEN:
             raise VaultError(f"{path}: not a place for notes.")
         if must_be_note and not parts[-1].lower().endswith(".md"):
             parts[-1] += ".md"

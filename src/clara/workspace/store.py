@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..knowledge.projects import search_pattern
+from ..textutil import cut
 from .paths import PathError, clean, open_read, open_write, resolve
 
 log = logging.getLogger(__name__)
@@ -365,7 +366,7 @@ class Workspace:
                     if pattern.search(line):
                         text = line.strip()
                         matches.append(
-                            f"{shown}:{number}: {text if len(text) <= SEARCH_LINE else text[: SEARCH_LINE - 1] + '…'}"
+                            f"{shown}:{number}: {cut(text, SEARCH_LINE)}"
                         )
                         if len(matches) >= SEARCH_MAX_MATCHES:
                             return matches
