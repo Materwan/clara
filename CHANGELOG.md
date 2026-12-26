@@ -3,15 +3,24 @@
 Every release has a section here, under its tag; the release workflow publishes that section as the release notes
 (what changed, migrations, new settings). Dates are in UTC.
 
-## Unreleased
+## v1.10.0 — 26/12/2026
+
+**Outside content is followed further, every write route declares who may call it, and the code is split and layered.**
+
+**When you update:** connecting or changing GitHub, Drive, Gmail, Moodle or Auriga now needs a token with scope `all`. Global facts saved after outside content are hidden until you confirm them on the Memory page. Expect more approval cards after Clara reads outside content, earlier conversations or a synced repository.
 
 **One import direction in the server, enforced by a test** (structure review, « Large »): tool modules moved next to their domain. No behaviour change, no migration, no new setting.
+
 **Fixed: reading earlier conversations back now taints the conversation** when what comes back is from one that read outside content (`search_history`, `read_conversation`, `day_conversations`, `day_activity`, `files_created`, `read_created_file`). **You will see more approval cards.** Migration 0044 marks the conversations of the runs an event started. In the mode Clara made for the daily note, writing the note (`vault_daily_block`) stays approved after outside content, unless you changed that mode for this write. No new setting.
+
 **Fixed: a call you allow after its turn ended is no longer run as untainted.** A file it wrote was left unmarked, a fact it saved was confirmed at once and a tool's « if tainted » refusal was skipped. It is now tainted when asked in a tainted turn or when the conversation has read outside content since. No migration, no new setting.
+
 **Fixed: the files of a repository synced into a project now taint the conversation,** as `github_read` does: when `read_project_file` or `search_project` returns their text, and when a small project puts them whole in the prompt (then from the first turn of its conversations). Afterwards the `(if tainted)` verdicts apply. Uploaded files are unchanged. No migration, no new setting. Earlier conversations are marked the next time they read or are shown such a file.
 
 **One API contract for the web site, the island and the phone:** answers recorded from the real server (`web/sandbox/fixtures/`), which a server test and a web type check hold to. No behaviour change, no migration, no new setting.
+
 **Fixed: what a client tool returns now taints the conversation** (`clara-chat --local-tools` and the client-tools protocol). Its text is private and outside content, so afterwards the `(if tainted)` verdicts apply and a search that repeats it asks. No migration, no new setting. Earlier conversations are not marked.
+
 **A fact Clara saved after reading outside content now stays hidden until you confirm it, in the global memory too.** It was in every prompt, tagged `[unconfirmed]`. Existing unconfirmed global facts leave the prompt and `recall_facts`: confirm the ones you want on the Memory page. No migration, no new setting.
 
 **Fixed: Ask again, Edit and the version arrows appear on a message you have just sent,** without reloading the page. Web only.
@@ -27,6 +36,12 @@ Every release has a section here, under its tag; the release workflow publishes 
 **Shared helpers (structure review, « Medium »).** No migration, no new setting. A web page or a mail whose `<head>` is never closed (or a mail with an `<embed>`) is no longer read as empty. Drive and GitHub requests are tried again after a 429 or a 503 (never a POST after a 503), as Gmail's were. A repository named with `.` or `..` segments is refused. A control character can no longer hide a `..` in the path of an imported file. A task's reminder plan is no longer lost when the model writes braces after its JSON. Approval cards turn more blank-looking invisible characters into spaces.
 
 **Every write route declares the approval scope it needs, and changing a connection now takes scope `all`.** GitHub (token, repositories), Google Drive, Gmail, Moodle and Auriga could be connected, changed and disconnected by any live token (the Discord bot's, a script's); those routes, and `/school disconnect` in the console, now refuse a token without scope `all`. The web site, the terminal and the console have it. A write route that declares nothing is open to scope `all` only, and a test fails on it. No migration, no new setting.
+
+**Migration:** `0044_taint_event_runs` marks the conversations of past event runs as having read outside content.
+
+**Interface:** new `GET /v1/tools`; the event stream accepts `ack=client`, confirmed with `POST /v1/events/ack` (older clients behave as before); connection writes need scope `all`. No new setting or secret.
+
+**Not tried:** Discord, a real Google, Moodle or Auriga account, a real phone. The island and phone changes for this release live in their own repository and are not merged there yet.
 
 ## v1.9.1 — 02/12/2026
 
