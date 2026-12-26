@@ -24,6 +24,7 @@ The model has no tool to answer a request.
 from __future__ import annotations
 
 import asyncio
+import builtins
 import contextlib
 import json
 import logging
@@ -401,7 +402,7 @@ class Approvals:
         row = self.db.one("SELECT * FROM approvals WHERE id = ?", (approval_id,))
         return _approval(row) if row else None
 
-    def list(self, status: str | None = None, limit: int = 100) -> list[Approval]:
+    def list(self, status: str | None = None, limit: int = 100) -> builtins.list[Approval]:
         if status:
             rows = self.db.all("SELECT * FROM approvals WHERE status = ? ORDER BY id DESC LIMIT ?", (status, limit))
         else:
@@ -436,7 +437,7 @@ class Approvals:
         ).rowcount
         if not changed:
             raise AlreadyAnswered(f"Request #{approval_id} was answered a moment ago.")
-        if answer == "allow_conversation" and self.allowances is not None:
+        if answer == "allow_conversation" and self.allowances is not None and approval.conversation_id:
             self.allowances.add(approval.conversation_id, approval.tool, approval.target, approval_id)
         waiter = self._waiters.get(approval_id)
         if waiter is not None and not waiter.done():
@@ -498,6 +499,7 @@ class Approvals:
         approval = self.get(approval_id)
         if approval is not None:
             row = self.db.one("SELECT args_digest FROM approvals WHERE id = ?", (approval_id,))
+            assert row is not None  # read just above
             action = Action(
                 approval.tool,
                 approval.level,
@@ -524,7 +526,7 @@ class Approvals:
     # ------------------------------------------------------------------
     # Telling Clara
     # ------------------------------------------------------------------
-    def news(self, conversation_id: str) -> list[Approval]:
+    def news(self, conversation_id: str) -> builtins.list[Approval]:
         """Requests of this conversation that ended and that Clara was not told about."""
         rows = self.db.all(
             "SELECT * FROM approvals WHERE conversation_id = ? AND told = 0 AND status IN ('done', 'failed', 'denied',"
@@ -533,7 +535,7 @@ class Approvals:
         )
         return [_approval(row) for row in rows]
 
-    def waiting(self, conversation_id: str) -> list[Approval]:
+    def waiting(self, conversation_id: str) -> builtins.list[Approval]:
         rows = self.db.all(
             "SELECT * FROM approvals WHERE conversation_id = ? AND status = 'pending' ORDER BY id", (conversation_id,)
         )
@@ -570,7 +572,7 @@ class Approvals:
             count += 1
         return count
 
-    def mark_told(self, ids: list[int], told: bool = True) -> None:
+    def mark_told(self, ids: builtins.list[int], told: bool = True) -> None:
         self.db.executemany("UPDATE approvals SET told = ? WHERE id = ?", [(int(told), i) for i in ids])
 
     def followup_soon(self, conversation_id: str) -> None:

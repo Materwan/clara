@@ -48,6 +48,7 @@ uv run pytest -q                                      # whole suite (~25 s)
 uv run pytest -q tests/test_gate.py                   # one file
 uv run pytest -q tests/test_gate.py::test_name        # one test (-k "words" also works)
 uv run ruff check src tests scripts                   # lint: exactly what CI runs
+uv run mypy                                           # types of the packages listed in pyproject.toml: CI runs it
 uv run clara-server --check                           # start-up checks only (settings, permissions, DB, key, default mode file), then exit
 scripts/build-web.sh [--quick]                        # web/ -> src/clara/web/dist, in a pinned Node container (podman or docker)
 scripts/build-release.sh v1.9.1                       # builds a release and checks it the way the updater does
@@ -55,10 +56,10 @@ CLARA_REQUIRE_SANDBOX=1 uv run pytest -q tests/test_workspace.py -k sees_no_netw
 ```
 
 - On this machine the virtualenv is Python 3.14 and has no `pytest` launcher (`uv run pytest` fails with "Failed to spawn"): write `uv run python -m pytest -q …` instead, with the same arguments.
-- CI runs lint and tests on Python 3.12 and 3.13, the web build, the Podman sandbox test and a release dry run.
+- CI runs lint, mypy and tests on Python 3.12 and 3.13, the web build, the Podman sandbox test and a release dry run.
 - Ruff selects `E,F,I,B,UP,S,ASYNC,G,RUF100` at line length 120. `ASYNC` is on, so blocking calls (`subprocess.run`, `open`) inside an `async def` fail lint: put them in a sync helper. `RUF100` fails on a `noqa` for a rule that is not selected.
 - `ruff format` has been applied to `src/` only; `tests/` keeps its original compact layout, so do not format whole test files.
-- mypy, pip-audit, pytest-cov and vulture are dev dependencies but not enforced (mypy has ~86 existing errors). Dead code: `uv run python -m vulture src/clara src/clara_discord --min-confidence 80` (through the module, not the `.venv/bin/vulture` launcher: a venv copied from another folder keeps launchers whose first line names that folder's Python; `uv sync --reinstall` rewrites them). Route handlers, overrides and the like are false positives (`docs/audits/2026-11-27/findings/duplicates.md`).
+- mypy is enforced only on the packages listed under `[tool.mypy]` in `pyproject.toml` (they have no error); add a package there, one line, once it has none. The whole of `src/clara` still has errors (143 on 2026-12-26). pip-audit, pytest-cov and vulture are dev dependencies but not enforced. Dead code: `uv run python -m vulture src/clara src/clara_discord --min-confidence 80` (through the module, not the `.venv/bin/vulture` launcher: a venv copied from another folder keeps launchers whose first line names that folder's Python; `uv sync --reinstall` rewrites them). Route handlers, overrides and the like are false positives (`docs/audits/2026-11-27/findings/duplicates.md`).
 - `src/clara/web/dist/` is the gitignored build output of `web/` (shipped in the wheel and releases). The build and `svelte-check` run in the container script; no Node is assumed on the host.
 
 ## Architecture

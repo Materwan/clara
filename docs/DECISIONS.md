@@ -1199,3 +1199,11 @@ Audit theme 4: one event loop serves everything, and nothing said where parsing 
 | **The vault index walks and reads outside its transaction**, one refresh at a time | The transaction holds the one database connection, which the loop waits for | `Vault.reindex_sync` |
 | **Threads do not help against a backtracking `re`** (it keeps the GIL): such a pattern is made linear, and a pattern the model writes runs on RE2 (already the case for `ws_search` and `search_project`) | — | `vault.LINK`, `moodle._BREAKS` |
 | **The quarantine check of a workspace file stays on the loop** (it hashes the file) | Its answer must still hold when the text is read; a thread would let a write slip in between | `workspace/provenance.py` |
+
+## Types of `Services`, and mypy in CI (2026-12-26)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| **mypy checks a list of packages that have no error** (`auth`, `gate`, `secrets`, `workspace` to start), one line per package; other packages are followed for their types, their errors not reported | The rest of the code still has errors: the list grows as they are fixed | `[tool.mypy]`, `ci.yml` |
+| **Only a part that can stay `None` while the server runs is `X \| None`** (vault, Tailscale, events door, Discord bot, monitors, mirror) | — | `services.py` |
+| **A part `app.extend` always installs is typed `X`**, with `# type: ignore[assignment]` on its `None` default, as `toolbox` and `agent` already were | `X \| None` made 76 errors at places that cannot see `None` once the server is built. The checks for `None` that exist stay (a server built without `extend`) | `services.py` |

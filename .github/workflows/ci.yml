@@ -29,6 +29,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --frozen --all-extras
       - run: uv run --frozen ruff check src tests scripts
+      - run: uv run --frozen mypy  # the packages listed in pyproject.toml
       - run: uv run --frozen pytest -q
 
   web:

@@ -122,7 +122,7 @@ class Provenance:
         """A script copied or moved a marked file (`cp`, `mv`): a file it wrote with the bytes a marked file had before the run
         (`before` and `written`: path -> git blob id) is marked as that file is. A file it changed in any other way is not
         followed (DECISIONS.md: « a script's reading of a marked file is not followed »)."""
-        sources = {}  # blob id -> a marked path that held it
+        sources: dict[str, str] = {}  # blob id -> a marked path that held it
         for row in self.db.all("SELECT path FROM workspace_marks"):
             if before.get(row["path"]):
                 sources.setdefault(before[row["path"]], row["path"])
@@ -206,8 +206,8 @@ class Provenance:
                 if line.startswith(mark.path + ":") and re.match(r"\d+: ", line[len(mark.path) + 1 :]):
                     if mark.path not in now:
                         now[mark.path] = None if self.trusted(mark) else mark
-                    if now[mark.path] is not None:
-                        found[index] = now[mark.path]
+                    if (marked := now[mark.path]) is not None:
+                        found[index] = marked
                     break
         return found
 

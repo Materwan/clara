@@ -387,6 +387,8 @@ Medium (days; several modules):
 - The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
   that cannot show it whole disables Allow and points to the web site, as the phone already does.
 - Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.
+  **Done on `feat/services-types` (2026-12-26):** CI checks `auth`, `gate`, `secrets` and `workspace`; why only some fields are `X | None` is in
+  `docs/DECISIONS.md`, « Types of `Services` ».
 - One shared helper each for the HTTP client with retry (DUP-6, CON-31), HTML to text (CON-6), the JSON object in a model's answer
   (DUP-2), path normalising (DUP-4) and the one-line cut (DUP-3).
   **Done on `feat/shared-helpers` (2026-12-26):** what was left as it is, and why, is in `docs/DECISIONS.md`, « One shared helper each ».

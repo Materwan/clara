@@ -71,6 +71,18 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S104", "S105", "S106", "S108", "ASYNC240"]
 
+# `uv run mypy` (CI) checks these packages: they have no error. Add a package with one line once it has none.
+# Imports of other packages are followed for their types, and their errors are not reported.
+[tool.mypy]
+files = [
+    "src/clara/auth",
+    "src/clara/gate",
+    "src/clara/secrets",
+    "src/clara/workspace",
+]
+follow_imports = "silent"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

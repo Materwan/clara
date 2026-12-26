@@ -19,7 +19,8 @@ the conversation. The person trusts a file on the web site; a tool never does.
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, TypedDict
 
 from .. import offload
 from ..agent.reader import ReaderError
@@ -321,6 +322,11 @@ async def _present(context: ToolContext, path: str) -> str:
 # ----------------------------------------------------------------------
 # Running
 # ----------------------------------------------------------------------
+class _Mounted(TypedDict, total=False):
+    skill: str
+    skill_files: Sequence[tuple[str, bytes]]
+
+
 def _skill(context: ToolContext, value: Any) -> str:
     """The skill whose files a run mounts at /skill ("" for none): only one Clara may run (`skill_run`'s rule), and for any other
     name the same plain answer, so that it does not tell a skill of another project, or one for you alone, from none."""
@@ -356,7 +362,7 @@ async def _ws_run(
     if sandbox is None:
         raise ToolError("Scripts are not available.")
     name = _skill(context, skill)
-    mounted = {"skill": name, "skill_files": context.services.skills.files_of(name)} if name else {}
+    mounted: _Mounted = {"skill": name, "skill_files": context.services.skills.files_of(name)} if name else {}
     try:
         result = await sandbox.run(
             str(command),

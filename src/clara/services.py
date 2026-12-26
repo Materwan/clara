@@ -1,12 +1,12 @@
 """Everything the server is made of, built once at start (app.build_services) and shared by the API, the agent and the
-tools. Optional parts (the workspace runner, the vault, connectors) are None when they are off."""
+tools. The vault, Tailscale, the events door and the Discord bot are None when they are off."""
 
 from __future__ import annotations
 
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .mirror.service import Mirror
 from .ops.discord_report import DiscordReport
@@ -20,22 +20,36 @@ if TYPE_CHECKING:
     from .auth import FailureLimiter, Tokens, WebSessions
     from .automations import Automations
     from .automations.sources import EventSources
+    from .connectors.feeds import Feeds
+    from .connectors.setup import Connectors
+    from .connectors.store import Connections
+    from .connectors.web import Web
     from .db import Database
+    from .dictation import Dictation
     from .events import Events
     from .gate import Approvals, Audit, Gate, Grants, Modes
     from .gate.allowances import Allowances
     from .knowledge.conversation_files import ConversationFiles
+    from .knowledge.github_snapshot import GitHub as GitHubSnapshots
     from .knowledge.projects import Projects
+    from .knowledge.vault import Vault
     from .llm import Catalog, Providers, Router
     from .memory.conversations import Conversations
     from .memory.facts import Facts
     from .memory.retention import AutomationRetention
     from .ops.alerts import Alerts
+    from .ops.backups import Backups
+    from .ops.discord_bot import DiscordBot
+    from .ops.door import EventsDoor
     from .ops.lifecycle import Lifecycle
     from .ops.logstream import LogHub
+    from .ops.tailscale import Tailscale
     from .ops.traffic import TrafficLog
+    from .ops.updater import Updater
+    from .ops.upkeep import Upkeep
     from .ops.usage import UsageLog
     from .packs.plan import Plans
+    from .packs.registry import Packs
     from .panel.asks import Questions
     from .panel.quizzes import Quizzes
     from .runtime import RuntimeSettings
@@ -45,6 +59,9 @@ if TYPE_CHECKING:
     from .timekeeping import DeferredCalls, Reminders, Tasks
     from .tools.base import Toolbox
     from .tools.folder_tools import FolderGrants
+    from .workspace.provenance import Provenance
+    from .workspace.sandbox import Sandbox
+    from .workspace.store import Workspace
 
 
 @dataclass
@@ -91,23 +108,24 @@ class Services:
     reader: Reader = None  # type: ignore[assignment]
     subagents: SubAgents = None  # type: ignore[assignment]
     lifecycle: Lifecycle = None  # type: ignore[assignment]
-    workspace: Any = None
-    provenance: Any = None
-    sandbox: Any = None
-    vault: Any = None
-    packs: Any = None
-    web: Any = None
-    feeds: Any = None
-    connectors: Any = None
-    connections: Any = None
-    github_snapshots: Any = None
-    tailscale: Any = None
-    events_door: Any = None  # the second listener for events from the internet (ops/door.py): only with CLARA_EVENTS=on
-    backups: Any = None
-    dictation: Any = None  # the audio transcriber (dictation/__init__.py)
-    updater: Any = None
-    discord: Any = None
-    monitors: Any = None
+    # Set by app.extend before anything runs: None only between build_services and it (as toolbox and agent above).
+    workspace: Workspace = None  # type: ignore[assignment]
+    provenance: Provenance = None  # type: ignore[assignment]
+    sandbox: Sandbox = None  # type: ignore[assignment]
+    vault: Vault | None = None
+    packs: Packs = None  # type: ignore[assignment]
+    web: Web = None  # type: ignore[assignment]
+    feeds: Feeds = None  # type: ignore[assignment]
+    connectors: Connectors = None  # type: ignore[assignment]
+    connections: Connections = None  # type: ignore[assignment]
+    github_snapshots: GitHubSnapshots = None  # type: ignore[assignment]
+    tailscale: Tailscale | None = None
+    events_door: EventsDoor | None = None  # listener for events from the internet (ops/door.py): CLARA_EVENTS=on
+    backups: Backups = None  # type: ignore[assignment]
+    dictation: Dictation = None  # type: ignore[assignment]  # the audio transcriber (dictation/__init__.py)
+    updater: Updater = None  # type: ignore[assignment]
+    discord: DiscordBot | None = None
+    monitors: Upkeep | None = None
     clients: dict[str, float] = field(default_factory=dict)  # client heartbeats: name -> monotonic time
     discord_report: DiscordReport = field(default_factory=DiscordReport)  # what the bot's heartbeats said
     # the vault and disk part of the status, read one at a time (ops/status.py)
