@@ -9,6 +9,7 @@ from .. import offload
 from ..knowledge.attachments import Image, without_documents
 from ..llm import Choice
 from ..memory.conversations import RAN, StoredMessage
+from ..memory.facts import GLOBAL
 from ..tools.knowledge_tools import CONVERSATION_FILE_TOOLS, PLAN_TOOLS
 from .estimate import estimate_prompt_tokens, estimate_tokens
 from .prompt import PromptParts, ScopedFacts, render
@@ -40,7 +41,7 @@ class TurnPrompt:
     def _facts(self) -> tuple[list[str], int]:
         lines: list[str] = []
         used = 0
-        facts = self.s.facts.live(500)
+        facts = self.s.facts.shown(GLOBAL, 500)
         for fact in facts:  # pinned first, then newest first
             line = fact.line()
             cost = estimate_tokens(line) + 1
@@ -48,7 +49,7 @@ class TurnPrompt:
                 break
             lines.append(line)
             used += cost
-        return lines, max(0, self.s.facts.count_live() - len(lines))
+        return lines, max(0, self.s.facts.count_shown(GLOBAL) - len(lines))
 
     def _scoped_facts(self, conversation_id: str) -> list[ScopedFacts]:
         """The memory of the conversation's project and of its automation, each within its own budget.

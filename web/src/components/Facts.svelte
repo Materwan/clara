@@ -7,13 +7,11 @@
   import { toast } from '../lib/state.svelte';
 
   // The facts of one memory: the global one (scope ''), or that of a project (`project:3`) or an automation (`automation:2`).
-  // In a project's or an automation's memory, what Clara saved after reading outside content waits, hidden from every conversation,
-  // until it is confirmed here.
+  // What Clara saved after reading outside content waits, hidden from every conversation, until it is confirmed here.
   let { scope = '', onchange }: { scope?: string; onchange?: () => void } = $props();
 
   const STATES = ['live', 'unconfirmed', 'expired', 'superseded', 'all'].map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }));
   const place = $derived(scope.startsWith('project:') ? 'project' : scope ? 'automation' : '');
-  const waiting = $derived(place ? 'waiting for you' : 'unconfirmed');
   let shown = $state('live');
   let query = $state('');
   let facts = $state<any[]>([]);
@@ -87,9 +85,10 @@
 <div class="stack">
   {#if place}
     <p class="muted small">What Clara keeps for every {place === 'project' ? 'conversation of this project' : 'run of this automation, and the conversations that follow them'}.
-      She chooses what to save here. A fact she saved after reading outside content (a mail, a web page, an issue) is <strong>{waiting}</strong>:
-      no conversation sees it until you confirm it.</p>
+      She chooses what to save here.</p>
   {/if}
+  <p class="muted small">A fact Clara saved after reading outside content (a mail, a web page, an issue) is <strong>waiting for you</strong>:
+    no conversation sees it until you confirm it.</p>
   <form class="panel row end" onsubmit={add}>
     <label class="field grow">Fact <input placeholder={place ? `A note for this ${place}, in one short sentence` : 'A fact about you, in one short sentence'} bind:value={text} maxlength="300" required /></label>
     <label class="field">Category <input bind:value={category} maxlength="32" /></label>
@@ -115,7 +114,7 @@
               {#if fact.pinned}<Icon name="pin" size={16} label="Pinned" />{/if}
               {fact.text}
               {#if fact.category}<span class="tag">{fact.category}</span>{/if}
-              {#if !fact.confirmed}<span class="tag warn">{waiting}</span>{/if}
+              {#if !fact.confirmed}<span class="tag warn">waiting for you</span>{/if}
               {#if fact.expires_at}<span class="tag">until {when(fact.expires_at)}</span>{/if}
               {#if fact.superseded_by}<span class="tag">replaced by #{fact.superseded_by}</span>{/if}
             {/if}

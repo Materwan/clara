@@ -6,6 +6,7 @@ Every release has a section here, under its tag; the release workflow publishes 
 ## Unreleased
 
 **Fixed: what a client tool returns now taints the conversation** (`clara-chat --local-tools` and the client-tools protocol). Its text is private and outside content, so afterwards the `(if tainted)` verdicts apply and a search that repeats it asks. No migration, no new setting. Earlier conversations are not marked.
+**A fact Clara saved after reading outside content now stays hidden until you confirm it, in the global memory too.** It was in every prompt, tagged `[unconfirmed]`. Existing unconfirmed global facts leave the prompt and `recall_facts`: confirm the ones you want on the Memory page. No migration, no new setting.
 
 **Fixed: Ask again, Edit and the version arrows appear on a message you have just sent,** without reloading the page. Web only.
 

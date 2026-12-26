@@ -5,8 +5,7 @@ conversation and run of it reads. Clara chooses where each fact goes (`scope`) w
 automation; nothing is chosen for her.
 
 A conversation that has read untrusted content stays tainted in all its later turns, so a fact Clara saves in one is stored
-as source `tool` and unconfirmed. In the global memory it is shown tagged until you confirm it; in a project's or an
-automation's it is hidden until you do. Such a turn can neither replace a fact nor delete a confirmed one, in any memory. A local-only conversation reads those memories but never writes
+as source `tool` and unconfirmed: hidden from every conversation, in any memory, until you confirm it. Such a turn can neither replace a fact nor delete a confirmed one, in any memory. A local-only conversation reads those memories but never writes
 to them. Incognito conversations are offered none of the memory tools.
 """
 
@@ -87,24 +86,20 @@ def _remember(
         raise ToolError(str(error)) from None
     if not new:
         return f"Already known (id {stored.id})."
-    if where and not stored.confirmed:
-        _tell_waiting(context, where, name)
+    if not stored.confirmed:
+        page = "page of the project or automation" if where else "Memory page"
+        _tell_waiting(context, where, name, page)
         return (
-            f"Saved (id {stored.id}) for the {name}, but it does NOT apply yet: this turn read outside content, so the "
-            "person has to confirm it on the page of the project or automation first. Tell them."
+            f"Saved (id {stored.id}){f' for the {name}' if where else ''}, but it does NOT apply yet: this turn read "
+            f"outside content, so the person has to confirm it on the {page} first. Tell them."
         )
     replaced = f" It replaces fact {replaces}." if replaces not in (None, "") else ""
     if where:
         return f"Remembered for the {name} (id {stored.id}).{replaced}"
-    note = (
-        " It is marked unconfirmed until the person confirms it (this turn read outside content)."
-        if not stored.confirmed
-        else ""
-    )
-    return f"Remembered (id {stored.id}).{replaced}{note}"
+    return f"Remembered (id {stored.id}).{replaced}"
 
 
-def _tell_waiting(context: ToolContext, scope: str, name: str) -> None:
+def _tell_waiting(context: ToolContext, scope: str, name: str, page: str) -> None:
     """A run nobody watches that leaves a fact waiting tells the person once, in a notification (no text of the fact:
     it may come from outside, and the notification goes to every client)."""
     turn = context.turn
@@ -114,8 +109,8 @@ def _tell_waiting(context: ToolContext, scope: str, name: str) -> None:
     context.services.events.publish(
         "notification",
         "A fact waits for you",
-        f"Clara noted something for the {name} after reading outside content. It applies once you confirm it on the "
-        "page of the project or automation.",
+        f"Clara noted something{f' for the {name}' if name else ''} after reading outside content. It applies once "
+        f"you confirm it on the {page}.",
         source="memory",
         conversation_id=turn.conversation_id,
         payload={"scope": scope},
@@ -127,13 +122,13 @@ def _forget(context: ToolContext, fact_id: Any) -> str:
     facts = context.services.facts
     fact = facts.get(number)
     homes = {home.scope for home in _homes(context).values()}
-    if fact is None or fact.scope not in {GLOBAL, *homes} or (fact.scope and not fact.confirmed):
+    if fact is None or fact.scope not in {GLOBAL, *homes} or not fact.confirmed:
         return "No such fact."
     if fact.scope and context.turn.local_only:
         raise ToolError(
             "This conversation is local-only: it reads the memory of its project or automation but never changes it."
         )
-    if fact.confirmed and context.turn.tainted:  # a scoped fact shown here is always confirmed
+    if context.turn.tainted:  # a fact shown here is always confirmed
         raise ToolError(
             "This turn read outside content: it cannot delete a fact the person confirmed. "
             "Ask the person to delete it on the memory page."

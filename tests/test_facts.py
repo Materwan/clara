@@ -90,8 +90,15 @@ async def test_facts_saved_after_untrusted_content_are_unconfirmed(services, llm
     assert reply == "Done."
     fact = services.facts.live()[0]
     assert fact.source == "tool" and not fact.confirmed
-    assert "(unconfirmed)" in fact.line()
+    assert services.facts.shown("") == [] and services.facts.search("pineapple", for_model=True) == []
+    llm.replies = [calls(("recall_facts", {"query": "pineapple"})), "Hello."]
+    await services.agent.answer(ChatRequest(message="hi", client="cli"))
+    sent = llm.seen[-1]["messages"]
+    assert "pineapple" not in sent[0]["content"] and sent[-1]["content"] == "No matching fact."
     services.facts.confirm(fact.id)
+    before = len(llm.seen)
+    await services.agent.answer(ChatRequest(message="hi again", client="cli"))
+    assert any("Loves pineapple pizza." in sent["messages"][0]["content"] for sent in llm.seen[before:])
     assert services.facts.get(fact.id).confirmed
 
 

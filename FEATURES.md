@@ -598,10 +598,11 @@ The same sentence may stand in several memories.
   conversation they came from, and dates (created, confirmed, expires).
 - A fact you add has source `you`; one Clara saves has source `model`, or `tool` when she saves it in a conversation that
   has read untrusted content (a web page, a fetched file, an issue), in any of its turns. A `tool` fact is **unconfirmed**:
-  in the global memory it is shown to the model tagged `[unconfirmed]` until you confirm it. Only **confirm** confirms it:
+  in every memory, the global one included, it is **hidden**: no conversation sees it, in the prompt or in `recall_facts`,
+  until you confirm it (Memory page, or the project's or automation's page). Only **confirm** confirms it:
   pinning, dating, categorising or editing it leaves it waiting. At most 20 unconfirmed facts wait in a memory, the
-  global one included. A turn that read untrusted content can neither replace a fact nor forget a confirmed one, in any
-  memory (it may forget an unconfirmed one).
+  global one included. A turn that read untrusted content can neither replace a fact nor forget one, in any memory;
+  `forget` answers « No such fact » for one that waits.
 - **Supersede:** a new fact can replace an old one (`replaces`) of the same memory; the old one is kept, marked superseded.
   Only a confirmed fact can be replaced.
 - **Expiry:** a fact true for a while (`expires`) stops being shown after that instant.
@@ -625,13 +626,12 @@ The same sentence may stand in several memories.
 - **What the prompt says:** below the global facts, one block for the project and one for the automation, each within
   `CLARA_SCOPE_FACTS_TOKEN_BUDGET` (1,000 tokens; pinned facts always), shown even when empty so Clara sees the memory
   exists. They are told as your standing wishes for that project or automation, which never give a tool or a permission.
-- **After outside content, a scoped fact waits.** In a conversation that has read untrusted content, in any of its turns (a
-  a run an event started is one from its first word, a chat that read mail or the web stays so), a fact saved for a project or an
-  automation is stored as `tool`, unconfirmed
-  and **hidden**: no conversation sees it, in the prompt or in `recall_facts`, until you confirm it on the project's or the
-  automation's page. Such a turn can neither `replace` nor `forget` a fact of those memories, so it cannot remove a rule you
-  made. Clara is told the fact does not apply yet, and says so. A run nobody watches that leaves one waiting sends
-  **one notification** per run (source `memory`, with no word of the fact, which may come from outside).
+- **After outside content, a fact waits.** In a conversation that has read untrusted content, in any of its turns (a
+  run an event started is one from its first word, a chat that read mail or the web stays so), a fact saved in any memory
+  is stored as `tool`, unconfirmed and **hidden** until you confirm it on the Memory page or the project's or automation's
+  page. Such a turn can neither `replace` nor `forget` a fact, so it cannot remove a rule you made. Clara is told the fact
+  does not apply yet, and says so. A run nobody watches that leaves one waiting sends **one notification** per run (source
+  `memory`, with no word of the fact, which may come from outside).
 - **Private conversations:** an incognito conversation reads and writes none of it. A local-only conversation reads the
   memories of its project and automation but never writes to them (it may still write the global one, as before).
 - **You** add, edit, pin, confirm and forget these facts on the project's or the automation's page, like the global
@@ -2034,7 +2034,7 @@ a `cli` token as `cli`, `island` or `phone`, a `console` token as none. Clara st
   `dictation`; the existing mechanism, and nothing lifts it: a conversation does not become untainted, and the old `/tainted off` switch
   no longer exists). Tainted means the rule for a tainted turn: the `(if tainted)` verdict of the conversation's mode decides each call,
   so with the built-in default mode every outside write (mail, Drive, GitHub...) asks you even with automatic sending on, facts it writes are
-  kept `[unconfirmed]`, and files written after an untrusted read carry the `tainted` mark. The conversation list and `GET /v1/conversations/{id}` carry `dictation:
+  kept unconfirmed (hidden until confirmed), and files written after an untrusted read carry the `tainted` mark. The conversation list and `GET /v1/conversations/{id}` carry `dictation:
   true` for such a conversation. **No approval by voice:** the dictation routes never touch approvals. A dictated message never answers a
   request of Clara; an automatically sent turn that needs one waits as a chat does (`CLARA_APPROVAL_WAIT`) and the card reaches your clients as ever.
 - **The new dictation conversation** (`POST /v1/dictation/clients/{client}/conversation`, any token, answers 201 `{"conversation",

@@ -3,13 +3,11 @@
 * **scope** `""` is the global memory (about you, true everywhere). `project:<id>` and `automation:<id>` are
   the memory common to every conversation and run of that project or automation: what Clara learns in one, the next
   knows. The same sentence may stand in several scopes. A scope's facts go when it is deleted (a trigger of the database).
-  A **scoped fact saved in a tainted turn** is stored `tool`, unconfirmed and *hidden*: no conversation sees it, in the
-  prompt or in `recall_facts`, until you confirm it (the global memory shows such a fact, tagged). A planted note would
-  otherwise steer every later run, not just one.
 * **source** `you` (you wrote it: Memory page, `/remember`, the API), `model` (Clara saved it with `remember` in a
   turn that read nothing untrusted) or `tool` (she saved it in a *tainted* turn, after reading a web page, a fetched
-  file, an issue…). `tool` facts start **unconfirmed**: they are shown to Clara tagged `[unconfirmed]` until you
-  confirm or delete them on the Memory page. A turn is tainted for the whole conversation once any of its turns read
+  file, an issue…). `tool` facts start **unconfirmed** and *hidden*, in every memory: no conversation sees them, in the
+  prompt or in `recall_facts`, until you confirm them on the Memory page (a planted note would otherwise steer every
+  later conversation). A turn is tainted for the whole conversation once any of its turns read
   untrusted content, so the reply that repeated a planted note cannot save it as confirmed later.
 * **confirm** is the only thing that confirms a fact: pinning, dating, categorising or editing one leaves it waiting.
 * **supersede**: a newer fact can replace an older one (`remember` with `replaces`); the old one is kept as history
@@ -77,12 +75,7 @@ class Fact:
 
     def line(self) -> str:
         """As the prompt shows it."""
-        tags = []
-        if not self.confirmed:
-            tags.append("unconfirmed")
-        if self.expires_at:
-            tags.append(f"until {self.expires_at[:16].replace('T', ' ')} UTC")
-        tag = f" ({', '.join(tags)})" if tags else ""
+        tag = f" (until {self.expires_at[:16].replace('T', ' ')} UTC)" if self.expires_at else ""
         return f"- [{self.id}] {self.text}{tag}"
 
     def describe(self) -> dict:
@@ -253,16 +246,17 @@ class Facts:
         return [_fact(row) for row in rows]
 
     def shown(self, scope: str, limit: int = 500) -> list[Fact]:
-        """What a conversation is shown of a scope: like `live`, but a scoped fact that waits for your confirmation is hidden."""
-        return [fact for fact in self.live(limit, scope) if fact.confirmed or scope == GLOBAL]
+        """What a conversation is shown of a scope: like `live`, but a fact that waits for your confirmation is hidden."""
+        return [fact for fact in self.live(limit, scope) if fact.confirmed]
 
     def count_live(self, scope: str = GLOBAL) -> int:
         return int(self.db.value(f"SELECT COUNT(*) FROM facts WHERE scope = ? AND {LIVE}", (scope, now_iso()), 0))
 
     def count_shown(self, scope: str) -> int:
-        confirmed = "" if scope == GLOBAL else " AND confirmed = 1"
         return int(
-            self.db.value(f"SELECT COUNT(*) FROM facts WHERE scope = ? AND {LIVE}{confirmed}", (scope, now_iso()), 0)
+            self.db.value(
+                f"SELECT COUNT(*) FROM facts WHERE scope = ? AND {LIVE} AND confirmed = 1", (scope, now_iso()), 0
+            )
         )
 
     def scopes(self) -> dict[str, dict[str, int]]:
@@ -305,7 +299,7 @@ class Facts:
         *,
         for_model: bool = False,
     ) -> list[Fact]:
-        """Full-text search in some scopes. `for_model` leaves out the scoped facts that wait for your confirmation."""
+        """Full-text search in some scopes. `for_model` leaves out the facts that wait for your confirmation."""
         match = fts_query(query)
         if not match or not scopes:
             return []
@@ -315,7 +309,7 @@ class Facts:
             where += " AND f.superseded_by IS NULL AND (f.expires_at IS NULL OR f.expires_at > ?)"
             params.append(now_iso())
         if for_model:
-            where += " AND (f.scope = '' OR f.confirmed = 1)"
+            where += " AND f.confirmed = 1"
         rows = self.db.all(
             f"SELECT f.* FROM facts_fts JOIN facts f ON f.id = facts_fts.rowid WHERE facts_fts MATCH ? AND {where}"
             " ORDER BY bm25(facts_fts) LIMIT ?",
