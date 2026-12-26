@@ -10,6 +10,7 @@ from ..agent.reader import ReaderError
 from ..agent.turn import ChatRequest, ServerStopping
 from ..events import delivery
 from ..llm.retry import retryable
+from ..timekeeping.dueloop import late_alert
 from ..timeutil import zone
 from .events import StoredEvent
 from .message import CLOSING, DIGEST_SHOWN, instructions_of, message_of, owner_text, shown_of
@@ -181,8 +182,6 @@ def _limits(s: Services, run) -> dict:
 
 
 def install(s: Services) -> None:
-    from ..ops.upkeep import late_alert
-
     automations = s.automations
     automations.runner = lambda automation, run_id, due, events: run_automation(s, automation, run_id, due, events)
     automations.closer = lambda automation, run: close_run(s, automation, run)

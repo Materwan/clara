@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..gate import Action, Line, Mode, ModeError, Situation
 from ..gate.actions import CLASSES
-from ..gate.modes import MAX_NAME, MissingRow, NeedsConfirmation, pack_of
+from ..gate.modes import MAX_NAME, MissingRow, NeedsConfirmation
 from ..tools.base import ToolContext, ToolError, TurnState
 from .common import ApiError, caller, needs, services
 
@@ -74,7 +74,7 @@ def _effective(request: Request, mode: Mode) -> list[dict]:
     rows = []
     for name in sorted(s.toolbox.names):
         tool = s.toolbox.get(name)
-        pack = pack_of().get(name)
+        pack = s.modes.pack_of.get(name)
         for klass in tool.classes:
             named = None if mode is s.modes.default else mode.name
             found, line, verdict = s.modes.verdict(
@@ -124,7 +124,7 @@ def _catalog(request: Request) -> dict:
                 "name": name,
                 "description": " ".join(tool.description.split())[:200],
                 "classes": list(tool.classes),
-                "pack": pack_of().get(name),
+                "pack": s.modes.pack_of.get(name),
             }
         )
     return {

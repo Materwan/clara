@@ -197,18 +197,3 @@ class Upkeep:
             else:
                 log.error("a loop is more than %g s late (%s): the watchdog is not fed", LOOP_STALL, ", ".join(late))
             await asyncio.sleep(interval)
-
-
-def late_alert(services: Services):
-    """What a due loop calls when something fired late: an alert, so you know it did not happen on time."""
-
-    def late(what: str, seconds: float) -> None:
-        minutes = int(seconds // 60)
-        services.alerts.raise_(
-            f"late:{what}",
-            "Something ran late",
-            f"{what} ran {minutes} min late (was the server stopped?).",
-            cooldown=600,
-        )
-
-    return late

@@ -28,8 +28,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from ..automations.events import SourceEvent
-from ..automations.service import STALE_AFTER
+from ..events.source import STALE_AFTER, SourceEvent
 from ..timeutil import iso, now_iso, parse_iso, utcnow
 from .github import PULLS_PAGE, GitHub, GitHubError
 from .github_events import pull_events, push_event

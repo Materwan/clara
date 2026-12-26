@@ -8,9 +8,10 @@ import json
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
+from ..events.source import STALE_AFTER, SourceEvent
 from ..timeutil import iso, now_iso, parse_iso, zone
 from . import tree as trees
-from .events import SourceEvent, StoredEvent
+from .events import StoredEvent
 from .store import Automation, AutomationError, _automation
 
 MAX_QUEUED = 500  # runs waiting per automation for events; more are recorded as skipped, with an alert
@@ -18,7 +19,6 @@ MAX_BACKLOG = 31  # instants looked at in one pass, and runs of instants kept wa
 MAX_PARALLEL = 2  # runs of events at once (the model has its own slots too)
 # runs of instants (cron, date, run now) at once: a pool of their own, so an event backlog never delays one
 MAX_PARALLEL_INSTANTS = 1
-STALE_AFTER = timedelta(minutes=15)  # an event found later than this after it happened is a backlog
 LATE_SKIP_SECONDS = 3600  # an instant found later than this after it was due is a backlog
 SKIPPED_BUSY = "The previous run was still going or waiting: this one was skipped."
 

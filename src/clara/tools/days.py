@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from ..timeutil import parse_iso, zone
+from ..timeutil import parse_iso, read_day, zone
 from .base import ToolContext, ToolError
 
 
@@ -14,8 +14,6 @@ def resolve_day(context: ToolContext, text: object = "") -> date:
     given = str(text or "").strip().lower()
     today = datetime.now(tz).date()
     if given:
-        from ..packs.history import read_day
-
         try:
             return read_day(given, today)
         except ValueError as error:

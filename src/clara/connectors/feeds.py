@@ -29,8 +29,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
 from .. import offload
-from ..automations.events import SourceEvent
-from ..automations.service import STALE_AFTER
+from ..events.source import STALE_AFTER, SourceEvent
 from ..gate.actions import Action, Decision, Situation
 from ..gate.outside import one_line
 from ..timeutil import iso, now_iso, parse_iso, zone

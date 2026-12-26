@@ -22,9 +22,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..connectors.mail import PROVIDERS
 from ..events.delivery import discord_connected
-from ..tools.knowledge_tools import PLAN_TOOLS
+from ..knowledge.tools import PLAN_TOOLS
 
 if TYPE_CHECKING:
     from ..memory.conversations import Conversation
@@ -58,7 +57,7 @@ def _discord_needed(s: Services) -> str:
 
 
 def _mail_needed(s: Services) -> str:
-    connected = s.connectors is not None and any(s.connectors.mail_connected(name) for name in PROVIDERS)
+    connected = s.connectors is not None and s.connectors.any_mail_connected()
     return "" if connected else "No mailbox is connected (the Connections page connects Gmail)."
 
 
@@ -216,6 +215,7 @@ PACKS: tuple[Pack, ...] = (
 )
 BY_ID = {pack.id: pack for pack in PACKS}
 DEFAULT = tuple(pack.id for pack in PACKS if pack.default)
+TOOLS_OF = {pack.id: pack.tools for pack in PACKS}  # what the gate is handed
 
 
 class Packs:

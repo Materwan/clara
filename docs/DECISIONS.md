@@ -1295,3 +1295,26 @@ All synced repositories taint the conversation, as `github_read` does, yours or 
 | **Shapes are compared, not values**, and the items of a list share one shape, per `type` for events | A changed word is not a broken client; a missing key or another type is | `tests/test_api_contract.py` |
 | **Ids, dates and durations are replaced by fixed values, and conversation lists sorted by title** | A re-run must not rewrite the files | `normalise` in the recorder |
 | **The web's types are checked, not generated**, and only those declared in `src/lib` | A field the server adds is fine; rewriting the types was not asked for | `web/tests/contract.test.mjs` |
+
+## Import layers (owner's decision, 2026-12-26)
+
+The structure review found imports going the wrong way with nothing to check them: each new feature could add a cycle, and
+imports inside functions hid it. Now a file of `src/clara` imports only from its own layer or a lower one, and
+`tests/test_imports.py` fails otherwise (every `import` in the file, those inside functions too; `if TYPE_CHECKING` ones are
+exempt). Imports within one layer are free, cycles included.
+
+| Layer | Packages and modules |
+|---|---|
+| 0, core | `db`, `timeutil`, `secrets`, `auth`, `events`, `runtime`, `settings`, `errors`, `textutil`, `htmltext`, `http_retry`, `github_api`, `egress`, `secretscan`, `offload`, `defaults` |
+| 1 | `gate`, `tools` |
+| 2 | `memory`, `llm`, `agent`, `knowledge`, `panel`, `timekeeping`, `skills`, `folders`, `packs.registry` |
+| 3, optional parts | `connectors`, `automations`, `workspace`, `packs`, `mirror`, `dictation` |
+| 4 | `services`, `app`, `console`, `api`, `cli`, `ops` |
+
+- `knowledge`, `panel`, `timekeeping`, `skills` and `folders` are in layer 2 because the agent is always built with them;
+  `packs.registry`, the list of the packs' names, is there for the same reason (the rest of `packs` is layer 3).
+- `tools/` holds only the base of the tools. A tool module sits next to its domain: `knowledge/tools.py`, `memory/tools.py`,
+  `timekeeping/tools.py`, `mirror/tools.py`, `folders/tools.py`.
+- The gate is handed the packs (id and tools) instead of importing them. The mirror's revision clock is `db/mirror_clock.py`.
+  `SourceEvent` is in `events/source.py`, so `connectors` no longer imports `automations` (the test checks that too).
+- No exception is listed.

@@ -13,6 +13,7 @@ from clara.connectors.drive import Drive, DriveError, GoogleAuth
 from clara.gate import Action, Situation
 from clara.gate.actions import LEAVES_MACHINE, OUTSIDE, RAISED_WHEN_TAINTED
 from clara.gate.modes import builtin_default, complete, parse_default
+from clara.packs.registry import TOOLS_OF
 from clara.tools.base import ToolContext, TurnState
 from modeset import line, make
 
@@ -36,8 +37,8 @@ def verdicts(mode) -> dict[str, tuple[str, str]]:
 
 
 def test_the_default_mode_has_the_four_verdicts_built_in_in_the_shipped_file_and_for_a_file_without_them():
-    shipped = parse_default((ROOT / "deploy" / "default-mode.toml").read_text(encoding="utf-8"), "default-mode.toml", {"t"})
-    old, filled = complete(parse_default('[[verdict]]\nclass = "read"\nverdict = "approve"\n', "old.toml", {"t"}))
+    shipped = parse_default((ROOT / "deploy" / "default-mode.toml").read_text(encoding="utf-8"), "default-mode.toml", {"t"}, TOOLS_OF)
+    old, filled = complete(parse_default('[[verdict]]\nclass = "read"\nverdict = "approve"\n', "old.toml", {"t"}, TOOLS_OF))
     assert {"drive_write", "drive_trash", "drive_restore", "mail_restore"} <= set(filled)
     for mode in (builtin_default(), shipped, old):
         assert verdicts(mode) == WANTED

@@ -17,7 +17,7 @@ from clara.gate.approvals import SUMMARY_FULL
 from clara.gate.modes import DEFAULT, builtin_default, load_default
 from clara.memory.conversations import TurnRow
 from clara.packs.deferred import BOOKED_NEVER
-from clara.packs.registry import PACKS
+from clara.packs.registry import PACKS, TOOLS_OF
 from clara.skills import RESERVED, read_skill
 from clara.skills.store import MAX_LISTED, SUMMARY_LINE
 from clara.skills.tools import MAX_ARGUMENTS
@@ -326,7 +326,7 @@ def test_the_default_mode_gives_the_classes_these_verdicts():
 def test_a_default_mode_file_written_before_the_classes_existed_still_loads_and_the_built_ins_apply(tmp_path):
     path = tmp_path / "default-mode.toml"
     path.write_text('[[verdict]]\nclass = "read"\nverdict = "approve"\n', encoding="utf-8")
-    mode, note, from_file = load_default(path, {"remember"})
+    mode, note, from_file = load_default(path, {"remember"}, TOOLS_OF)
     assert from_file and "skill_run" in note and "skill_pack" in note
     run = Action("skill_run", "read", "skill_run", ("skill:review-pr",), "x")
     pack = Action("skill_run", "write", "skill_pack", ("skill:review-pr",), "x")

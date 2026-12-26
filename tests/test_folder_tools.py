@@ -12,11 +12,11 @@ import pytest
 
 from clara.agent.turn import ChatRequest
 from clara.app import create_app
+from clara.folders.tools import TOOL_FOLDERS, FolderGrant, FolderRequest, clean, hidden
 from clara.gate import Action, Decision, Situation
 from clara.gate.actions import CLASSES, FOR_A_CONVERSATION, NOT_PUBLISHED
 from clara.gate.approvals import ApprovalError
 from clara.tools.base import ToolContext, ToolError, TurnState
-from clara.tools.folder_tools import TOOL_FOLDERS, FolderGrant, FolderRequest, clean, hidden
 from fakes import calls
 from modeset import default, line
 

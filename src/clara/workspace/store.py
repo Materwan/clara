@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import offload
+from ..errors import WorkspaceError
 from ..knowledge.projects import search_pattern
 from ..textutil import cut
 from .paths import PathError, clean, open_read, open_write, resolve
@@ -40,10 +41,6 @@ LIST_MAX = 500
 SIZE_CACHE_SECONDS = 60.0
 TEXT_PEEK = 8192
 CHANGED = ("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", "--no-renames", "--diff-filter=AMT")
-
-
-class WorkspaceError(ValueError):
-    pass
 
 
 @dataclass(frozen=True)

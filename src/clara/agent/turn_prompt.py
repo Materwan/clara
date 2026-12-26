@@ -7,10 +7,10 @@ from dataclasses import replace
 
 from .. import offload
 from ..knowledge.attachments import Image, without_documents
+from ..knowledge.tools import CONVERSATION_FILE_TOOLS, PLAN_TOOLS
 from ..llm import Choice
 from ..memory.conversations import RAN, StoredMessage
 from ..memory.facts import GLOBAL
-from ..tools.knowledge_tools import CONVERSATION_FILE_TOOLS, PLAN_TOOLS
 from .estimate import estimate_prompt_tokens, estimate_tokens
 from .prompt import PromptParts, ScopedFacts, render
 from .turn_types import (

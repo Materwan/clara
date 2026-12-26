@@ -19,12 +19,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..db import Database
+from ..db.mirror_clock import bump
 from ..events.store import Events
 from ..memory.conversations import NOT_RAN, RAN, Conversations
 from ..timeutil import now_iso
 from ..workspace.present import PRESENT, presented
 from . import text
-from .clock import bump
 from .live import Live
 
 MAIN = "main"

@@ -21,10 +21,9 @@ import secrets
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from ..connectors.mail import clean_line, clean_text
 from ..llm import NoModel
 from ..llm.retry import PAYMENT_STATUS, key_refused, retryable, status_of
-from ..textutil import cut, json_object
+from ..textutil import clean_line, clean_text, cut, json_object
 from .model import ModelTimeout
 
 if TYPE_CHECKING:

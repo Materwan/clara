@@ -26,14 +26,14 @@ import json
 import logging
 import re
 import tomllib
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..db import Database
-from ..memory.conversations import Conversations
+from ..db.conversation_sql import AUTOMATION_OF
 from ..timeutil import now_iso
 from .actions import (
     CLASSES,
@@ -195,6 +195,10 @@ class Line:
 # ----------------------------------------------------------------------
 # A mode
 # ----------------------------------------------------------------------
+# The tool packs as packs/registry.py lists them (id -> its tools, in the order shown): handed in, the gate imports no pack.
+PackTools = Mapping[str, frozenset[str]]
+
+
 @dataclass(frozen=True)
 class Mode:
     name: str
@@ -215,22 +219,12 @@ class Mode:
         return {"name": self.name, "packs": list(self.packs), "verdicts": [line.describe() for line in self.lines]}
 
 
-def check_packs(packs: Iterable[str]) -> tuple[str, ...]:
-    from ..packs.registry import BY_ID, PACKS
-
+def check_packs(packs: Iterable[str], known: PackTools) -> tuple[str, ...]:
     wanted = [str(item) for item in packs]
-    unknown = [item for item in wanted if item not in BY_ID]
+    unknown = [item for item in wanted if item not in known]
     if unknown:
         raise ModeError(f"No such tool pack: {', '.join(unknown)}.")
-    return tuple(pack.id for pack in PACKS if pack.id in wanted)
-
-
-@lru_cache(maxsize=1)
-def pack_of() -> dict[str, str]:
-    """The pack of each tool that has one (the registry is imported late: it imports the gate)."""
-    from ..packs.registry import PACKS
-
-    return {tool: pack.id for pack in PACKS for tool in pack.tools}
+    return tuple(pack for pack in known if pack in wanted)
 
 
 def check_tool(tool: str, known: Iterable[str]) -> None:
@@ -327,7 +321,7 @@ def to_toml(mode: Mode, header: str = FILE_HEADER, notes: dict[tuple[str, str, s
     return "\n".join(out) + "\n"
 
 
-def parse_default(text: str, path: Path | str, known_tools: Iterable[str]) -> Mode:
+def parse_default(text: str, path: Path | str, known_tools: Iterable[str], known_packs: PackTools) -> Mode:
     """The default mode a file says, or DefaultModeError naming the file and what is wrong (with its line when it has one)."""
 
     def fail(reason: str, index: int | None = None) -> DefaultModeError:
@@ -348,7 +342,7 @@ def parse_default(text: str, path: Path | str, known_tools: Iterable[str]) -> Mo
     if not isinstance(packs, list) or not all(isinstance(item, str) for item in packs):
         raise fail("packs must be a list of pack names")
     try:
-        checked = check_packs(packs)
+        checked = check_packs(packs, known_packs)
     except ModeError as error:
         raise fail(str(error)) from None
     entries = data.get("verdict", [])
@@ -376,7 +370,7 @@ def complete(mode: Mode) -> tuple[Mode, list[str]]:
     return replace(mode, lines=(*mode.lines, *missing)), [line.klass for line in missing]
 
 
-def load_default(path: Path, known_tools: Iterable[str]) -> tuple[Mode, str, bool]:
+def load_default(path: Path, known_tools: Iterable[str], known_packs: PackTools) -> tuple[Mode, str, bool]:
     """(the default mode, what is to be said about it, whether it came from the file). With no file the built-in copy is
     used and the second item says so; a file that is unreadable or invalid is DefaultModeError."""
     try:
@@ -389,7 +383,7 @@ def load_default(path: Path, known_tools: Iterable[str]) -> tuple[Mode, str, boo
         )
     except (OSError, UnicodeDecodeError) as error:
         raise DefaultModeError(f"{path}: cannot be read: {error}") from None
-    mode, filled = complete(parse_default(text, path, known_tools))
+    mode, filled = complete(parse_default(text, path, known_tools, known_packs))
     return (
         mode,
         (f"{path} has no line for the classes {', '.join(filled)}: the built-in ones apply." if filled else ""),
@@ -401,7 +395,9 @@ def load_default(path: Path, known_tools: Iterable[str]) -> tuple[Mode, str, boo
 # The service
 # ----------------------------------------------------------------------
 class Modes:
-    def __init__(self, db: Database, default: Mode, known_tools: Callable[[], Iterable[str]]):
+    def __init__(self, db: Database, default: Mode, known_tools: Callable[[], Iterable[str]], packs: PackTools):
+        self.packs = packs
+        self.pack_of = {tool: pack for pack, tools in packs.items() for tool in tools}  # of each tool that has one
         self.db = db
         self.default = default
         self.known_tools = known_tools
@@ -429,8 +425,6 @@ class Modes:
             if found is None:
                 return None
             row = {"name": found}
-            from ..packs.registry import BY_ID
-
             packs = self.db.all("SELECT pack FROM mode_packs WHERE mode = ? ORDER BY rowid", (row["name"],))
             lines = []
             for r in self.db.all("SELECT * FROM mode_verdicts WHERE mode = ? ORDER BY rowid", (row["name"],)):
@@ -443,7 +437,9 @@ class Modes:
                         r["tool"],
                         r["klass"],
                     )
-            self._cache[key] = Mode(row["name"], tuple(r["pack"] for r in packs if r["pack"] in BY_ID), tuple(lines))
+            self._cache[key] = Mode(
+                row["name"], tuple(r["pack"] for r in packs if r["pack"] in self.packs), tuple(lines)
+            )
         return self._cache[key]
 
     def require(self, name: str) -> Mode:
@@ -473,7 +469,7 @@ class Modes:
         conversation's."""
         if mode is None or mode is self.default:
             return None
-        pack = pack_of().get(tool)
+        pack = self.pack_of.get(tool)
         return pack if pack is not None and pack not in mode.packs else None
 
     def ignored_pack(self, action: Action, situation: Situation) -> str | None:
@@ -527,7 +523,7 @@ class Modes:
 
     def create(self, name: str, packs: Iterable[str] = (), lines: Iterable[Line] = ()) -> Mode:
         name = self.check_name(name)
-        packs, lines = check_packs(packs), check_lines(lines, self.known_tools())
+        packs, lines = check_packs(packs, self.packs), check_lines(lines, self.known_tools())
         with self.db.transaction() as tx:
             tx.execute(
                 "INSERT INTO modes (name, created_at, updated_at) VALUES (?, ?, ?)", (name, now_iso(), now_iso())
@@ -541,7 +537,7 @@ class Modes:
         mode = self.require(name)
         if mode is self.default:
             raise ModeError("The default mode is a file the server reads: no request changes it.")
-        new_packs = check_packs(packs) if packs is not None else None
+        new_packs = check_packs(packs, self.packs) if packs is not None else None
         new_lines = check_lines(lines, self.known_tools()) if lines is not None else None
         with self.db.transaction() as tx:
             self._store(tx, mode.name, new_packs, new_lines)
@@ -562,7 +558,7 @@ class Modes:
     def uses(self, name: str) -> dict[str, int]:
         """What stores this mode: conversations of its own, conversations of automations, automations, projects, and (listed only
         when there are some, so that a confirmation made before dictation existed still stands) the clients that dictate."""
-        automation = f"(c.kind = 'schedule' OR {Conversations._AUTOMATION} IS NOT NULL)"
+        automation = f"(c.kind = 'schedule' OR {AUTOMATION_OF} IS NOT NULL)"
 
         def count(sql: str) -> int:
             return int(self.db.value(sql, (name,), 0))
@@ -603,7 +599,7 @@ class Modes:
         if conversation_id:
             row = self.db.one(
                 "SELECT c.mode AS own, p.mode AS project,"
-                f" (SELECT a.mode FROM automations a WHERE a.id = {Conversations._AUTOMATION}) AS automation"
+                f" (SELECT a.mode FROM automations a WHERE a.id = {AUTOMATION_OF}) AS automation"
                 " FROM conversations c LEFT JOIN projects p ON p.id = c.project_id WHERE c.id = ?",
                 (conversation_id,),
             )

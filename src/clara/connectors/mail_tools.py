@@ -38,6 +38,7 @@ from ..gate.outside import named
 from ..knowledge.ingest import IngestError, extract
 from ..knowledge.projects import read_lines
 from ..secretscan import secret_kinds
+from ..textutil import clean_line, clean_text
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, flag, optional_number, texts
 from ..workspace.paths import PathError, clean, resolve
 from ..workspace.store import WorkspaceError, human_size
@@ -60,8 +61,6 @@ from .mail import (
     Search,
     Summary,
     addresses_in,
-    clean_line,
-    clean_text,
     guess_mime,
     human,
     label_name,

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from .mail import clean_line
+from ..textutil import clean_line
 
 SITES = ("moodle", "auriga")
 LABELS = {"moodle": "Moodle", "auriga": "Auriga"}

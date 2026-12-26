@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from ..agent.turn import ChatRequest
 from ..mirror.service import INCOGNITO, MAIN
-from ..tools.discord_tools import scope_of
+from ..mirror.tools import scope_of
 from .common import ApiError, caller, event_stream, needs, refuse_when_stopping, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["discord"])

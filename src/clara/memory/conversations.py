@@ -18,11 +18,11 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from ..db import Database
-from ..mirror.clock import bump
+from ..db.conversation_sql import AUTOMATION_OF, MAX_TITLE
+from ..db.mirror_clock import bump
 from ..timeutil import iso, now_iso, utcnow
 from .facts import AUTOMATION, PROJECT, fts_query, scope_name
 
-MAX_TITLE = 100
 PREVIEW = 300
 # The `shown` of a user row that is not a question: the instructions of a skill Clara ran, stored after her tool call (skills/store.py).
 # It is not a turn: it is left out of the turn counts, it is not a question to ask again, and the Discord mirror does not post it.
@@ -272,12 +272,7 @@ class Conversations:
             raise ConversationError(f"No conversation {conversation_id}.")
         return conversation
 
-    # The automation a conversation belongs to: the one that owns it (the one its runs share), or the one whose run made it (one
-    # per run).
-    _AUTOMATION = (
-        "COALESCE((SELECT a.id FROM automations a WHERE a.conversation_id = c.id),"
-        " (SELECT r.automation_id FROM automation_runs r WHERE r.conversation_id = c.id ORDER BY r.id DESC LIMIT 1))"
-    )
+    _AUTOMATION = AUTOMATION_OF  # the automation a conversation belongs to
     # Whether the group of a conversation shows it in the history: its automation's say, else its project's, else yes. The shared
     # conversation of an automation that is gone has no group to switch on, so it stays out (its kind is still 'schedule').
     _SHOWN = (

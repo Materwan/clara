@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
+from clara import textutil
 from clara.agent.turn import ChatRequest
 from clara.app import create_app
 from clara.connectors import gmail as gmail_module
@@ -100,8 +101,8 @@ def test_trailing_and_surrounding_blanks_are_trimmed_as_the_regexes_did():
     pieces = ["a", "b", " ", "\t", "\n", "\n", "\r", "\r\n", "\x00", "\u200b", "  "]
     for _ in range(2000):
         text = "".join(rng.choice(pieces) for _ in range(rng.randint(0, 25)))
-        cleaned = mail._CONTROL.sub("", mail._INVISIBLE.sub("", text.replace("\r\n", "\n").replace("\r", "\n")))
-        assert mail.clean_text(text) == mail._BLANKS.sub("\n\n", re.sub(r"[ \t]+\n", "\n", cleaned)).strip()
+        cleaned = textutil._CONTROL.sub("", textutil.INVISIBLE.sub("", text.replace("\r\n", "\n").replace("\r", "\n")))
+        assert mail.clean_text(text) == textutil._BLANKS.sub("\n\n", re.sub(r"[ \t]+\n", "\n", cleaned)).strip()
 
 
 def test_an_address_is_exactly_one_address():

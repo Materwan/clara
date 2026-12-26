@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ..events import delivery
 from ..events.store import MAX_SAID
-from .base import Tool, ToolContext, ToolError, TurnState, fixed
+from ..tools.base import Tool, ToolContext, ToolError, TurnState, fixed
 
 SAY_PER_TURN = 3
 

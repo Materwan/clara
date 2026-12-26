@@ -14,8 +14,12 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from ..timeutil import utcnow
+
+if TYPE_CHECKING:
+    from ..services import Services
 
 MAX_SLEEP = 30.0
 RETRY_FIRST = 1.0  # seconds to wait after a pass that raised; doubled at each failure in a row, at most MAX_SLEEP
@@ -69,3 +73,18 @@ class DueLoop:
                 delay = max(delay, min(MAX_SLEEP, RETRY_FIRST * 2 ** min(self.failures - 1, 5)))
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), max(0.0, min(delay, MAX_SLEEP)))
+
+
+def late_alert(services: Services):
+    """What a due loop calls when something fired late: an alert, so you know it did not happen on time."""
+
+    def late(what: str, seconds: float) -> None:
+        minutes = int(seconds // 60)
+        services.alerts.raise_(
+            f"late:{what}",
+            "Something ran late",
+            f"{what} ran {minutes} min late (was the server stopped?).",
+            cooldown=600,
+        )
+
+    return late

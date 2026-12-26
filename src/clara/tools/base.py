@@ -31,13 +31,13 @@ from ..gate.outside import plain
 from .background import Background
 
 if TYPE_CHECKING:
+    from ..folders.tools import FolderGrant
     from ..gate.allowances import Allowances
     from ..gate.approvals import Approval, Approvals
     from ..gate.grants import Grants
     from ..knowledge.attachments import Image
     from ..services import Services
     from ..skills.store import Expansion
-    from .folder_tools import FolderGrant
 
 log = logging.getLogger(__name__)
 

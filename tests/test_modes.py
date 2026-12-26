@@ -19,6 +19,7 @@ from clara.console import COMMANDS
 from clara.gate import CLASSES, Action, Line, ModeError, Situation
 from clara.gate.legacy import import_legacy
 from clara.gate.modes import DEFAULT, builtin_default, parse_default, to_toml
+from clara.packs.registry import TOOLS_OF
 from clara.settings import load_settings
 from clara.tools.base import Tool, ToolContext, TurnState, fixed
 from fakes import calls
@@ -156,7 +157,7 @@ def test_a_move_needs_every_target_for_approve_but_one_for_refuse(services):
 def test_the_shipped_default_mode_file_is_the_built_in_copy():
     text = (ROOT / "deploy" / "default-mode.toml").read_text(encoding="utf-8")
     assert text == to_toml(builtin_default()), "regenerate deploy/default-mode.toml from gate/modes.py (to_toml(builtin_default()))"
-    assert parse_default(text, "default-mode.toml", {"ws_write"}).lines == builtin_default().lines
+    assert parse_default(text, "default-mode.toml", {"ws_write"}, TOOLS_OF).lines == builtin_default().lines
 
 
 def start(environ, tmp_path, llm, text: str | None):
@@ -987,7 +988,7 @@ def test_import_legacy_prints_a_default_mode_made_from_the_levels_and_the_rules(
     tools = {tool.name: tool.classes for tool in static_tools()}
     text = import_legacy(db, tools)
     db.close()
-    mode = parse_default(text, "imported.toml", {tool for tool in tools})
+    mode = parse_default(text, "imported.toml", {tool for tool in tools}, TOOLS_OF)
     best = lambda tool, klass, *targets, tainted=False: mode.best(Action(tool, "write", klass, targets or ("ws:a",), ""), tainted)  # noqa: E731
     assert best("t", "ws_write").verdict == "approve" and best("t", "mail_trash").verdict == "ask"  # the old default level 3
     assert best("t", "vault_write").tainted == "ask"  # what the tainted-turn rule raised

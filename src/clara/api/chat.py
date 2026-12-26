@@ -22,11 +22,11 @@ from pydantic import BaseModel, Field
 from .. import offload
 from ..agent.runs import AlreadyRunning, Run
 from ..agent.turn import ChatRequest
+from ..folders.tools import FolderRequest
 from ..knowledge import ingest
 from ..knowledge.attachments import MAX_ATTACHMENTS, Attached, FileError, prepare, shown_name
 from ..knowledge.ingest import IngestError
 from ..skills import SkillError
-from ..tools.folder_tools import FolderRequest
 from .common import (
     ApiError,
     caller,

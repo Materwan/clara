@@ -16,6 +16,10 @@ INVISIBLE = re.compile(
     r"\ufe00-\ufe0e\ufeff\uffa0\ufff0-\ufff8\U000e0000-\U000e0fff]"
 )
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+_BLANKS = re.compile(r"\n{3,}")
+SHOWN_FIELD = 200  # a subject or a sender in a list, cut here
+
 
 def cut(text: str, limit: int, *, trim: bool = False) -> str:
     """`text` in at most `limit` characters, the last one "…" when something is left out. `trim` also drops the spaces
@@ -24,6 +28,20 @@ def cut(text: str, limit: int, *, trim: bool = False) -> str:
         return text
     head = text[: limit - 1]
     return (head.rstrip() if trim else head) + "…"
+
+
+def clean_text(text: str) -> str:
+    """Text from a message, without what hides in it. Line breaks are kept; runs of blank lines are shortened."""
+    text = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    text = _CONTROL.sub("", INVISIBLE.sub("", text))
+    text = "\n".join(line.rstrip(" \t") for line in text.split("\n"))  # not a regex: a long run of spaces is quadratic
+    return _BLANKS.sub("\n\n", text).strip()
+
+
+def clean_line(text: str, limit: int = SHOWN_FIELD) -> str:
+    """One line (a subject, a sender), cleaned and cut."""
+    line = " ".join(clean_text(text).split())
+    return cut(line, limit)
 
 
 def relative_parts(path: str, *, strip: bool = False) -> list[str] | None:

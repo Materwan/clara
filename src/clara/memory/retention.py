@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from ..runtime import MAX_DAYS, MAX_HOURS, MAX_LAST
 from ..timeutil import iso, utcnow
 
 if TYPE_CHECKING:
@@ -36,9 +37,6 @@ if TYPE_CHECKING:
     from ..runtime import RuntimeSettings
     from .conversations import Conversations
 
-MAX_DAYS = 3650
-MAX_HOURS = 8760
-MAX_LAST = 10_000
 CHUNK = 400  # conversations deleted in one statement
 
 AUTOMATION = "automation"

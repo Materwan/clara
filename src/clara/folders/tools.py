@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 from ..gate.actions import Action
 from ..textutil import relative_parts
 from ..timeutil import now_iso
-from .base import Remote, Tool, ToolContext, ToolError, acts_as, flag
+from ..tools.base import Remote, Tool, ToolContext, ToolError, acts_as, flag
 
 if TYPE_CHECKING:
     from ..db import Database

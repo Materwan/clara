@@ -27,7 +27,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from xml.parsers import expat
 
 from .. import offload
-from .mail import clean_line, html_to_text
+from ..textutil import clean_line
+from .mail import html_to_text
 from .web import Web, WebError
 
 MAX_BYTES = 2_000_000  # a feed or a page read

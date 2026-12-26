@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ..automations.events import SourceEvent
+from ..events.source import SourceEvent
 from ..timeutil import iso, parse_iso
 
 MAX_COMMITS = 10  # commits listed in a push event (its count is always given)

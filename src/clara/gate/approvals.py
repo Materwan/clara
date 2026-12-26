@@ -35,8 +35,8 @@ from typing import TYPE_CHECKING
 
 from ..auth.tokens import TokenInfo
 from ..db import Database
+from ..db.conversation_sql import MAX_TITLE
 from ..events import TARGETS, Events
-from ..memory.conversations import MAX_TITLE
 from ..timeutil import iso, now_iso, parse_iso, utcnow
 from .actions import FOR_A_CONVERSATION, NOT_GRANTABLE, NOT_PUBLISHED, Action, Decision, Situation
 from .discord_card import card as discord_card

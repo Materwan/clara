@@ -52,15 +52,15 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .. import offload
+from ..folders.tools import TOOL_FOLDERS
 from ..knowledge.projects import READ_CHARS_LIMIT
+from ..knowledge.tools import ASK, CONVERSATION_FILE_TOOLS, PROJECT_TOOLS, QCM
 from ..llm import Choice
 from ..memory.conversations import RAN, Conversation, TurnRow, interrupted
 from ..panel.forms import CLIENTS as FORM_CLIENTS
 from ..textutil import cut
 from ..timeutil import zone
 from ..tools.base import TurnState
-from ..tools.folder_tools import TOOL_FOLDERS
-from ..tools.knowledge_tools import ASK, CONVERSATION_FILE_TOOLS, PROJECT_TOOLS, QCM
 from .compaction import Compaction
 from .estimate import CHARS_PER_TOKEN, IMAGE_TOKENS, estimate_prompt_tokens, estimate_tokens
 from .goals import WAITING, drive

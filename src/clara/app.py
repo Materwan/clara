@@ -71,6 +71,7 @@ from .connectors.tools import drive_tools, github_tools, web_tools
 from .db import AlreadyRunning, Database, InstanceLock, SchemaTooNew, migrate
 from .dictation import setup as dictation_setup
 from .events import Events
+from .folders.tools import FolderGrants, folder_tools
 from .gate import Approvals, Audit, DefaultModeError, Gate, Grants, Modes
 from .gate.allowances import Allowances
 from .gate.approvals import BOOKED_TURN
@@ -79,12 +80,15 @@ from .knowledge import vault as vault_setup
 from .knowledge.conversation_files import ConversationFiles
 from .knowledge.github_snapshot import GitHub as GitHubSnapshots
 from .knowledge.projects import Projects
+from .knowledge.tools import knowledge_tools
 from .knowledge.vault.tools import vault_tools
 from .llm import Catalog, NoModel, Providers, Router
 from .memory.conversations import Conversations
 from .memory.facts import Facts
 from .memory.retention import AutomationRetention
+from .memory.tools import memory_tools
 from .mirror.service import Mirror
+from .mirror.tools import can_say, discord_tools
 from .ops import setup as ops_setup
 from .ops.alerts import Alerts
 from .ops.door import DoorError
@@ -94,7 +98,7 @@ from .ops.private import check_private, harden_tree, private_dir
 from .ops.systemd import notify
 from .ops.tailscale import FunnelOn, check_funnel_now, door_of
 from .ops.traffic import TrafficLog
-from .ops.upkeep import Upkeep, late_alert
+from .ops.upkeep import Upkeep
 from .ops.usage import UsageLog
 from .packs import install as packs_install
 from .packs.automations import automation_tools
@@ -104,6 +108,7 @@ from .packs.feeds import feed_tools
 from .packs.loader import install as loader_install
 from .packs.loader import loader_tools
 from .packs.plan import Plans, plan_tools
+from .packs.registry import TOOLS_OF
 from .packs.tools import pack_tools
 from .panel.asks import Questions
 from .panel.quizzes import Quizzes
@@ -116,13 +121,10 @@ from .skills.tools import offered as skill_offered
 from .skills.tools import skill_tools
 from .timekeeping import DeferredCall, DeferredCalls, Reminders, Tasks
 from .timekeeping.clara_jobs import ClaraJobs
+from .timekeeping.dueloop import late_alert
+from .timekeeping.tools import time_tools
 from .timeutil import parse_iso, zone
 from .tools.base import Tool, Toolbox, ToolContext, TurnState
-from .tools.discord_tools import can_say, discord_tools
-from .tools.folder_tools import FolderGrants, folder_tools
-from .tools.knowledge_tools import knowledge_tools
-from .tools.memory_tools import memory_tools
-from .tools.time_tools import time_tools
 from .workspace import setup as workspace_setup
 from .workspace.tools import workspace_tools
 
@@ -198,7 +200,7 @@ def build_services(settings: Settings, db: Database, *, provider_factory=None) -
     catalogue = {tool.name: tool for tool in static_tools()}
     static = frozenset(catalogue)
     try:
-        default, note, from_file = load_default(settings.default_mode_file, static)
+        default, note, from_file = load_default(settings.default_mode_file, static, TOOLS_OF)
     except DefaultModeError as error:
         raise StartError(str(error)) from None
     if (
@@ -207,7 +209,7 @@ def build_services(settings: Settings, db: Database, *, provider_factory=None) -
         alerts.raise_("default_mode_file", "The default mode file is missing", note)
     elif note:
         log.warning("%s", note)
-    modes = Modes(db, default, lambda: s.toolbox.names | static)
+    modes = Modes(db, default, lambda: s.toolbox.names | static, TOOLS_OF)
     home = settings.timezone
     automations = Automations(db, events, home)
     s = Services(

@@ -8,11 +8,11 @@ import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 
+from ..folders.tools import FolderRequest
 from ..knowledge.attachments import Attached, Image
 from ..llm import Choice
 from ..memory.conversations import Conversation, TurnRow
 from ..tools.base import TurnState
-from ..tools.folder_tools import FolderRequest
 
 log = logging.getLogger("clara.agent.turn")  # one logger for the turn, whichever file logs
 

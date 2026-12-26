@@ -22,14 +22,17 @@ import math
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..llm import Choice, LlmChunk, Providers
 from ..llm.retry import PAYMENT_STATUS, key_refused, moves_on, status_of
 from ..llm.types import LlmError
-from ..ops.alerts import Alerts
-from ..ops.traffic import TrafficLog
-from ..ops.usage import UsageLog
 from .estimate import CHARS_PER_TOKEN, estimate_prompt_tokens
+
+if TYPE_CHECKING:
+    from ..ops.alerts import Alerts
+    from ..ops.traffic import TrafficLog
+    from ..ops.usage import UsageLog
 
 log = logging.getLogger(__name__)
 

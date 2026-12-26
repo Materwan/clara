@@ -22,7 +22,7 @@ import re2
 
 from ..agent.estimate import CHARS_PER_TOKEN, estimate_tokens
 from ..db import Database
-from ..mirror.clock import bump
+from ..db.mirror_clock import bump
 from ..textutil import cut
 from ..timeutil import now_iso
 from .ingest import ExtractedFile, Skipped

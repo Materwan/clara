@@ -507,9 +507,10 @@ def preflight(args: argparse.Namespace) -> int:
     _store(settings, db)
     from .. import app  # every module of the server imports
     from ..gate.modes import DefaultModeError, load_default
+    from ..packs.registry import TOOLS_OF
 
     try:  # an update must not switch to a release that refuses to start on the default-mode file you have
-        load_default(settings.default_mode_file, {tool.name for tool in app.static_tools()})
+        load_default(settings.default_mode_file, {tool.name for tool in app.static_tools()}, TOOLS_OF)
     except DefaultModeError as error:
         print(error, file=sys.stderr)
         return 1

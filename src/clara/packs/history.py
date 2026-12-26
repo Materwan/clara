@@ -82,19 +82,6 @@ def day_bounds(day: date, tz_name: str) -> tuple[datetime, datetime]:
     )
 
 
-def read_day(text: str, today: date) -> date:
-    """A day as a tool or the console gives it: YYYY-MM-DD, `today` or `yesterday` (nothing: `today`)."""
-    text = (text or "").strip().lower()
-    if text in ("", "today"):
-        return today
-    if text == "yesterday":
-        return today - timedelta(days=1)
-    try:
-        return date.fromisoformat(text)
-    except ValueError:
-        raise ValueError(f"{text!r} is not a day: give YYYY-MM-DD, today or yesterday.") from None
-
-
 def _flat(text: str, limit: int) -> str:
     text = " ".join((text or "").split())
     return cut(text, limit, trim=True)

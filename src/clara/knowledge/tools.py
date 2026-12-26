@@ -6,13 +6,13 @@ import base64
 from typing import Any
 
 from .. import offload
-from ..knowledge.attachments import Image, picture_frames
-from ..knowledge.ingest import IngestError
-from ..knowledge.ingest import extract as extract_document
-from ..knowledge.projects import read_lines
 from ..panel import asks
 from ..panel.forms import MAX_OPTION, MAX_OPTIONS, MAX_QUESTION, MAX_QUESTIONS, MIN_OPTIONS, TYPES, build_form
-from .base import Tool, ToolContext, ToolError, fixed, flag, optional_number
+from ..tools.base import Tool, ToolContext, ToolError, fixed, flag, optional_number
+from .attachments import Image, picture_frames
+from .ingest import IngestError
+from .ingest import extract as extract_document
+from .projects import read_lines
 
 QCM = "qcm"
 ASK = "ask_questions"

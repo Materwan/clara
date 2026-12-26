@@ -403,6 +403,7 @@ Large (weeks; a design first):
 - An enforced import direction: core (`db`, `timeutil`, `secrets`, `auth`) → `gate` and `tools` → `memory`, `llm`, `agent` → the
   optional parts → `api`, `cli`, `ops`. It needs pack lookups passed into `gate`, the mirror's clock reached through a hook, and
   `SourceEvent` in a neutral module so `connectors` and `automations` stop importing each other.
+  **Done on `feat/import-layers` (2026-12-26):** `tests/test_imports.py`, no exception (DECISIONS.md, « Import layers »).
 - One API contract for the web, the island and the phone.
   **Done on `feat/api-contract` (2026-12-26), server and web side:** recorded fixtures are the contract (`web/sandbox/README.md`);
   the island and the phone still have to test against them (`coucou`).

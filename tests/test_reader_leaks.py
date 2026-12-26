@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from clara.connectors.mail import clean_line, clean_text
 from clara.gate import Action, Situation
 from clara.gate.actions import RAISED_WHEN_TAINTED
 from clara.gate.modes import builtin_default
+from clara.textutil import clean_line, clean_text
 
 # what the cleaner has always removed
 OLD = ["\x00", "\x1f", "\x7f", "­", "​", "‎", "‏", "‪", "‮", "⁠", "⁤", "⁦",

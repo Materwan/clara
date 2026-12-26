@@ -38,8 +38,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from ..automations.events import SourceEvent
-from ..automations.service import STALE_AFTER
+from ..events.source import STALE_AFTER, SourceEvent
 from ..timeutil import iso, now_iso, parse_iso, zone
 from .moodle import Course, MoodleError, Quiz
 from .school import SITES, Event, SchoolError, line, school_year

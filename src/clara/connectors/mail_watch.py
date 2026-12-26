@@ -24,7 +24,7 @@ import time
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from ..automations.events import SourceEvent
+from ..events.source import SourceEvent
 from ..timeutil import iso, now_iso
 from .mail import LABELS, NEW_BATCH, PROVIDERS, MailError, Summary
 

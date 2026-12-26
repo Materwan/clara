@@ -6,9 +6,9 @@ from typing import Any
 
 from ..events import TARGETS
 from ..gate.approvals import NOT_DISCORD
-from ..timekeeping import DONE, NO_DUE, OPEN, STATUSES, ReminderError, TaskError
 from ..timeutil import REPEATS
-from .base import Tool, ToolContext, ToolError, fixed, texts, whole_number
+from ..tools.base import Tool, ToolContext, ToolError, fixed, texts, whole_number
+from . import DONE, NO_DUE, OPEN, STATUSES, ReminderError, TaskError
 
 NOTIFY_PER_TURN = 3
 TARGETS_HELP = f"Clients to show it on ({', '.join(TARGETS)}); omit for every client."

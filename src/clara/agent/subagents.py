@@ -47,6 +47,7 @@ from collections.abc import AsyncIterator
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from ..errors import WorkspaceError
 from ..gate.actions import Action
 from ..gate.approvals import resume_message
 from ..gate.modes import DEFAULT
@@ -55,7 +56,6 @@ from ..memory.conversations import MAX_TITLE, Conversation
 from ..timeutil import now_iso
 from ..tools.background import Waited
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed
-from ..workspace.store import WorkspaceError
 from .runs import AlreadyRunning
 from .turn import ChatRequest
 

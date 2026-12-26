@@ -132,6 +132,9 @@ class Connectors:
     def mail_client(self, provider: str) -> MailClient | None:
         return self.gmail_client() if provider == "gmail" else None
 
+    def any_mail_connected(self) -> bool:
+        return any(self.mail_connected(provider) for provider in PROVIDERS)
+
     def mail_connected(self, provider: str) -> bool:
         return (
             provider in PROVIDERS

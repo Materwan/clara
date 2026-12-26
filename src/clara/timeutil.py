@@ -159,3 +159,16 @@ def next_local(
 def human(moment: datetime, tz: ZoneInfo) -> str:
     """An instant as a person reads it in their zone: `Sun 2026-10-25 09:00 CET`."""
     return moment.astimezone(tz).strftime("%a %Y-%m-%d %H:%M %Z")
+
+
+def read_day(text: str, today: date) -> date:
+    """A day as a tool or the console gives it: YYYY-MM-DD, `today` or `yesterday` (nothing: `today`)."""
+    text = (text or "").strip().lower()
+    if text in ("", "today"):
+        return today
+    if text == "yesterday":
+        return today - timedelta(days=1)
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"{text!r} is not a day: give YYYY-MM-DD, today or yesterday.") from None

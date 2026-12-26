@@ -28,6 +28,7 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from .. import offload
+from ..textutil import clean_line, clean_text
 from .drive import AUTH_URL, DriveError, GoogleAuth
 from .mail import (
     LISTING_MAX,
@@ -43,8 +44,6 @@ from .mail import (
     Sent,
     Summary,
     build_mime,
-    clean_line,
-    clean_text,
     decode_header_value,
     html_to_text,
     problem_detail,

@@ -28,11 +28,12 @@ from .. import offload
 from ..gate.actions import Action
 from ..gate.outside import named, one_line
 from ..knowledge.ingest import IngestError, extract
+from ..textutil import clean_line
 from ..timeutil import zone
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed
 from ..workspace.paths import PathError, clean
 from ..workspace.store import WorkspaceError
-from .mail import clean_line, human, safe_filename
+from .mail import human, safe_filename
 from .moodle import CLASSIFICATIONS, MAX_DOWNLOAD, Course, Section, when
 from .school import LABELS, SITES, Event, SchoolError, school_year
 from .seen import say

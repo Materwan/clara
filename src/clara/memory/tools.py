@@ -13,10 +13,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..memory.facts import GLOBAL, FactError
 from ..timekeeping.clock import MomentError, read_moment, zone_of
 from ..timeutil import iso
-from .base import Tool, ToolContext, ToolError, fixed, optional_number, whole_number
+from ..tools.base import Tool, ToolContext, ToolError, fixed, optional_number, whole_number
+from .facts import GLOBAL, FactError
 
 RECALL_LIMIT = 10
 HISTORY_LIMIT = 8

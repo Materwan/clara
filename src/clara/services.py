@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .db import Database
     from .dictation import Dictation
     from .events import Events
+    from .folders.tools import FolderGrants
     from .gate import Approvals, Audit, Gate, Grants, Modes
     from .gate.allowances import Allowances
     from .knowledge.conversation_files import ConversationFiles
@@ -58,7 +59,6 @@ if TYPE_CHECKING:
     from .skills import Skills
     from .timekeeping import DeferredCalls, Reminders, Tasks
     from .tools.base import Tool, Toolbox
-    from .tools.folder_tools import FolderGrants
     from .workspace.provenance import Provenance
     from .workspace.sandbox import Sandbox
     from .workspace.store import Workspace

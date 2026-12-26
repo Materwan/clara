@@ -14,8 +14,12 @@ from typing import Any
 
 from .db import Database
 from .events.routing import check_routes
-from .memory.retention import MAX_DAYS, MAX_HOURS, MAX_LAST
 from .timeutil import now_iso
+
+# The most an automation's retention limits may be (memory/retention.py).
+MAX_DAYS = 3650
+MAX_HOURS = 8760
+MAX_LAST = 10_000
 
 
 @dataclass(frozen=True)
