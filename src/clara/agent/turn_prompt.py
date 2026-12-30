@@ -11,8 +11,8 @@ from ..knowledge.tools import CONVERSATION_FILE_TOOLS, PLAN_TOOLS
 from ..llm import Choice
 from ..memory.conversations import RAN, StoredMessage
 from ..memory.facts import GLOBAL
-from .estimate import estimate_prompt_tokens, estimate_tokens
-from .prompt import PromptParts, ScopedFacts, render
+from .estimate import estimate_prompt_tokens, estimate_tokens, split_context
+from .prompt import PromptParts, ScopedFacts, render, summary_section
 from .turn_types import (
     CUT_IN_TURN,
     IN_TURN_RESULT_KEEP,
@@ -214,6 +214,32 @@ class TurnPrompt:
             user["images"] = [{"name": image.name, "mime": image.mime, "data": image.data} for image in request.images]
         messages.append(user)
         return messages, told
+
+    def _breakdown(
+        self, plan: TurnPlan, messages: list[dict], schemas: list[dict] | None, reply: str, total: int, used: Choice
+    ) -> dict:
+        """What the context panel of the web shows of the last request: sizes and names, never a text."""
+        conversation = plan.conversation
+        if conversation is None:
+            return {}
+        skills = "" if "skill_run" in plan.hidden else self.s.skills.prompt_block(plan.state.project_id)
+        fresh = self.s.conversations.get(conversation.id)  # the prompt may have been summarised again while fitting
+        summary = fresh.summary if fresh else ""
+        parts = split_context(
+            messages, schemas, reply, total, skills.strip(), summary_section(summary).strip() if summary.strip() else ""
+        )
+        return {
+            "model": used.ref,
+            "chosen": plan.choice.ref,  # what the conversation used then: another one now means « the model changed »
+            "window": used.window,
+            "assumed": self.s.catalog.assumed(used.ref),
+            "total": total,
+            "parts": parts,
+            "tools": [schema["function"]["name"] for schema in schemas or ()],
+            "skills": [line[2:].split()[0].rstrip(":") for line in skills.split("\n") if line.startswith("- ")]
+            if parts["skills"]
+            else [],
+        }
 
     def _files_context(self, conversation_id: str) -> str:
         saved = self.s.conversation_files.of(conversation_id)

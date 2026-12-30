@@ -444,8 +444,16 @@ class Conversations:
             (summary, upto_id, context_tokens, conversation_id),
         )
 
-    def set_context_tokens(self, conversation_id: str, tokens: int) -> None:
-        self.db.execute("UPDATE conversations SET context_tokens = ? WHERE id = ?", (tokens, conversation_id))
+    def set_context(self, conversation_id: str, tokens: int, breakdown: dict) -> None:
+        """The size of the last reply's prompt and what filled it (agent/turn_prompt.py `_breakdown`)."""
+        self.db.execute(
+            "UPDATE conversations SET context_tokens = ?, context_breakdown = ? WHERE id = ?",
+            (tokens, json.dumps(breakdown) if breakdown else "", conversation_id),
+        )
+
+    def context_breakdown(self, conversation_id: str) -> dict | None:
+        text = self.db.value("SELECT context_breakdown FROM conversations WHERE id = ?", (conversation_id,), "")
+        return json.loads(text) if text else None
 
     def purge_summarised(self, conversation_id: str, upto_id: int) -> int:
         """Delete the messages a summary stands for (CLARA_PURGE_SUMMARISED)."""

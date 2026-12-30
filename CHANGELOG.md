@@ -3,6 +3,10 @@
 Every release has a section here, under its tag; the release workflow publishes that section as the release notes
 (what changed, migrations, new settings). Dates are in UTC.
 
+## Unreleased
+
+**What fills the context:** a click on « N % of the context » in the web chat opens the instructions, tools, skills, summary and messages of the last reply, each with its size. Migration 0045 (conversations keep that split; it shows from the next reply). No new setting.
+
 ## v1.10.0 — 26/12/2026
 
 **Outside content is followed further, every write route declares who may call it, and the code is split and layered.**

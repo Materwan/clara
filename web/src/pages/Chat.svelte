@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ContextBadge from '../components/ContextBadge.svelte';
   import { tick, untrack } from 'svelte';
   import ApprovalCard from '../components/ApprovalCard.svelte';
   import AskQuestions from '../components/AskQuestions.svelte';
@@ -908,8 +909,6 @@
     return hour < 5 ? 'Hello' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   }
 
-  const percent = $derived(conversation?.context?.percent ?? 0);
-
   // On a phone the panel is a drawer over the page: the keys go into it when it opens (the page behind is inert)
   $effect(() => {
     if (showPanel && narrow.rail) tick().then(() => document.querySelector<HTMLElement>('.side-panel .side-head button')?.focus());
@@ -974,13 +973,7 @@
       <label class="flag" title="Local models only; nothing leaves your machines"><Checkbox bind:checked={fresh.local_only} />Local only</label>
     {/if}
     {#if conversation?.context}
-      <span class="context" class:hot={percent >= 80} title={`${conversation.context.tokens.toLocaleString()} of ${conversation.context.window.toLocaleString()}${conversation.context.assumed ? ' (assumed)' : ''} tokens`}>
-        <svg class="ring" viewBox="0 0 36 36" width="22" height="22" aria-hidden="true">
-          <circle class="track" cx="18" cy="18" r="15" pathLength="100" />
-          <circle class="fill" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray={`${Math.max(0, Math.min(100, percent))} 100`} />
-        </svg>
-        <span>{percent}%<span class="label">{' of the context'}</span></span>
-      </span>
+      <ContextBadge context={conversation.context} busy={answers.busy || !!loadError} onSummarise={summarise} />
       <button class="ghost icon-btn" title="Summarise the conversation to free the context" aria-label="Summarise" onclick={summarise} disabled={answers.busy || !!loadError}>
         <Icon name="compress" size={18} />
       </button>

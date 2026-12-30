@@ -501,49 +501,6 @@ What the current design already sets:
   in `src/clara/gate/approvals.py`).
 - A tainted turn asks for every outside write whatever a rule says (`RAISED_WHEN_TAINTED`, `src/clara/gate/actions.py`).
 
-## Context breakdown of a conversation
-
-The chat header shows « N % of the context » with a ring, and its tooltip gives only the token count and the window. Clicking it
-does nothing. The owner wants a small panel that opens on click and says what fills the context of the last reply: the
-instructions, the tools, the skills, the summary and the messages.
-
-What the owner decided:
-
-- **Parts:** five groups, each with its size: instructions (the system prompt), tools, skills, summary, and messages (including the
-  results of tools). Tools and skills show their count by default; a click on the part expands the names.
-- **Exactness:** each group is an estimate, rescaled so that the groups add up to the total the provider reported for the last reply,
-  and shown with « about ».
-- **When it is computed:** stored at the end of each turn with the total, not recomputed on click, so it matches what was sent.
-- **Who sees it:** the same people who can read the conversation. Never the text of an instruction or of a skill: only names and sizes.
-- **Model changed since the last reply:** the panel shows the last reply, with its model and its window, and says so.
-
-What I corrected or added to the owner's plan:
-
-- **Last reply, not the whole conversation:** the figure is the prompt of the last request, not a sum over the conversation. The panel
-  says so, so that a reader does not take it for a total.
-- **Estimates:** the local estimate counts about 3.5 characters per token. Providers do not report the parts, so the parts cannot be
-  exact; the provider's total wins.
-- **Skills:** the skills block is built on every turn. The line « Skills run in this conversation » of a summary is a record of the
-  skills run, and is not counted twice.
-
-Not decided:
-
-- Whether the summary button appears in the panel.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- The place, the look and the narrow-screen behaviour of the panel, the column and migration that keep the breakdown, the labels, and
-  the tests (the split and the rescaling, then a check in a browser).
-
-What the current design already sets:
-
-- The badge is in `web/src/pages/Chat.svelte`. Its data is the conversation's `context` in the API (`api/conversations.py`, from
-  `Agent.context_info` in `agent/turn.py`).
-- `context_tokens` is written at the end of each round (`agent/turn.py`): the larger of the provider's count and the local estimate
-  (`agent/estimate.py`, 3.5 characters per token).
-- The skills block is built per turn (`agent/turn.py`, from `skills/store.py`).
-- Compaction already computes the fixed part of the context (`agent/turn.py`, the `fixed` value): the split can reuse that idea.
-
 ## Live answers from every client: an automation, Discord or dictation shows on the web as it is written
 
 A conversation that Clara answers outside the web is not shown there while she answers. An automation's run stores its question and

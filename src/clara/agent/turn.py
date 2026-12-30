@@ -503,6 +503,7 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
             reply_parts: list[str] = []
             tools_used: list[str] = []
             prompt_tokens = completion_tokens = context_tokens = 0
+            breakdown: dict = {}
             current = RoundResult()
             round_open = False
             spoke = False
@@ -592,6 +593,7 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
                     text = current.text
                     reported = current.prompt_tokens + current.completion_tokens
                     context_tokens = max(reported, estimate_prompt_tokens(messages, tools) + estimate_tokens(text))
+                    breakdown = self._breakdown(plan, messages, tools, text, context_tokens, used)
                     yield {
                         "type": "usage",
                         "prompt_tokens": current.prompt_tokens,
@@ -724,7 +726,7 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
             if kept:
                 if told:
                     self.s.approvals.mark_told(told)
-                self.s.conversations.set_context_tokens(conversation.id, context_tokens)
+                self.s.conversations.set_context(conversation.id, context_tokens, breakdown)
                 over_window = (
                     bool(self.settings.compact_percent)
                     and 100 * context_tokens / window >= self.settings.compact_percent
@@ -747,6 +749,7 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
                 "window": window,
                 "percent": round(100 * context_tokens / window, 1),
                 "assumed": self.s.catalog.assumed(choice.ref),
+                "breakdown": breakdown | {"changed": False} if kept and breakdown else None,
             },
             "model": used.ref,
             "tainted": state.tainted,

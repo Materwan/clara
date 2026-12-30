@@ -1318,3 +1318,14 @@ exempt). Imports within one layer are free, cycles included.
 - The gate is handed the packs (id and tools) instead of importing them. The mirror's revision clock is `db/mirror_clock.py`.
   `SourceEvent` is in `events/source.py`, so `connectors` no longer imports `automations` (the test checks that too).
 - No exception is listed.
+
+## The context breakdown of a conversation (2026-12-30)
+
+- A click on the context badge says what fills the last reply's prompt: instructions, tools, skills, summary, messages. Only
+  names and sizes are kept, never a text of an instruction or a skill, and who may read the conversation may read them.
+- Providers do not report parts, so each is the local estimate rescaled to the total stored with `context_tokens` (the
+  provider's count with the reply, or the estimate when that is larger): the parts add up to the badge.
+- It is stored when the reply ends (`conversations.context_breakdown`, JSON), not recomputed on click, so it matches what was
+  sent. A summary made afterwards changes the badge (an estimate of the next prompt) and leaves the breakdown.
+- A skill Clara ran is a message, not part of « Skills » (the block of the skills she may run); the summary's line « Skills run
+  in this conversation » counts in « Summary » only.

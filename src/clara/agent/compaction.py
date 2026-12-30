@@ -138,9 +138,12 @@ class Compaction:
     # ------------------------------------------------------------------
     def context_info(self, conversation_id: str) -> dict:
         conversation = self.s.conversations.require(conversation_id)
+        breakdown = self.s.conversations.context_breakdown(conversation_id)
         try:
             choice = self.s.router.choose(conversation.model, conversation.local_only)
             window, assumed = choice.window, self.s.catalog.assumed(choice.ref)
+            if breakdown:
+                breakdown["changed"] = choice.ref != breakdown["chosen"]
         except NoModel:
             window, assumed = self.settings.ollama_context, False
         return {
@@ -151,6 +154,7 @@ class Compaction:
             "window": window,
             "assumed": assumed,
             "percent": round(100 * conversation.context_tokens / window, 1),
+            "breakdown": breakdown,
         }
 
     async def compact(self, conversation_id: str, focus: str = "") -> tuple[float, float]:

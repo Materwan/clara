@@ -105,7 +105,54 @@
      "tokens": 6145,
      "window": 32768,
      "percent": 18.8,
-     "assumed": false
+     "assumed": false,
+     "breakdown": {
+      "model": "local:fake",
+      "chosen": "local:fake",
+      "window": 32768,
+      "assumed": false,
+      "total": 6145,
+      "parts": {
+       "skills": 92,
+       "summary": 0,
+       "tools": 4663,
+       "instructions": 1296,
+       "messages": 94
+      },
+      "tools": [
+       "remember",
+       "forget",
+       "recall_facts",
+       "search_history",
+       "remind",
+       "list_reminders",
+       "cancel_reminder",
+       "notify",
+       "add_task",
+       "list_tasks",
+       "update_task",
+       "delete_task",
+       "discord_say",
+       "skill_run",
+       "delegate",
+       "ws_list",
+       "ws_read",
+       "ws_search",
+       "ws_log",
+       "ws_write",
+       "ws_edit",
+       "ws_move",
+       "ws_delete",
+       "present",
+       "web_search",
+       "web_fetch",
+       "unload_pack"
+      ],
+      "skills": [
+       "tidy"
+      ],
+      "changed": false
+     }
     },
     "model": "local:fake",
     "tainted": false,
@@ -2757,7 +2804,8 @@
      "tokens": 0,
      "window": 32768,
      "assumed": false,
-     "percent": 0.0
+     "percent": 0.0,
+     "breakdown": null
     },
     "answering": false,
     "tainted": false,
@@ -2863,7 +2911,55 @@
      "tokens": 6602,
      "window": 32768,
      "assumed": false,
-     "percent": 20.1
+     "percent": 20.1,
+     "breakdown": {
+      "model": "local:fake",
+      "chosen": "local:fake",
+      "window": 32768,
+      "assumed": false,
+      "total": 6602,
+      "parts": {
+       "skills": 92,
+       "summary": 0,
+       "tools": 5044,
+       "instructions": 1296,
+       "messages": 170
+      },
+      "tools": [
+       "remember",
+       "forget",
+       "recall_facts",
+       "search_history",
+       "remind",
+       "list_reminders",
+       "cancel_reminder",
+       "notify",
+       "add_task",
+       "list_tasks",
+       "update_task",
+       "delete_task",
+       "ask_questions",
+       "discord_say",
+       "skill_run",
+       "delegate",
+       "ws_list",
+       "ws_read",
+       "ws_search",
+       "ws_log",
+       "ws_write",
+       "ws_edit",
+       "ws_move",
+       "ws_delete",
+       "present",
+       "web_search",
+       "web_fetch",
+       "unload_pack"
+      ],
+      "skills": [
+       "tidy"
+      ],
+      "changed": false
+     }
     },
     "answering": false,
     "tainted": false,
@@ -2980,7 +3076,8 @@
      "tokens": 0,
      "window": 32768,
      "assumed": false,
-     "percent": 0.0
+     "percent": 0.0,
+     "breakdown": null
     },
     "answering": false,
     "tainted": true,
@@ -3072,7 +3169,8 @@
      "tokens": 0,
      "window": 32768,
      "assumed": false,
-     "percent": 0.0
+     "percent": 0.0,
+     "breakdown": null
     },
     "answering": false,
     "tainted": true,
@@ -3165,7 +3263,56 @@
      "tokens": 7916,
      "window": 32768,
      "assumed": false,
-     "percent": 24.2
+     "percent": 24.2,
+     "breakdown": {
+      "model": "local:fake",
+      "chosen": "local:fake",
+      "window": 32768,
+      "assumed": false,
+      "total": 7916,
+      "parts": {
+       "skills": 92,
+       "summary": 0,
+       "tools": 5725,
+       "instructions": 1323,
+       "messages": 776
+      },
+      "tools": [
+       "remember",
+       "forget",
+       "recall_facts",
+       "search_history",
+       "remind",
+       "list_reminders",
+       "cancel_reminder",
+       "notify",
+       "add_task",
+       "list_tasks",
+       "update_task",
+       "delete_task",
+       "qcm",
+       "ask_questions",
+       "discord_say",
+       "skill_run",
+       "delegate",
+       "ws_list",
+       "ws_read",
+       "ws_search",
+       "ws_log",
+       "ws_write",
+       "ws_edit",
+       "ws_move",
+       "ws_delete",
+       "present",
+       "plan_set",
+       "plan_update",
+       "unload_pack"
+      ],
+      "skills": [
+       "tidy"
+      ],
+      "changed": false
+     }
     },
     "answering": false,
     "tainted": true,
@@ -3417,7 +3564,54 @@
      "tokens": 6145,
      "window": 32768,
      "assumed": false,
-     "percent": 18.8
+     "percent": 18.8,
+     "breakdown": {
+      "model": "local:fake",
+      "chosen": "local:fake",
+      "window": 32768,
+      "assumed": false,
+      "total": 6145,
+      "parts": {
+       "skills": 92,
+       "summary": 0,
+       "tools": 4663,
+       "instructions": 1296,
+       "messages": 94
+      },
+      "tools": [
+       "remember",
+       "forget",
+       "recall_facts",
+       "search_history",
+       "remind",
+       "list_reminders",
+       "cancel_reminder",
+       "notify",
+       "add_task",
+       "list_tasks",
+       "update_task",
+       "delete_task",
+       "discord_say",
+       "skill_run",
+       "delegate",
+       "ws_list",
+       "ws_read",
+       "ws_search",
+       "ws_log",
+       "ws_write",
+       "ws_edit",
+       "ws_move",
+       "ws_delete",
+       "present",
+       "web_search",
+       "web_fetch",
+       "unload_pack"
+      ],
+      "skills": [
+       "tidy"
+      ],
+      "changed": false
+     }
     },
     "answering": false,
     "tainted": false,
@@ -3528,7 +3722,56 @@
      "tokens": 6500,
      "window": 32768,
      "assumed": false,
-     "percent": 19.8
+     "percent": 19.8,
+     "breakdown": {
+      "model": "local:fake",
+      "chosen": "local:fake",
+      "window": 32768,
+      "assumed": false,
+      "total": 6500,
+      "parts": {
+       "skills": 92,
+       "summary": 0,
+       "tools": 5083,
+       "instructions": 1296,
+       "messages": 29
+      },
+      "tools": [
+       "remember",
+       "forget",
+       "recall_facts",
+       "search_history",
+       "remind",
+       "list_reminders",
+       "cancel_reminder",
+       "notify",
+       "add_task",
+       "list_tasks",
+       "update_task",
+       "delete_task",
+       "ask_questions",
+       "discord_say",
+       "skill_run",
+       "delegate",
+       "ws_list",
+       "ws_read",
+       "ws_search",
+       "ws_log",
+       "ws_write",
+       "ws_edit",
+       "ws_move",
+       "ws_delete",
+       "present",
+       "web_search",
+       "web_fetch",
+       "unload_pack",
+       "local_time"
+      ],
+      "skills": [
+       "tidy"
+      ],
+      "changed": false
+     }
     },
     "answering": false,
     "tainted": true,
@@ -9249,7 +9492,7 @@
   "GET /v1/admin/status": {
    "status": 200,
    "body": {
-    "version": "1.9.1",
+    "version": "1.10.0",
     "release": "",
     "boot": "00000000000000000000000000000016",
     "state": "running",
@@ -10092,7 +10335,56 @@
     "tokens": 7822,
     "window": 32768,
     "percent": 23.9,
-    "assumed": false
+    "assumed": false,
+    "breakdown": {
+     "model": "local:fake",
+     "chosen": "local:fake",
+     "window": 32768,
+     "assumed": false,
+     "total": 7822,
+     "parts": {
+      "skills": 92,
+      "summary": 0,
+      "tools": 5725,
+      "instructions": 1296,
+      "messages": 709
+     },
+     "tools": [
+      "remember",
+      "forget",
+      "recall_facts",
+      "search_history",
+      "remind",
+      "list_reminders",
+      "cancel_reminder",
+      "notify",
+      "add_task",
+      "list_tasks",
+      "update_task",
+      "delete_task",
+      "qcm",
+      "ask_questions",
+      "discord_say",
+      "skill_run",
+      "delegate",
+      "ws_list",
+      "ws_read",
+      "ws_search",
+      "ws_log",
+      "ws_write",
+      "ws_edit",
+      "ws_move",
+      "ws_delete",
+      "present",
+      "plan_set",
+      "plan_update",
+      "unload_pack"
+     ],
+     "skills": [
+      "tidy"
+     ],
+     "changed": false
+    }
    },
    "model": "local:fake",
    "tainted": true,
@@ -10215,7 +10507,55 @@
     "tokens": 6602,
     "window": 32768,
     "percent": 20.1,
-    "assumed": false
+    "assumed": false,
+    "breakdown": {
+     "model": "local:fake",
+     "chosen": "local:fake",
+     "window": 32768,
+     "assumed": false,
+     "total": 6602,
+     "parts": {
+      "skills": 92,
+      "summary": 0,
+      "tools": 5044,
+      "instructions": 1296,
+      "messages": 170
+     },
+     "tools": [
+      "remember",
+      "forget",
+      "recall_facts",
+      "search_history",
+      "remind",
+      "list_reminders",
+      "cancel_reminder",
+      "notify",
+      "add_task",
+      "list_tasks",
+      "update_task",
+      "delete_task",
+      "ask_questions",
+      "discord_say",
+      "skill_run",
+      "delegate",
+      "ws_list",
+      "ws_read",
+      "ws_search",
+      "ws_log",
+      "ws_write",
+      "ws_edit",
+      "ws_move",
+      "ws_delete",
+      "present",
+      "web_search",
+      "web_fetch",
+      "unload_pack"
+     ],
+     "skills": [
+      "tidy"
+     ],
+     "changed": false
+    }
    },
    "model": "local:fake",
    "tainted": false,
@@ -10276,7 +10616,56 @@
     "tokens": 6500,
     "window": 32768,
     "percent": 19.8,
-    "assumed": false
+    "assumed": false,
+    "breakdown": {
+     "model": "local:fake",
+     "chosen": "local:fake",
+     "window": 32768,
+     "assumed": false,
+     "total": 6500,
+     "parts": {
+      "skills": 92,
+      "summary": 0,
+      "tools": 5083,
+      "instructions": 1296,
+      "messages": 29
+     },
+     "tools": [
+      "remember",
+      "forget",
+      "recall_facts",
+      "search_history",
+      "remind",
+      "list_reminders",
+      "cancel_reminder",
+      "notify",
+      "add_task",
+      "list_tasks",
+      "update_task",
+      "delete_task",
+      "ask_questions",
+      "discord_say",
+      "skill_run",
+      "delegate",
+      "ws_list",
+      "ws_read",
+      "ws_search",
+      "ws_log",
+      "ws_write",
+      "ws_edit",
+      "ws_move",
+      "ws_delete",
+      "present",
+      "web_search",
+      "web_fetch",
+      "unload_pack",
+      "local_time"
+     ],
+     "skills": [
+      "tidy"
+     ],
+     "changed": false
+    }
    },
    "model": "local:fake",
    "tainted": true,

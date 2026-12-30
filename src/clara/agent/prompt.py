@@ -91,6 +91,10 @@ class PromptParts:
     )
 
 
+def summary_section(summary: str) -> str:
+    return f"## Earlier in this conversation (summary)\n{summary.strip()}\n"
+
+
 def render(persona: str, parts: PromptParts) -> str:
     context = [
         "## Current context",
@@ -119,7 +123,7 @@ def render(persona: str, parts: PromptParts) -> str:
         for memory in parts.scoped_facts:
             sections.append(scoped_block(memory))
     if parts.summary.strip():
-        sections.append(f"## Earlier in this conversation (summary)\n{parts.summary.strip()}\n")
+        sections.append(summary_section(parts.summary))
     if parts.news.strip():
         sections.append(parts.news.strip() + "\n")
     if parts.plan.strip():

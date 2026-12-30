@@ -3537,7 +3537,7 @@
   "GET /v1/admin/status": {
    "status": 200,
    "body": {
-    "version": "1.9.1",
+    "version": "1.10.0",
     "release": "",
     "boot": "00000000000000000000000000000001",
     "state": "running",

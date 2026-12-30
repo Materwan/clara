@@ -29,3 +29,26 @@ def estimate_prompt_tokens(messages: list[dict], schemas: list[dict] | None = No
     if schemas:
         total += estimate_tokens(json.dumps(schemas, ensure_ascii=False, default=str))
     return total
+
+
+def split_context(
+    messages: list[dict], schemas: list[dict] | None, reply: str, total: int, skills: str, summary: str
+) -> dict[str, int]:
+    """What fills a context of `total` tokens, in five parts that add up to it exactly: each is estimated, then
+    rescaled to the total (the provider's count, which gives no parts). `skills` and `summary` are the blocks of the
+    system prompt they stand for; the rest of it is the instructions."""
+    system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+    counted = {name: block if block and block in system else "" for name, block in (("skills", skills), ("summary", summary))}
+    parts = {name: estimate_tokens(block) for name, block in counted.items()}
+    parts["tools"] = estimate_prompt_tokens([], schemas)
+    parts["instructions"] = max(0, estimate_tokens(system) - parts["skills"] - parts["summary"])
+    parts["messages"] = estimate_prompt_tokens(messages[1:] if system else messages) + estimate_tokens(reply)
+    estimated = sum(parts.values())
+    if not estimated:
+        return parts | {"messages": total}
+    exact = {name: size * total / estimated for name, size in parts.items()}
+    scaled = {name: int(value) for name, value in exact.items()}
+    # the tokens lost by rounding down go to the parts that lost the most
+    for name in sorted(exact, key=lambda n: exact[n] - scaled[n], reverse=True)[: total - sum(scaled.values())]:
+        scaled[name] += 1
+    return scaled
