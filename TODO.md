@@ -543,3 +543,110 @@ What the current design already sets:
   (`agent/estimate.py`, 3.5 characters per token).
 - The skills block is built per turn (`agent/turn.py`, from `skills/store.py`).
 - Compaction already computes the fixed part of the context (`agent/turn.py`, the `fixed` value): the split can reuse that idea.
+
+## Live answers from every client: an automation, Discord or dictation shows on the web as it is written
+
+A conversation that Clara answers outside the web is not shown there while she answers. An automation's run stores its question and
+its answer only when it ends (`agent/turn.py`, the unattended branch), and it is never registered as a run that can be followed
+(`automations/setup.py` calls `agent.answer`, not `runs.start`), so `GET /v1/conversations/{id}/run` answers 404 and the page draws
+what is stored. A Discord message is stored when it is sent, but the open page is drawn once when it loads and nothing pushes the
+new question, and the bot posts with `POST /v1/chat/stream` without `keep_running`, so its turn is not followable either. The owner
+wants a conversation answered from anywhere to show live on the web: the question at once, the answer as it is written.
+
+What the owner decided:
+
+- **Scope:** every client, in one mechanism: automations, Discord messages and dictations.
+- **Automation runs:** followed live without storing the question earlier. Their question and answer are still stored together at the
+  end, so a run that fails before it says anything is still tried again cleanly.
+- **How the open page learns:** the server publishes the start of an answer on the events stream, and the page subscribes to it and
+  attaches to the run. The page does not re-read the conversation in a loop.
+- **Answering from the web:** an approval card and a question of an answer that was started elsewhere can be answered on the web, the
+  same way as in a conversation the page started.
+- **Discord:** the bot sends its messages through the same path as the web (a followed answer registered as a run). The Discord mirror
+  keeps writing the answer into the channel.
+
+What I corrected or added to the owner's plan:
+
+- **Same gates:** a followed answer gets no more rights on the web than it has in the conversation: the approval gate and the tainted
+  rule apply as they do now. This is not yet checked against the approvals code.
+- **Not a second copy:** the mirror and the page both draw the same run; the page does not write what the mirror wrote, and the
+  mirror does not write what the page drew.
+
+Not decided:
+
+- What happens to a run that the server stops or restarts while it is being followed (today it is left with a note saying so).
+- Which of the owner's clients may answer an approval or a question of a run they did not start.
+
+Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
+
+- The event's name and shape, how the page subscribes and reconnects, the way Discord's send changes, the change to the automation
+  runner, and the tests (a run followed from a second client, an approval answered from the web, a run that fails before answering
+  and is tried again, then a check in a browser).
+
+What the current design already sets:
+
+- A run is followable only when it is registered in `Runs` (`agent/runs.py`, `Runs.start`), and `GET /v1/conversations/{id}/run` is
+  served from it (`api/chat.py`, `follow_run`). The web attaches there (`web/src/lib/answer.svelte.ts`, `attach`).
+- An unattended run stores its question and its answer together when it ends, and a run that said nothing is retried
+  (`agent/turn.py`, the `elif stored and (reply or rows)` branch and the docstring of the module).
+- Interactive turns store the question at the send (`agent/turn.py`, `add_question`), so the question is in the database during the
+  answer; the open page only reads it on load.
+- `/goal` already follows `GET .../run` (see « `/goal`: what is left » above): this item should share that work, not duplicate it.
+
+## Notifications: Clara sends what is asked, and every notification is listed in one tab
+
+Discord's `#general` and `#notification` repeat the same information: a finished automation run posts a short summary as a `schedule`
+event to every client, and its answer as an `ask` event to `#general` (`automations/execution.py`, `_tell`; `clara_discord/delivery.py`,
+`deliver_ask`). The phone receives every notification, with six switches that are all on except mail. The web site replays every
+notification missed since its last acknowledgement on each load, as one toast each (`web/src/lib/live.ts`). The `notify` tool exists
+already, with its targets (`timekeeping/tools.py`); the event store keeps 90 days (`events/store.py`). The owner wants Clara to send a
+notification only when asked, to any surface or several, and one place where every notification is listed.
+
+What the owner decided:
+
+- **Importance is the request:** a call to `notify` is the signal, so there is no urgency level. When the owner asks Clara to tell
+  them about something (for example a mail about money), she calls `notify` and names the surfaces.
+- **Discord:** `#notification` receives only `notify` calls. Approvals stay in `#approval` and alerts in `#alerts`. `#general` keeps the
+  conversation and the questions. The full answer of a run stays in its thread.
+- **Discord, removed from it:** reminders, scheduled-task summaries, mail, booked-call results, updates, and the links to automation
+  threads.
+- **Hook failures go to `#alerts`**, not off.
+- **Web:** no toast for a notification that arrived while the owner was away. A Notifications tab lists all of them with a count of
+  unread ones. The read state is one for all the owner's devices.
+- **Phone:** a Notifications tab with the same content as the web. Pushes only for the types the owner ticks, with the same categories as
+  Discord. By default: approvals and alerts.
+- **Retention:** 90 days, as the event store keeps them.
+- **A `notify` from a conversation that read outside content** is marked visibly on every surface. It does not ask first.
+
+What the owner did not decide, and what changes it:
+
+- The length and form of a notification's text. The model writes it, so a cap and a gist-only rule are to be designed.
+- The names of the phone and island targets (by token name, or a new client kind).
+- The categories an island (desktop) app receives. Its token was not read.
+
+Corrections and additions:
+
+- No new tool: `notify` already takes targets, and it is extended, not replaced.
+- Targets today are `web`, `cli`, `console`, `discord` and `script`. The phone and the island are both `script` tokens, so they cannot be
+  targeted separately.
+- `notify` is in neither `RAISED_WHEN_TAINTED` nor `OUTSIDE` (`gate/actions.py`). A run that read a hostile mail could push text to the
+  phone or to Discord without asking. The visible mark is the mitigation the owner chose.
+- A mail's body never leaves the machine through a notification; only the text the model wrote about it does.
+
+Left for the implementation (the owner asked to see a proposal before it is built):
+
+- The Discord categories and their defaults; the phone's type list and its default ticks; the tab's layout on the web and on the phone.
+- The read-state table (the next migration number, checked against the worktrees when it is written).
+- The change of the phone app, in the `coucou` repository: the tab, the type ticks, and reading `category` from the event instead of mapping
+  it by hand.
+
+What the current design already sets:
+
+- `docs/DECISIONS.md` (« Discord layout ») gives each category its default channel; changing the defaults is a recorded decision to
+  replace, and the choice per category stays.
+- `docs/DECISIONS.md` (« alerts cannot be switched off ») keeps alerts on `#alerts`.
+- `FEATURES.md` must name every new setting, surface and tool, and the tool count is checked by `tests/test_docs.py`.
+- Each client's cursor moves on acknowledgement (`events/store.py`, `listen`); the web acknowledges after each toast. A toast-free tab
+  needs a new read path, not a change to the cursor for the other clients.
+- The phone and the island acknowledge nothing yet (« Save, then tell », `coucou`), so the phone's replay is still open.
+- This item depends on « Live answers from every client », which covers the automation answers shown live on the web.
