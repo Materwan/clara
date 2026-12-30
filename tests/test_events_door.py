@@ -687,9 +687,9 @@ def test_the_status_says_what_is_on_and_why_it_is_not_public(events_services):
 
 async def test_the_admin_status_and_the_console_show_the_door(events_services):
     s = events_services
-    info = await status(s)
-    assert info["events_door"]["on"] is True and "listeners" in info["events"]  # the event bus of the clients is another thing
     admin = s.tokens.create("admin", "console")[0]
+    info = await status(s, admin)
+    assert info["events_door"]["on"] is True and "listeners" in info["events"]  # the event bus of the clients is another thing
     text = await console.run(s, "/status", admin)
     assert "Events door: on 127.0.0.1:8766 only, NOT public" in text
     s.tailscale = SimpleNamespace(events_url="https://box.ts.net:8443", events_problem=None, describe=lambda: "serving x")

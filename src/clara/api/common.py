@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
@@ -23,6 +23,7 @@ from ..auth import TokenInfo
 from ..panel.forms import CLIENTS as FORM_CLIENTS
 
 if TYPE_CHECKING:
+    from ..gate.approvals import Approvals
     from ..services import Services
 
 log = logging.getLogger("clara.api")
@@ -226,6 +227,53 @@ async def with_keepalive(
             await pending
         with contextlib.suppress(Exception):
             await iterator.aclose()  # type: ignore[attr-defined]
+
+
+async def for_token(
+    events: AsyncIterator[dict | None], token: TokenInfo, approvals: Approvals, queued_behind: Callable[[], str]
+) -> AsyncIterator[dict | None]:
+    """A turn's stream as this token gets it: nothing about a request it may not answer. While the turn waits on such a
+    request it is told only that (`waiting_elsewhere`, once per wait, `on: false` when the wait is over), so its person is
+    not left without a word. `queued_behind`: the turn that waits so in front of this one, "" for none; asked until this
+    one says something."""
+
+    def hidden(approval_id: str | int) -> bool:
+        found = approvals.get(int(approval_id))
+        return found is not None and not token.may_answer(found.level)
+
+    held = told = started = False
+    async for event in _from_start(events):
+        if event is None:  # the start, then each silence: a queued turn says nothing until its turn comes
+            if not started and not told and queued_behind():
+                told = True
+                yield {"type": "waiting_elsewhere", "on": True}
+            yield None
+            continue
+        if not started:
+            started = True
+            if told:
+                told = False
+                yield {"type": "waiting_elsewhere", "on": False}
+        if event["type"] == "approval" and not token.may_answer(event["approval"]["level"]):
+            continue
+        if event["type"] == "waiting":
+            items = [item for item in event["items"] if item["kind"] != "approval" or not hidden(item["id"])]
+            held = len(items) < len(event["items"])
+            yield {**event, "items": items}
+            if told and not held:
+                told = False
+                yield {"type": "waiting_elsewhere", "on": False}
+            continue
+        yield event
+        if event["type"] == "wait" and event["on"] and held and not told:
+            told = True
+            yield {"type": "waiting_elsewhere", "on": True}
+
+
+async def _from_start(events: AsyncIterator[dict | None]) -> AsyncIterator[dict | None]:
+    yield None
+    async for event in events:
+        yield event
 
 
 def event_stream(lines: AsyncIterator[str]) -> StreamingResponse:

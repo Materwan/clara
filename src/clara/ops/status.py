@@ -11,6 +11,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from .. import __version__
+from ..auth.tokens import TokenInfo
 from ..timeutil import iso, utcnow
 from .traffic import DEBUG_HOURS
 
@@ -108,7 +109,7 @@ def events_door(s: Services) -> dict:
     }
 
 
-async def status(s: Services) -> dict:
+async def status(s: Services, token: TokenInfo) -> dict:
     sandbox = s.sandbox
     slow = await s.status_probe.read(lambda: _from_disk_and_git(s))
     return {
@@ -145,5 +146,5 @@ async def status(s: Services) -> dict:
         "alerts": dict(s.alerts.active),
         "debug_until": s.runtime.get("debug_until") if s.traffic.debugging else "",
         "usage_today": s.usage.today(),
-        "approvals_pending": len(s.approvals.list("pending")),
+        "approvals_pending": sum(token.may_answer(item.level) for item in s.approvals.list("pending")),
     }

@@ -54,7 +54,7 @@ def _door_line(door: dict) -> list[str]:
 async def _status(s: Services, args: list[str], token: TokenInfo) -> str:
     from .ops.status import status
 
-    info = await status(s)
+    info = await status(s, token)
     lines = [
         f"Clara {info['version']} ({info['release'] or 'source tree'}), {info['state']}, up {_uptime(info['uptime'])}",
         f"Default model: {info['models']['default'] or '(none)'}; side jobs: {info['models']['upkeep'] or '(default)'}",
@@ -556,7 +556,7 @@ def _mode(s: Services, args: list[str], token: TokenInfo) -> str:
 
 async def _approvals(s: Services, args: list[str], token: TokenInfo) -> str:
     if not args or args[0] == "list":
-        found = s.approvals.list("pending")
+        found = [a for a in s.approvals.list("pending") if token.may_answer(a.level)]
         return (
             "\n".join(f"#{a.id} [{a.level}] {a.summary} ({a.reason}; expires {a.expires_at})" for a in found)
             or "Nothing waits."

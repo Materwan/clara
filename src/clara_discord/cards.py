@@ -23,6 +23,10 @@ ANSWERS = (
     ("allow_once", "Allow once", discord.ButtonStyle.success),
     ("refuse_once", "Refuse once", discord.ButtonStyle.secondary),
 )
+ASK_ANSWERS = (  # a question with an action: the web card's words and order
+    ("refuse_once", "Refuse", discord.ButtonStyle.secondary),
+    ("allow_once", "Yes, run it", discord.ButtonStyle.success),
+)
 PENDING_MAX = 500  # the most requests `GET /v1/approvals` returns
 APPROVAL_CARD = re.compile(
     r"^🔐 (?:Clara asks \(#|#)(\d+)"
@@ -33,8 +37,8 @@ class ApprovalButton(
     discord.ui.DynamicItem[discord.ui.Button],
     template=r"clara:approval:(?P<id>[0-9]+):(?P<answer>allow_once|refuse_once)",
 ):
-    def __init__(self, approval_id: int, answer: str):
-        label, style = next((label, style) for key, label, style in ANSWERS if key == answer)
+    def __init__(self, approval_id: int, answer: str, ask: bool = False):
+        label, style = next((label, style) for key, label, style in (ASK_ANSWERS if ask else ANSWERS) if key == answer)
         super().__init__(
             discord.ui.Button(label=label, style=style, custom_id=f"clara:approval:{approval_id}:{answer}")
         )
@@ -64,11 +68,11 @@ class ApprovalButton(
                 await interaction.message.edit(view=None)
 
 
-def approval_view(approval_id: int, allow: bool = True) -> discord.ui.View:
+def approval_view(approval_id: int, allow: bool = True, ask: bool = False) -> discord.ui.View:
     """The buttons of a request; `allow=False` for one the card could not show whole: only Refuse can be pressed."""
     view = discord.ui.View(timeout=None)
-    for answer, _, _ in ANSWERS:
-        button = ApprovalButton(approval_id, answer)
+    for answer, _, _ in ASK_ANSWERS if ask else ANSWERS:
+        button = ApprovalButton(approval_id, answer, ask)
         button.item.disabled = not allow and answer != "refuse_once"
         view.add_item(button)
     return view
@@ -82,9 +86,11 @@ class ApprovalCards:
         if approval["id"] in self.asked or approval.get("status", "pending") != "pending":
             return False
         text, whole = card(approval)  # one too long to show whole cannot be allowed here: Refuse only
-        view = None if approval["level"] == "destructive" else approval_view(approval["id"], allow=whole)
-        try:
-            self.asked[approval["id"]] = await self.channels["approval"].send(text, view=view)
+        view = approval_view(approval["id"], allow=whole, ask=bool(approval.get("ask")))
+        try:  # the server sends only the requests this token may answer; nothing written in a card pings anybody
+            self.asked[approval["id"]] = await self.channels["approval"].send(
+                text, view=view, allowed_mentions=discord.AllowedMentions.none()
+            )
         except discord.HTTPException as error:  # a card that cannot be posted must not stop the stream that brought it
             if retry and temporary(error):
                 raise

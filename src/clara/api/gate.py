@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
+from ..auth.tokens import TokenInfo
 from ..gate import ANSWERS, AlreadyAnswered, ApprovalError, GrantError
 from ..gate.actions import NOT_PUBLISHED
 from ..gate.approvals import Approval
@@ -23,6 +24,11 @@ def _seen_by(item: Approval, client: str) -> bool:
     return not (item.local_only and client == "discord")
 
 
+def shown_to(item: Approval, token: TokenInfo) -> bool:
+    """A request is told only to a token that may answer it, on a client that may see it."""
+    return token.may_answer(item.level) and _seen_by(item, token.client)
+
+
 @router.get("/approvals")
 def approvals(
     request: Request,
@@ -30,14 +36,8 @@ def approvals(
     limit: int = Query(100, ge=1, le=500),
 ) -> dict:
     found = services(request).approvals.list(status or None, limit)
-    who = caller(request)
-    return {
-        "approvals": [
-            {**item.describe(), "may_answer": who.token.may_answer(item.level)}
-            for item in found
-            if _seen_by(item, who.token.client)
-        ]
-    }
+    token = caller(request).token
+    return {"approvals": [{**item.describe(), "may_answer": True} for item in found if shown_to(item, token)]}
 
 
 class Decision(BaseModel):

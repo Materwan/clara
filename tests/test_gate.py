@@ -7,6 +7,7 @@ import contextlib
 
 import pytest
 
+from clara import console
 from clara.agent.turn import ChatRequest
 from clara.gate import Action, ApprovalError, Situation
 from clara.gate.approvals import DENIED
@@ -288,7 +289,7 @@ async def test_a_local_only_request_never_reaches_discord(services, client):
     assert pushed(public.approval.id) and all(event.targets == () for event in pushed(public.approval.id))
     bot = {"Authorization": f"Bearer {services.tokens.create('bot', 'discord')[1]}", "X-Clara-Client": "discord"}
     listed = [item["id"] for item in (await client.get("/v1/approvals", headers=bot)).json()["approvals"]]
-    assert private.approval.id not in listed and public.approval.id in listed
+    assert listed == []  # one is local only, the other destructive: the bot's token is told of neither
     refused = await client.post(f"/v1/approvals/{private.approval.id}/decide", json={"answer": "allow_once"}, headers=bot)
     assert refused.status_code == 404 and services.approvals.get(private.approval.id).status == "pending"
     owners = [item["id"] for item in (await client.get("/v1/approvals")).json()["approvals"]]
@@ -409,3 +410,68 @@ def test_the_text_of_an_email_or_an_automation_is_given_to_clara_as_it_is():
     text = 'Send an email\n\nBody: she said "yes" from me [1]'
     assert request("mail_send", text).for_model == request("automation", text).for_model == text
     assert request("mail_trash", 'Trash: "Invoice" from Alice [m1]').for_model == "Trash: m1"
+
+
+async def test_a_token_that_may_not_answer_a_request_is_told_nothing_about_it(services, llm, client):
+    """Owner's rule: a surface is asked only if it has the right to do the action."""
+    await services.workspace.write("z.txt", "x", overwrite=False, message="t")
+    bot = {"Authorization": f"Bearer {services.tokens.create('bot', 'discord')[1]}"}
+    delete = calls(("ws_delete", {"path": "z.txt"}))
+
+    llm.replies = [delete, "Waiting.", "Still waiting."]
+    seen = parse_sse((await client.post("/v1/chat/stream", json={"message": "rm"}, headers=bot)).text)
+    assert not [event for event in seen if event["type"] == "approval"]
+    assert all(not event["items"] for event in seen if event["type"] == "waiting")
+    (held,) = services.approvals.list("pending")
+    conversation = held.conversation_id
+    services.approvals.push(held)
+
+    llm.replies = [delete, "Waiting."]
+    assert (await client.post("/v1/chat", json={"message": "rm"}, headers=bot)).json()["approvals"] == []
+
+    for path, key in (("/v1/approvals", "approvals"), (f"/v1/conversations/{conversation}", "approvals")):
+        assert (await client.get(path, headers=bot)).json()[key] == []
+        assert (await client.get(path)).json()[key]  # the terminal may answer: it still sees it
+    assert (await client.get("/v1/events", params={"kinds": "approval"}, headers=bot)).json()["events"] == []
+    assert (await client.get("/v1/events", params={"kinds": "approval"})).json()["events"]
+    assert (await client.get("/v1/admin/status", headers=bot)).json()["approvals_pending"] == 0
+    assert (await client.get("/v1/admin/status")).json()["approvals_pending"] == 2
+    bot_token = services.tokens.find("bot")
+    assert await console.run(services, "/approvals", bot_token) == "Nothing waits."
+    refused = await client.post(f"/v1/approvals/{held.id}/decide", json={"answer": "allow_once"}, headers=bot)
+    assert refused.status_code == 403
+
+
+async def test_a_token_that_waits_on_a_request_it_may_not_answer_is_told_only_that(services, llm, client):
+    """One generic `waiting_elsewhere` per wait, for the turn that waits and for a message queued behind it."""
+    object.__setattr__(services.settings, "approval_wait", 30)
+    await services.workspace.write("z.txt", "x", overwrite=False, message="t")
+    bot = {"Authorization": f"Bearer {services.tokens.create('bot', 'discord')[1]}"}
+    llm.replies = [calls(("ws_delete", {"path": "z.txt"})), "Waiting.", "Done.", "And done."]
+
+    async def send(message: str, **more) -> list[dict]:
+        body = {"message": message, "keep_running": True, **more}
+        return parse_sse((await client.post("/v1/chat/stream", json=body, headers=bot)).text)
+
+    async def until(condition):
+        async with asyncio.timeout(10):
+            while not condition():  # noqa: ASYNC110 (a test polls the server)
+                await asyncio.sleep(0.01)
+
+    def waiting_run():
+        return next((run for run in services.agent.runs._runs.values() if run.state.waits), None)
+
+    first = asyncio.create_task(send("rm"))
+    await until(waiting_run)
+    run = waiting_run()
+    second = asyncio.create_task(send("and?", conversation=run.conversation))
+    await until(lambda: len(services.agent.runs._runs) == 2)
+    await asyncio.sleep(0.05)  # the queued stream is open and silent
+    (held,) = services.approvals.list("pending")
+    assert (await client.post(f"/v1/approvals/{held.id}/decide", json={"answer": "allow_once"},
+                              headers={"Authorization": f"Bearer {services.tokens.create('page', 'web')[1]}"})).status_code == 200
+
+    for seen in (await first, await second):
+        assert [event for event in seen if event["type"] == "waiting_elsewhere"] == [
+            {"type": "waiting_elsewhere", "on": True}, {"type": "waiting_elsewhere", "on": False}]
+        assert not [event for event in seen if event["type"] == "approval"]

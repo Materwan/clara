@@ -33,6 +33,7 @@ from .common import (
     error_event,
     event_stream,
     failure,
+    for_token,
     needs,
     refuse_when_stopping,
     services,
@@ -159,10 +160,20 @@ async def chat_request(body: ChatBody, request: Request, wait: bool) -> ChatRequ
     )
 
 
-def _followed(events: AsyncIterator[dict]) -> AsyncIterator[str]:
+def _followed(events: AsyncIterator[dict], request: Request, run: Run | None = None) -> AsyncIterator[str]:
+    token, s = caller(request).token, services(request)
+
+    def queued_behind() -> str:
+        """The turn that holds a request this token may not answer and waits, with `run` queued behind it."""
+        ahead = s.agent.runs.followable(run.conversation) if run is not None and run.conversation else None
+        if ahead is None or ahead is run or ahead.state.waits <= 0:
+            return ""
+        held = (s.approvals.get(approval_id) for approval_id in s.approvals.held(ahead.turn_id))
+        return ahead.turn_id if any(item and not token.may_answer(item.level) for item in held) else ""
+
     async def lines() -> AsyncIterator[str]:
         async with contextlib.aclosing(with_keepalive(events)) as stream:
-            async for event in stream:
+            async for event in for_token(stream, token, s.approvals, queued_behind):
                 yield ": keepalive\n\n" if event is None else sse(event)
 
     return lines()
@@ -189,14 +200,13 @@ async def chat_stream(body: ChatBody, request: Request):
             run = agent.runs.start(chat, plan, lambda error: error_event(error, "chat"), queue=queue)
         except AlreadyRunning:
             raise ApiError(409, "Clara is already answering in this conversation: follow it, or stop it.") from None
-        return event_stream(_followed(run.follow()))
+        return event_stream(_followed(run.follow(), request, run))
 
     async def lines() -> AsyncIterator[str]:
-        events = agent.turn(chat, plan)
         try:
-            async with contextlib.aclosing(with_keepalive(events)) as stream:
-                async for event in stream:
-                    yield ": keepalive\n\n" if event is None else sse(event)
+            async with contextlib.aclosing(_followed(agent.turn(chat, plan), request)) as stream:
+                async for line in stream:
+                    yield line
         except Exception as error:  # once streaming, a failure is the last event
             yield sse(error_event(error, "chat"))
 
@@ -231,7 +241,7 @@ async def follow_run(conversation_id: str, request: Request, turn: str = ""):
                         event = {**event, "approval": current.describe()}
                 yield event
 
-    return event_stream(_followed(events()))
+    return event_stream(_followed(events(), request, run))
 
 
 @router.delete("/conversations/{conversation_id}/run", dependencies=[needs("any")])
@@ -286,7 +296,7 @@ async def chat_once(body: ChatBody, request: Request) -> dict:
             async for event in events:
                 if event["type"] == "tool_requests":
                     raise ApiError(422, "POST /v1/chat cannot carry client tools: use /v1/chat/stream.")
-                if event["type"] == "approval":
+                if event["type"] == "approval" and caller(request).token.may_answer(event["approval"]["level"]):
                     approvals.append(event["approval"])
                 if event["type"] == "done":
                     done = event

@@ -13,6 +13,7 @@ from ..memory.conversations import ANY, ConversationError
 from ..panel.forms import forms_in, with_answers
 from ..workspace.present import PRESENT, cards_for
 from .common import ApiError, caller, failure, needs, refuse_when_stopping, services
+from .gate import shown_to
 from .modes import settable
 
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
@@ -101,7 +102,9 @@ def get(conversation_id: str, request: Request) -> dict:
         "tainted": s.agent.starts_tainted(conversation_id),
         "dictation": s.conversations.is_dictation(conversation_id),
         "files": [item.describe() for item in s.conversation_files.of(conversation_id)],
-        "approvals": [item.describe() for item in s.approvals.waiting(conversation_id)],
+        "approvals": [
+            item.describe() for item in s.approvals.waiting(conversation_id) if shown_to(item, caller(request).token)
+        ],
         "settled": s.approvals.settled_in(conversation_id),  # the tag of a call that asked shows how its request ended
     }
 
@@ -109,7 +112,7 @@ def get(conversation_id: str, request: Request) -> dict:
 @router.get("/{conversation_id}/sub-agents")
 async def sub_agents(conversation_id: str, request: Request) -> dict:
     _get(request, conversation_id)
-    return {"sub_agents": await services(request).subagents.listing(conversation_id)}
+    return {"sub_agents": await services(request).subagents.listing(conversation_id, caller(request).token)}
 
 
 class ConversationChange(BaseModel):

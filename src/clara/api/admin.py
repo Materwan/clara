@@ -31,7 +31,7 @@ ADMIN_REFUSAL = console.ADMIN_ONLY  # tokens, secrets, settings, stop and update
 
 @router.get("/admin/status")
 async def get_status(request: Request) -> dict:
-    return await status(services(request))
+    return await status(services(request), caller(request).token)
 
 
 # ----------------------------------------------------------------------

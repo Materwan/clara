@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**A surface is asked only if it may answer.** A token that may not answer an approval request (Discord for a destructive one, a script with approvals `none`) is now told nothing about it: no card, no « answer on the web site » line, no event, not listed. A Discord answer that waits on such a request says so in one neutral line. The request stays on the web site and the terminals. In Discord, a question with an action (`ask`) has its own card with **Refuse** / **Yes, run it**. No migration, no new setting.
+
 **One question tool.** `ask` replaces `ask_questions` and `ask_person`, and can carry an action: a yes/no about one call, frozen and checked by the gate, that runs once if you accept it (« Clara wrote: », what will run, **Refuse** / **Yes, run it**). At most 3 calls per answer (was 5). A refused or expired question leaves a line in the conversation. A request answered after it expired is now refused, even before the hourly sweep settles it. Migration 0047 (two columns on approvals; mode lines, hidden tools and automation messages that named the old tools now name `ask`). **When you update:** a default mode file that names `ask_questions` or `ask_person` stops the server: write `ask`.
 
 **A Notifications tab on the web:** every notification of the last 90 days in one place, with an unread count shared by all your devices and a mark on what was written after reading outside content. Notifications that arrived while the page was closed no longer pop up as toasts. Migration 0046 (what already exists counts as read; notifications are now kept the full 90 days). New routes under `/v1/notifications`. No new setting.

@@ -8,7 +8,7 @@ function: DMs are ignored.
   Word, text, pictures); Clara's answer, and notes she writes in `notes/`, come back there.
 * Approval requests go to #approval with buttons: allow once and refuse once (#general
   says where to answer). The bot's token may answer every level but *destructive* (deletions, overwrites, merges):
-  those say to answer on the web or with clara-admin. The server enforces it, whatever the bot shows.
+  the server tells the bot nothing about those (no card, no line), and they are answered on the web or with clara-admin.
 * The event stream posts what the server routes (you choose each kind's channel on the web site, or switch it off; by
   default only Clara's `notify` calls in #notification, hook failures and alerts in #alerts). What was missed while the
   bot was away arrives when it reconnects. With a server that names no channel, the category's default applies.
@@ -90,6 +90,7 @@ __all__ = [
 log = logging.getLogger("clara_discord")
 
 MAX_FILES = 4
+WAITING_ELSEWHERE = "⏳ Waiting for your answer on the web or another app."
 MAX_FILE_BYTES = 25_000_000
 MAX_TOTAL_BYTES = 34_000_000  # what Clara takes for one message in all
 VOICE_BYTES, VOICE_SECONDS = (
@@ -130,6 +131,7 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
         self.channels: dict[str, discord.TextChannel] = {}  # general, notification, approval, alerts
         self.guild_id: int | None = None
         self.asked: dict[int, discord.Message] = {}  # approval id -> its message in #approval
+        self.elsewhere: set[int] = set()  # channels that say Clara waits for an answer given elsewhere
         self.answering: set[str] = set()  # conversations an answer is being written in
         self.finished: dict[
             str, dict
@@ -528,6 +530,7 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
         conversation = body.get("conversation")
         if conversation:
             self.answering.add(conversation)
+        notice: discord.Message | None = None  # the line this answer put in the channel, gone when its wait is over
         try:
             async with channel.typing():
                 stream = (
@@ -545,6 +548,14 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
                             await channel.send(
                                 f"🔐 Waiting for your answer in <#{self.settings.channels['approval']}>."
                             )
+                    elif kind == "waiting_elsewhere":
+                        if event["on"] and channel.id not in self.elsewhere:  # one line, however many messages wait
+                            self.elsewhere.add(channel.id)
+                            notice = await channel.send(WAITING_ELSEWHERE)
+                        elif not event["on"] and notice is not None:
+                            await self.delete_own(notice)
+                            self.elsewhere.discard(channel.id)
+                            notice = None
                     elif kind == "present":
                         ref = event.get("ref") or event.get("path")
                         if ref and ref not in presented:
@@ -562,6 +573,9 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
                 reply = "" if mirrored else "⚠️ The answer was finished before I could follow it: read it in Clara."
         finally:
             self.answering.discard(conversation)
+            if notice is not None:
+                self.elsewhere.discard(channel.id)
+                await self.delete_own(notice)
         if mirrored and reply.startswith("⚠️"):
             await channel.send(reply[:LIMIT])
         elif not mirrored:

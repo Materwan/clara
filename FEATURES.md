@@ -242,7 +242,7 @@ channels, each named by its id. It has **no direct-message function**: a DM to t
   | Channel | What |
   | --- | --- |
   | `#general` | Notices and where to answer: a line saying where to answer when she waits for an approval; `/new` opens a conversation in the Conversations forum |
-  | `#approval` | Approval requests (not a local-only conversation's), with buttons: Allow once, Refuse once. A request too long for one Discord message (2,000 characters, counted in UTF-16 units as Discord counts them) is posted with its reason first, the start of its text and « Too long to show whole here… answer on the web site », and its **Allow once** is disabled (Refuse once still works); the server refuses an allow from a `discord` token for such a request too (403). The token's default approval scope is `safe`: Discord may answer everything except destructive actions, which stay with the web site and the terminals. Only the requests that wait stay: a request that is answered or expires is deleted from the channel |
+  | `#approval` | Approval requests (not a local-only conversation's), with buttons: Allow once, Refuse once. A request too long for one Discord message (2,000 characters, counted in UTF-16 units as Discord counts them) is posted with its reason first, the start of its text and « Too long to show whole here… answer on the web site », and its **Allow once** is disabled (Refuse once still works); the server refuses an allow from a `discord` token for such a request too (403). The token's default approval scope is `safe`: Discord may answer everything except destructive actions, which stay with the web site and the terminals: **the bot is told nothing about a request its token may not answer** (no card, no request line). While an answer in Discord waits on such a request, one line in its channel says « ⏳ Waiting for your answer on the web or another app. », with nothing about the request, and goes when the wait ends. A question of `ask` with an action has the web card's order (« Clara wrote: » quoted, « What will run: », the call and its arguments, « Why it asks: », a « read outside content » mark) and the buttons **Refuse** / **Yes, run it**. Only the requests that wait stay: a request that is answered or expires is deleted from the channel |
   | `#notification` | What Clara sends with her `notify` tool (by default: see below) |
   | `#alerts` | Alerts, and by default the failed runs of automations an event started. An alert whose problem is over is deleted from the channel; the Admin page lists the alerts that last |
 
@@ -1708,7 +1708,10 @@ a comment. It writes nothing: you read it and install it (docs/OPERATIONS.md).
   outside content since: the mode's `(if tainted)` verdict applies (a `refuse` still refuses), a file it writes is marked, a fact
   it saves waits for your confirmation. A tool that brings outside content in taints the conversation for good.
 - **Who may answer:** each token has an approval scope: `all`, `safe` (everything except destructive actions) or
-  `none`. Defaults: web, terminal and console `all`; Discord `safe`; scripts `none`.
+  `none`. Defaults: web, terminal and console `all`; Discord `safe`; scripts `none`. **A token that may not answer a request
+  is told nothing about it** (no event, nothing in a chat stream or in `POST /v1/chat`'s `approvals`, not listed by
+  `GET /v1/approvals`, the conversation or its sub agents, not counted in the status). A streamed turn that waits on such a
+  request (a `keep_running` answer, or one queued behind it) sends it only `waiting_elsewhere` (`on: true`, later `on: false`).
 - One conversation may have 10 requests waiting at once.
 - **Approve all next** (a button on the approval cards of a chat in the web site). It allows the request on the card and
   then answers « allow once » for you to the next calls of the same tool in that conversation that would ask, without a card, for
@@ -2378,7 +2381,7 @@ handler (a mode in a request, a trusted source, the kind of token).
 | `PUT /v1/conversations/{conversation_id}/mode` | Its own mode (`null`: follow); in an automation's conversation the mode's packs are switched on at once, in a chat or a sub agent's none (scope `all` only) |
 | `PUT /v1/projects/{project_id}/mode` | The mode the project's conversations follow (`null`: the default mode; scope `all` only) |
 | `PUT /v1/automations/{automation_id}/mode` | The mode of an automation's runs (`null`: its project's, else the default mode; scope `all` only) |
-| `GET /v1/approvals` | Approval requests (by status); the requests of a web chat's folder that name a hidden or ignored file are listed for web tokens only; a local-only request is not listed for the Discord token |
+| `GET /v1/approvals` | Approval requests (by status); the requests of a web chat's folder that name a hidden or ignored file are listed for web tokens only; a local-only request is not listed for the Discord token; a request the token may not answer is not listed for it |
 | `POST /v1/approvals/{approval_id}/decide` | Answer one |
 | `POST /v1/approvals/{approval_id}/grant` | **Approve all next** on a waiting request: allow it, and the next calls of its tool that would ask in its conversation, for `approve_all_minutes` (web tokens only; no body) |
 | `GET /v1/conversations/{conversation_id}/grants` | The grants on, with calls used and time left, and the ones that ended since the last time the page asked |

@@ -465,14 +465,9 @@ What the owner decided:
   tainted (shown only; a tainted turn already asks).
 - **Booked calls and asks with an action stay two mechanisms:** a booked call keeps its date and its own rule (`BOOKED_NEVER`, `packs/deferred.py`).
   `ask`, `ask_person`, `ask_questions` and `qcm` stay out of booked calls.
-- **Deleting a mail can be accepted from Discord and the phone**, with a confirmation on that device. This lifts the rule that a
-  destructive request is answered only on the web site or in a terminal, for mail deletions only.
 
 What I corrected or added to the owner's plan:
 
-- **The Discord exception is a reversal.** It contradicts `docs/DECISIONS.md` (the mail trash row) and `src/clara/auth/tokens.py` (the
-  `approvals` scopes). Building it needs a new decision row and an update of `FEATURES.md`; the scope is mail deletions, not every
-  destructive action.
 - **The message is not authority:** what is authorised is the frozen call. A rewritten message is not detected. The reason shown on the
   card is the gate's own text (`src/clara/gate/approvals.py`), never the model's.
 - **A message from the model may mislead** (it may have read hostile content). It is shown under a label that says Clara wrote it.
@@ -489,8 +484,10 @@ Left for the implementation (the owner asked to be shown a proposal and to appro
 
 - ~~The design of the card on the web, and the server~~ Done 2026-12-30 on `feat/ask-tool` (not merged; migration 0047;
   `docs/DECISIONS.md`, « One question tool »).
-- **Still to do:** the card in Discord, the Android app and the desktop island (today: an ordinary approval, without the
-  message), and accepting a mail deletion from Discord and the phone with a confirmation (needs its own decision row).
+- ~~The card in Discord~~ Done 2026-12-30 on `feat/ask-discord` (not merged; `docs/DECISIONS.md`, « One question tool »): no
+  mail-deletion exception, and a surface is asked only if its token may answer.
+- **Still to do:** the card in the Android app and the desktop island (`clara-companion`; today: an ordinary approval, without
+  the message).
 - The move of `panel/asks.py`, `panel/forms.py` and `panel/quizzes.py` named in « The code's structure » (the `qcm` and `ask_questions`
   stores).
 

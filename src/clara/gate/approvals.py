@@ -391,6 +391,10 @@ class Approvals:
         self._waiters[approval_id] = asyncio.get_running_loop().create_future()
         self._held.setdefault(turn_id, set()).add(approval_id)
 
+    def held(self, turn_id: str) -> builtins.list[int]:
+        """The requests that turn still waits for."""
+        return sorted(self._held.get(turn_id, ()))
+
     def release(self, turn_id: str) -> None:
         """The turn ended (or was cancelled) and lets go of its requests. An answer it did not take is carried out
         here, so a request that was allowed is never left approved and unrun."""

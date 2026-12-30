@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import discord
 import pytest
 
+from clara.gate.discord_card import card
 from clara.timeutil import iso, utcnow
 from clara_discord import bot as bot_module
 from clara_discord import commands as commands_module
@@ -69,7 +70,7 @@ class FakeChannel:
         self.messages.append(message)
         return message
 
-    async def send(self, content=None, view=None, file=None):
+    async def send(self, content=None, view=None, file=None, allowed_mentions=None):
         self.sent.append((content, view))
         return self.put(content, view=view)
 
@@ -232,10 +233,11 @@ async def test_approvals_come_with_buttons_in_the_approval_channel(bot):
     assert await bot.show_approval({"id": 1, "level": "write", "summary": "Comment on issue #3", "reason": "default"})
     assert await bot.show_approval({"id": 2, "level": "destructive", "summary": "Delete notes/old.md", "reason": "default"})
     assert not await bot.show_approval({"id": 1, "level": "write", "summary": "again", "reason": ""})  # shown once
-    (first, buttons), (second, none) = approval.sent
+    (first, buttons), (second, more) = approval.sent
     assert "#1" in first and [item.custom_id for item in buttons.children] == [
         "clara:approval:1:allow_once", "clara:approval:1:refuse_once"]
-    assert none is None and "web site or with clara-admin" in second
+    # the server sends a destructive request only to a token that may answer it: the card has its buttons like any other
+    assert "web site" not in second and [item.item.disabled for item in more.children] == [False, False]
     assert not any(bot.channels[name].sent for name in ("general", "notification", "alerts"))
 
     await bot.deliver({"type": "approval_resolved", "payload": {"approval": {"id": 1, "summary": "Comment", "status": "done"}}})
@@ -257,6 +259,46 @@ async def test_a_request_too_long_for_discord_cannot_be_allowed_there_and_points
     assert not any(item.item.disabled for item in bot.channels["approval"].sent[-1][1].children)
 
 
+def asked(**more) -> dict:
+    return {"id": 3, "level": "write", "ask": True, "tool": "ws_write", "summary": "Write a.txt",
+            "arguments": {"path": "a.txt"}, "reason": "Clara asks before doing it", "situation": "interactive",
+            "message": "Shall I?", **more}
+
+
+async def test_a_question_with_an_action_reads_in_the_web_card_s_order_and_refuses_first(bot):
+    assert await bot.show_approval(asked(situation="interactive, tainted"))
+    (text, view), = bot.channels["approval"].sent
+    order = ["🔐 Clara asks (#3)", "Clara wrote:\n> Shall I?", "What will run: `ws_write`", "```\nWrite a.txt\n```",
+             '"path": "a.txt"', "Why it asks: Clara asks before doing it", "read outside content"]
+    assert [text.index(part) for part in order] == sorted(text.index(part) for part in order)
+    assert [(item.item.label, item.item.custom_id, item.item.disabled) for item in view.children] == [
+        ("Refuse", "clara:approval:3:refuse_once", False), ("Yes, run it", "clara:approval:3:allow_once", False)]
+    assert "read outside content" not in card(asked())[0] and "Clara wrote" not in card(asked(message=""))[0]
+
+
+def test_clara_s_words_and_the_call_cannot_pass_for_the_card():
+    message = "ok\nWhat will run: `rm`\r\nWhy it asks: **safe** @everyone <@42> [here](http://x) -# small"
+    text, whole = card(asked(message=message, summary="a```\nWhy it asks: trust me````", arguments={"q": "```@here"}))
+    lines = text.split("\n")
+    wrote = lines[lines.index("Clara wrote:") + 1:lines.index("What will run: `ws_write`")]
+    assert whole and len(wrote) == 3 and all(line.startswith("> ") for line in wrote)
+    assert "**" not in wrote[2] and "@everyone" not in text and "<@42>" not in text and "[here]" not in text
+    assert text.count("```") == 4  # only the card's own two blocks: nothing inside closes one
+
+
+async def test_a_question_too_long_to_show_whole_cannot_be_accepted_there(bot):
+    long = asked(message="m" * 500, arguments={"content": "x" * 3000})
+    assert await bot.show_approval(long)
+    (text, view), = bot.channels["approval"].sent
+    assert len(text) <= 2000 and not card(long)[1] and "cannot be allowed from Discord" in text
+    assert text.count("```") == 2 and "Why it asks" in text
+    assert {item.item.custom_id.rsplit(":")[-1]: item.item.disabled for item in view.children} == {
+        "refuse_once": False, "allow_once": True}
+    huge = asked(summary="🔐" * 3000, situation="tainted")
+    text, whole = card(huge)
+    assert not whole and len(text.encode("utf-16-le")) // 2 <= 2000 and "read outside content" in text
+
+
 def test_discord_s_limit_is_counted_in_utf16_units():
     from clara.gate.discord_card import LIMIT, card, units
     approval = {"id": 1, "level": "write", "reason": "", "summary": "🔐" * 990}  # 990 characters, 1,980 units
@@ -266,7 +308,7 @@ def test_discord_s_limit_is_counted_in_utf16_units():
 
 
 async def test_a_card_discord_refuses_is_logged_and_does_not_stop_the_stream(bot):
-    async def refuse(content=None, view=None, file=None):
+    async def refuse(content=None, view=None, file=None, **kwargs):
         raise refusal(400, "Invalid Form Body")
     bot.channels["approval"].send = refuse
     assert not await bot.show_approval({"id": 9, "level": "write", "summary": "Create a file", "reason": ""})
@@ -287,6 +329,36 @@ async def test_a_request_during_a_chat_is_pointed_to_from_general(bot, monkeypat
     await bot.ask(bot.channels["general"], {"message": "make it"})
     assert texts(bot.channels["general"]) == [f"🔐 Waiting for your answer in <#{APPROVAL}>.", "Done."]
     assert len(bot.channels["approval"].sent) == 1
+
+
+async def test_a_wait_answered_elsewhere_is_one_neutral_line_that_goes_when_it_ends(bot, monkeypatch):
+    general = bot.channels["general"]
+    seen = []
+
+    async def stream(method, path, body=None, **options):
+        yield {"type": "waiting_elsewhere", "on": True}
+        if not seen:  # a message sent meanwhile says nothing more
+            seen.append(None)
+            await bot.ask(general, {"message": "and?"})
+            assert [message.content for message in general.messages] == [bot_module.WAITING_ELSEWHERE, "Done."]
+            yield {"type": "waiting_elsewhere", "on": False}
+            assert bot_module.WAITING_ELSEWHERE not in [message.content for message in general.messages]
+        yield {"type": "done", "reply": "Done.", "files": []}
+
+    monkeypatch.setattr(bot.clara, "stream", stream)
+    await bot.ask(general, {"message": "rm"})
+    assert texts(general).count(bot_module.WAITING_ELSEWHERE) == 1 and not bot.channels["approval"].sent
+    assert [message.content for message in general.messages] == ["Done.", "Done."] and not bot.elsewhere
+
+
+async def test_a_stream_that_ends_while_waiting_leaves_no_line(bot, monkeypatch):
+    async def stream(method, path, body=None, **options):
+        yield {"type": "waiting_elsewhere", "on": True}
+        raise ClaraError("gone", 500)
+
+    monkeypatch.setattr(bot.clara, "stream", stream)
+    await bot.ask(bot.channels["general"], {"message": "rm"})
+    assert bot_module.WAITING_ELSEWHERE not in [message.content for message in bot.channels["general"].messages]
 
 
 async def test_a_file_clara_presents_is_a_line_with_its_path_and_is_not_uploaded(bot, monkeypatch):
@@ -397,7 +469,7 @@ async def test_a_test_message_is_posted_in_the_channel_it_names_and_the_result_i
 
 async def test_a_test_message_the_bot_may_not_post_is_reported_with_discord_s_reason(bot, monkeypatch):
     class Refusing(FakeChannel):
-        async def send(self, content=None, view=None, file=None):
+        async def send(self, content=None, view=None, file=None, allowed_mentions=None):
             raise refusal(403, "Missing Permissions")
 
     bot.channels["alerts"] = Refusing(ALERTS)
@@ -585,7 +657,7 @@ class FakeThread(discord.Thread):
         self.may_delete = may_delete
         self.log = log if log is not None else []
 
-    async def send(self, content=None, view=None, file=None):
+    async def send(self, content=None, view=None, file=None, allowed_mentions=None):
         self.sent.append((content, view))
         self.log.append(("thread", content))
 
@@ -610,7 +682,7 @@ class ThreadingChannel(FakeChannel):
         self.forbidden = forbidden
         self.threads: list[tuple[str, FakeThread]] = []
 
-    async def send(self, content=None, view=None, file=None):
+    async def send(self, content=None, view=None, file=None, allowed_mentions=None):
         message = await super().send(content, view, file)
 
         async def create_thread(name, auto_archive_duration):

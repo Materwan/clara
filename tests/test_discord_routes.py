@@ -108,8 +108,9 @@ async def test_the_bot_is_told_the_channel_of_each_event_and_other_clients_are_n
     services.events.publish("reminder", "Reminder", "Call", source="reminders")
     services.events.publish("notification", "New email", "x: y", source="mail")
     services.events.publish("alert", "Disk", "full")
-    services.events.publish("approval", "Needs you", "x")
-    services.events.publish("approval_resolved", "Request settled", "x: allowed")
+    for level in ("write", "destructive"):  # the bot's token may not answer a destructive one: it is told nothing
+        services.events.publish("approval", "Needs you", "x", payload={"approval": {"level": level}})
+        services.events.publish("approval_resolved", "Request settled", "x: allowed", payload={"approval": {"level": level}})
     told = await stream_as(client, services, bot)
     assert [(event["type"], event.get("channel")) for event in told] == [
         ("reminder", "off"), ("notification", "off"), ("alert", "alerts"), ("approval", None),

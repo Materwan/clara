@@ -47,6 +47,7 @@ from collections.abc import AsyncIterator
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from ..auth.tokens import TokenInfo
 from ..errors import WorkspaceError
 from ..gate.actions import Action
 from ..gate.approvals import resume_message
@@ -123,7 +124,7 @@ class SubAgents:
                 found.update(restrict(parent))
         return found
 
-    async def listing(self, parent_id: str) -> list[dict]:
+    async def listing(self, parent_id: str, token: TokenInfo) -> list[dict]:
         """The sub agents of a conversation, newest first, as the side panel of the web site draws them: the state (`running` while a task
         is working, whoever sent it), the start of the last report, the requests waiting for the person, and the files and notes written."""
         s = self.s
@@ -135,7 +136,7 @@ class SubAgents:
         written = await asyncio.gather(*(self._written(row["id"]) for row in rows))
         found = []
         for row, count in zip(rows, written, strict=True):
-            asking = s.approvals.waiting(row["id"])
+            asking = [item for item in s.approvals.waiting(row["id"]) if token.may_answer(item.level)]
             found.append(
                 {
                     "id": row["id"],
