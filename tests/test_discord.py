@@ -318,19 +318,26 @@ async def test_a_file_presented_with_no_words_is_not_called_no_answer(bot, monke
 # ----------------------------------------------------------------------
 # Events: each kind to its own channel
 # ----------------------------------------------------------------------
-async def test_events_go_to_the_channel_of_their_kind(bot):
+async def test_without_a_word_from_the_server_only_the_default_categories_are_posted(bot):
     await bot.deliver({"type": "reminder", "title": "Reminder", "text": "Call the plumber"})
     await bot.deliver({"type": "alert", "title": "The disk is nearly full", "text": "91% used."})
     await bot.deliver({"type": "notification", "title": "Answer ready", "text": "Your summary is done."})
+    await bot.deliver({"type": "notification", "title": "Money", "text": "A mail about money.", "source": "clara"})
     await bot.deliver({"type": "task", "title": "Task: taxes", "text": "Due tomorrow."})
     await bot.deliver({"type": "schedule", "title": "Scheduled task: news", "text": "Three items."})
+    await bot.deliver({"type": "schedule", "title": "Automation: bill", "text": "Broke.", "source": "triggers",
+                       "payload": {"status": "failed"}})
     await bot.deliver({"type": "update", "title": "Updated to v1.2.0", "text": "The new release is running."})
     await bot.deliver({"type": "server", "state": "running"})  # logged, not sent
-    assert texts(bot.channels["alerts"]) == ["⚠️ **The disk is nearly full**\n91% used."]
-    assert texts(bot.channels["notification"]) == [
-        "⏰ Call the plumber", "🔔 **Answer ready**\nYour summary is done.", "📋 **Task: taxes**\nDue tomorrow.",
-        "🗓 **Scheduled task: news**\nThree items.", "⬆️ **Updated to v1.2.0**\nThe new release is running."]
+    assert texts(bot.channels["alerts"]) == ["⚠️ **The disk is nearly full**\n91% used.", "🗓 **Automation: bill**\nBroke."]
+    assert texts(bot.channels["notification"]) == ["🔔 **Money**\nA mail about money."]
     assert not bot.channels["general"].sent and not bot.channels["approval"].sent
+
+
+async def test_a_notification_written_after_outside_content_is_marked_before_its_words(bot):
+    await bot.deliver({"type": "notification", "title": "Money", "text": "Pay now.", "source": "clara",
+                       "payload": {"tainted": True}})
+    assert texts(bot.channels["notification"]) == [f"🔔 **Money**\n{delivery_module.TAINTED_MARK}\nPay now."]
 
 
 # ----------------------------------------------------------------------
@@ -350,8 +357,8 @@ async def test_the_channel_the_server_names_wins_and_off_posts_nothing(bot):
 @pytest.mark.parametrize("told", ["approval", "elsewhere", "", None, 7, ["general"]])
 async def test_a_channel_the_bot_does_not_take_from_the_server_means_its_own_table(bot, told):
     """#approval carries only what waits for your answer, whatever a server says."""
-    await bot.deliver({"type": "reminder", "text": "Call", "channel": told})
-    assert texts(bot.channels["notification"]) == ["⏰ Call"]
+    await bot.deliver({"type": "notification", "text": "Call", "source": "clara", "channel": told})
+    assert texts(bot.channels["notification"]) == ["🔔 Call"]
     assert not bot.channels["approval"].sent and not bot.channels["general"].sent
 
 
@@ -412,7 +419,7 @@ async def test_a_stale_or_unaddressed_test_is_dropped_without_a_word(bot, monkey
 
 async def test_a_message_that_only_looks_like_a_test_is_posted_by_its_kind(bot):
     """Only the server's own test source means a test; the channel a notification names is still limited to three."""
-    await bot.deliver({"type": "notification", "source": "client:script", "title": "Hi", "text": "x", "channel": "approval"})
+    await bot.deliver({"type": "notification", "source": "clara", "title": "Hi", "text": "x", "channel": "approval"})
     assert texts(bot.channels["notification"]) == ["🔔 **Hi**\nx"] and not bot.channels["approval"].sent
 
 
@@ -718,11 +725,11 @@ def with_thread(bot, may_delete: bool = True) -> tuple[FakeThread, list]:
     return thread, order
 
 
-async def test_the_thread_is_deleted_and_general_says_where_the_recap_is(bot):
+async def test_the_thread_is_deleted_and_general_hears_no_summary(bot):
     thread, _ = with_thread(bot)
     bot.set_conversation("c-current")
     await bot.deliver(WRITTEN)
-    assert texts(bot.channels["general"]) == ["📓 **Récap écrit**\nLe récap du dimanche 18 octobre 2026 est écrit dans 1-daily/2026/2026-10-18.md."]
+    assert not bot.channels["general"].sent
     assert thread.deleted and bot.threads() == {} and bot.conversation() == "c-current"  # yours is left alone
 
 
@@ -745,7 +752,7 @@ async def test_when_the_recap_is_written_during_your_answer_the_answer_is_posted
 
     monkeypatch.setattr(bot, "clara", Clara())
     await bot.ask(thread, {"message": "voilà", "conversation": "c-checkin"}, remember=False)
-    assert [kind for kind, _ in order] == ["thread", "general", "deleted"]
+    assert [kind for kind, _ in order] == ["thread", "deleted"]
     assert order[0][1] == "C'est écrit dans la note." and bot.threads() == {} and not bot.finished and not bot.answering
 
 
@@ -753,14 +760,14 @@ async def test_a_thread_the_bot_may_not_delete_is_archived_and_still_answers(bot
     thread, _ = with_thread(bot, may_delete=False)
     await bot.deliver(WRITTEN)
     assert thread.archived and not thread.deleted and bot.threads() == {"777": "c-checkin"}  # a late answer still goes in
-    assert len(bot.channels["general"].sent) == 1
+    assert not bot.channels["general"].sent
 
 
 async def test_a_check_in_closed_without_your_answer_also_removes_its_thread(bot):
     thread, _ = with_thread(bot)
     await bot.deliver({**WRITTEN, "title": "Bilan clos sans réponse", "text": "Tu n'as pas répondu…",
                        "payload": {"conversation": "c-checkin", "stage": "closed"}})
-    assert thread.deleted and texts(bot.channels["general"])[0].startswith("📓 **Bilan clos sans réponse**")
+    assert thread.deleted and not bot.channels["general"].sent
 
 
 async def test_a_thread_already_gone_is_not_an_error(bot):
@@ -770,18 +777,18 @@ async def test_a_thread_already_gone_is_not_an_error(bot):
     bot.fetch_channel = fetch_channel
     bot.remember_thread(777, "c-checkin")
     await bot.deliver(WRITTEN)
-    assert bot.threads() == {} and len(bot.channels["general"].sent) == 1
+    assert bot.threads() == {} and not bot.channels["general"].sent
 
 
 async def test_a_check_in_that_became_the_current_chat_stops_being_it_once_written(bot):
     bot.set_conversation("c-checkin")  # the bot could not open a thread
     await bot.deliver(WRITTEN)
-    assert bot.conversation() is None and len(bot.channels["general"].sent) == 1
+    assert bot.conversation() is None and not bot.channels["general"].sent
 
 
-async def test_a_correction_after_the_thread_is_gone_only_says_where_the_recap_is(bot):
+async def test_a_correction_after_the_thread_is_gone_says_nothing(bot):
     await bot.deliver(WRITTEN)  # no thread known any more (the correction was asked on the web site)
-    assert len(bot.channels["general"].sent) == 1 and bot.threads() == {}
+    assert not bot.channels["general"].sent and bot.threads() == {}
 
 
 # ----------------------------------------------------------------------
@@ -945,7 +952,7 @@ async def test_without_its_thread_a_forum_run_goes_where_it_went_before_and_stil
     await bot.deliver({**SAID, "conversation": "c-run", "payload": {"conversation": "c-run", "stage": "said", "forum": True}})
     assert texts(general)[2].startswith("📓 **Facture**")  # its answer is not lost
     await bot.deliver({**said_in_forum(stage="finished"), "title": "Bilan", "text": "Fini."})
-    assert texts(general)[-1] == "📓 **Bilan**\nFini." and bot.conversation() is None
+    assert not any("Fini." in line for line in texts(general)) and bot.conversation() is None  # its summary is not said
 
 
 def started(**more) -> dict:

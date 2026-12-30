@@ -7,6 +7,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 **What fills the context:** a click on « N % of the context » in the web chat opens the instructions, tools, skills, summary and messages of the last reply, each with its size. Migration 0045 (conversations keep that split; it shows from the next reply). No new setting.
 
+**Discord now shows only what you asked for.** By default `#notification` receives only Clara's `notify` calls; failed hook runs go to `#alerts`; reminders, tasks, automation results, mail, booked calls, answers, updates and run summaries in `#general` are no longer posted (switch a category back on on the Admin page; a choice you had saved is kept). `notify` can target `phone` and `island`, is cut to a short gist, and is marked when written after outside content. No migration, no new setting.
+
 ## v1.10.0 — 26/12/2026
 
 **Outside content is followed further, every write route declares who may call it, and the code is split and layered.**

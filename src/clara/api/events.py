@@ -21,14 +21,20 @@ from typing import Literal
 from fastapi import APIRouter, Header, Query, Request
 from pydantic import BaseModel, Field
 
-from ..events import KINDS
-from ..events.routing import route
+from ..events import KINDS, Event
+from ..events.routing import category_of, route
 from .common import ApiError, caller, event_stream, needs, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["events"])
 
 NOTIFICATIONS_PER_MINUTE = 10
 _sent: deque[float] = deque()
+
+
+def described(event: Event) -> dict:
+    """An event as a client reads it, with its category (none for approvals, questions and server states)."""
+    category = category_of(event.kind, event.source, event.payload)
+    return event.describe() if category is None else {**event.describe(), "category": category}
 
 
 @router.get("/events/stream")
@@ -46,8 +52,8 @@ async def stream(
 
     async def events() -> AsyncIterator[dict]:
         yield {"type": "server", "state": s.lifecycle.state, "boot": s.boot_id}
-        async for event in s.events.listen(who.token.id, who.client, start):
-            item = {**event.describe(), "_id": event.id}
+        async for event in s.events.listen(who.token.id, who.client, start, who.name):
+            item = {**described(event), "_id": event.id}
             if (
                 who.client == "discord"
             ):  # the channel is told at delivery, so a change of routes applies to a stream already open
@@ -78,8 +84,8 @@ def recent(request: Request, limit: int = Query(100, ge=1, le=500), kinds: str =
         raise ApiError(422, f"Unknown kinds: {', '.join(sorted(unknown))}.")
     who = caller(request)
     s = services(request)
-    found = [event for event in s.events.recent(limit, wanted) if event.for_client(who.client)]
-    return {"events": [event.describe() for event in found], "cursor": s.events.cursor(who.token.id)}
+    found = [event for event in s.events.recent(limit, wanted) if event.for_client(who.client, who.name)]
+    return {"events": [described(event) for event in found], "cursor": s.events.cursor(who.token.id)}
 
 
 class Ack(BaseModel):

@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from clara.events import KINDS
-from clara.events.routing import BY_ID, CATEGORIES, CHANNELS, CHOICES, category_of, check_routes
+from clara.events.routing import CATEGORIES, CHANNELS, CHOICES, category_of, check_routes
 from conftest import parse_sse
 
 
@@ -65,12 +65,9 @@ def test_every_message_the_bot_posts_has_a_category():
     assert all(category_of(kind, "x", {}) for kind in ICONS)
 
 
-def test_the_defaults_are_what_the_bot_did_before():
-    from clara_discord.bot import ROUTES
-
-    for kind, channel in ROUTES.items():
-        assert BY_ID[category_of(kind, "x", {})].default == channel
-    assert [category.id for category in CATEGORIES if category.default != "notification"] == ["alerts"]
+def test_by_default_only_what_was_asked_for_and_what_needs_you_reaches_discord():
+    on = {category.id: category.default for category in CATEGORIES if category.default != "off"}
+    assert on == {"clara_notices": "notification", "hook_failures": "alerts", "alerts": "alerts"}
     assert [category.id for category in CATEGORIES if not category.can_be_off] == ["alerts"]
 
 
@@ -79,7 +76,7 @@ def test_the_defaults_are_what_the_bot_did_before():
 # ----------------------------------------------------------------------
 def test_routes_keep_only_what_differs_from_the_default(services):
     saved = services.runtime.set("discord_routes", {"mail": "general", "tasks": "notification", "alerts": "alerts", "answers": "off"})
-    assert saved == {"answers": "off", "mail": "general"}
+    assert saved == {"mail": "general", "tasks": "notification"}
     assert services.runtime.get("discord_routes") == saved
     services.runtime.reset("discord_routes")
     assert services.runtime.get("discord_routes") == {}
@@ -115,7 +112,7 @@ async def test_the_bot_is_told_the_channel_of_each_event_and_other_clients_are_n
     services.events.publish("approval_resolved", "Request settled", "x: allowed")
     told = await stream_as(client, services, bot)
     assert [(event["type"], event.get("channel")) for event in told] == [
-        ("reminder", "notification"), ("notification", "notification"), ("alert", "alerts"), ("approval", None),
+        ("reminder", "off"), ("notification", "off"), ("alert", "alerts"), ("approval", None),
         ("approval_resolved", None)]
     assert all("channel" not in event for event in await stream_as(client, services, {"Authorization": f"Bearer {token}"}))
 
@@ -126,10 +123,12 @@ async def test_a_change_of_routes_applies_to_the_next_event(client, services, bo
     services.events.publish("notification", "New email", "x: y", source="mail")
     services.events.publish("notification", "Other", "z", source="clara")
     assert [event["channel"] for event in await stream_as(client, services, bot)] == ["off", "general", "notification"]
+    seen = await stream_as(client, services, bot)
+    assert [event["category"] for event in seen] == ["reminders", "mail", "clara_notices"]
 
 
 async def test_hook_results_and_failures_can_go_to_different_channels(client, services, bot):
-    services.runtime.set("discord_routes", {"hook_failures": "alerts"})
+    services.runtime.set("discord_routes", {"hook_results": "notification"})
     services.events.publish("schedule", "Hook: invoices", "done", payload={"status": "ok"}, source="triggers")
     services.events.publish("schedule", "Hook: invoices", "broke", payload={"status": "failed"}, source="triggers")
     assert [event["channel"] for event in await stream_as(client, services, bot)] == ["notification", "alerts"]
@@ -144,7 +143,8 @@ async def test_the_page_before_the_bot_has_ever_been_seen(client, services, bot)
     assert [channel["id"] for channel in page["channels"]] == list(CHANNELS)
     assert not any(channel["known"] for channel in page["channels"])
     assert [(item["id"], item["channel"]) for item in page["categories"]][-1] == ("alerts", "alerts")
-    assert {item["channel"] for item in page["categories"][:-1]} == {"notification"}
+    chosen = {item["id"]: item["channel"] for item in page["categories"]}
+    assert {name for name, channel in chosen.items() if channel != "off"} == {"clara_notices", "hook_failures", "alerts"}
     assert page["choices"] == list(CHOICES)
 
 
@@ -203,9 +203,9 @@ async def test_the_page_says_what_each_channel_receives_now(client, services):
     by_id = {channel["id"]: channel["carries"] for channel in page["channels"]}
     assert "new mail" in by_id["general"] and "your conversation" in by_id["general"]
     assert "new mail" not in by_id["notification"] and "reminders" not in str(by_id)
-    assert by_id["approval"] == ["approval requests, with buttons"] and by_id["alerts"] == ["alerts"]
+    assert by_id["approval"] == ["approval requests, with buttons"] and by_id["alerts"] == ["hook failures", "alerts"]
     chosen = {item["id"]: item["channel"] for item in page["categories"]}
-    assert chosen["mail"] == "general" and chosen["reminders"] == "off" and chosen["tasks"] == "notification"
+    assert chosen["mail"] == "general" and chosen["reminders"] == "off" and chosen["tasks"] == "off"
 
 
 async def test_the_routes_are_changed_through_the_settings_and_refused_when_wrong(client, services):
@@ -241,7 +241,7 @@ async def test_the_test_goes_where_it_says_whatever_the_routes_say(client, servi
     reply = await client.post("/v1/admin/discord/test", json={"channel": "alerts"})
     told = [item for item in await stream_as(client, services, bot) if item["type"] != "alert_resolved"]
     assert [item["channel"] for item in told] == ["alerts"]
-    assert services.events.get(reply.json()["event"]).text == "This is #alerts. It receives: nothing at the moment."  # alerts moved to #general
+    assert services.events.get(reply.json()["event"]).text == "This is #alerts. It receives: hook failures."  # alerts moved to #general
 
 
 async def test_a_message_that_is_not_a_test_cannot_choose_its_channel(client, services, bot):
@@ -250,7 +250,7 @@ async def test_a_message_that_is_not_a_test_cannot_choose_its_channel(client, se
     event = services.events.recent(1, ["notification"])[0]
     assert event.source.startswith("client:")
     services.events.publish("notification", "Forged", "x", payload={"discord_test": "approval"}, source="client:evil")
-    assert [item["channel"] for item in await stream_as(client, services, bot)] == ["notification", "notification"]
+    assert [item["channel"] for item in await stream_as(client, services, bot)] == ["off", "off"]
 
 
 async def test_a_wrong_channel_is_refused(client, services, bot):

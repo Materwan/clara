@@ -3,7 +3,8 @@
 The Discord bot has four channels (found by id in its own settings). Approval requests always go to `#approval` (the
 buttons are there) and the questions of scheduled runs to `#general` (their threads are there). Every other message
 belongs to a *category*, and you choose its channel in the web site: `#notification`, `#general`, `#alerts`, or off
-(Discord stays silent; the web site and the other clients still get it). `#approval` is not a choice, so whatever is
+(Discord stays silent; the web site and the other clients still get it). By default only Clara's `notify` calls
+(`#notification`), hook failures and alerts (`#alerts`) are on. `#approval` is not a choice, so whatever is
 there is waiting for your answer, and alerts cannot be switched off.
 
 The server works out the channel when it sends an event to the bot (`channel`), so the bot holds no table of its own
@@ -29,7 +30,7 @@ class Category:
     id: str
     label: str
     about: str
-    default: str = "notification"
+    default: str = OFF  # only what you asked for reaches Discord by default
     can_be_off: bool = True
 
 
@@ -43,10 +44,15 @@ CATEGORIES = (
         "A schedule or a hook that delivers to Discord began a run: the link of its forum thread.",
     ),
     Category("hook_results", "Hook results", "A hook's run ended well (its summary)."),
-    Category("hook_failures", "Hook failures", "A hook's run failed, or was cut short."),
+    Category("hook_failures", "Hook failures", "A hook's run failed, or was cut short.", default="alerts"),
     Category("hook_notices", "Hook notices", "A hook that only notifies: a mail matched its conditions."),
     Category("mail", "New mail", "The inbox of a connected mailbox received a mail (the sender and the subject)."),
-    Category("clara_notices", "Clara's own notices", "Clara notified you herself, with her notify tool."),
+    Category(
+        "clara_notices",
+        "Clara's own notices",
+        "Clara notified you herself, with her notify tool.",
+        default="notification",
+    ),
     Category("booked_calls", "Booked calls", "A tool call Clara booked for later has run, or could not."),
     Category("answers", "Answer ready", "A long answer is finished."),
     Category("notifications", "Other notifications", "Scripts and other clients that notify you."),

@@ -156,7 +156,7 @@
           <select aria-label="Channel for {item.label}" value={item.channel} disabled={saving}
             onchange={(event) => save(overrides({ id: item.id, channel: event.currentTarget.value }))}>
             {#each data.choices as choice}<option value={choice}>#{choice}{choice === item.default ? ' (default)' : ''}</option>{/each}
-            {#if item.can_be_off}<option value="off">Off on Discord</option>{/if}
+            {#if item.can_be_off}<option value="off">Off on Discord{item.default === 'off' ? ' (default)' : ''}</option>{/if}
           </select>
         </div>
       {/each}

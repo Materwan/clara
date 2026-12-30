@@ -243,21 +243,24 @@ channels, each named by its id. It has **no direct-message function**: a DM to t
   | --- | --- |
   | `#general` | Notices and where to answer: a line saying where to answer when she waits for an approval; `/new` opens a conversation in the Conversations forum |
   | `#approval` | Approval requests (not a local-only conversation's), with buttons: Allow once, Refuse once. A request too long for one Discord message (2,000 characters, counted in UTF-16 units as Discord counts them) is posted with its reason first, the start of its text and « Too long to show whole here… answer on the web site », and its **Allow once** is disabled (Refuse once still works); the server refuses an allow from a `discord` token for such a request too (403). The token's default approval scope is `safe`: Discord may answer everything except destructive actions, which stay with the web site and the terminals. Only the requests that wait stay: a request that is answered or expires is deleted from the channel |
-  | `#notification` | Reminders, notifications, task reminders, automation summaries and update news (by default: see below) |
-  | `#alerts` | Alerts. An alert whose problem is over is deleted from the channel; the Admin page lists the alerts that last |
+  | `#notification` | What Clara sends with her `notify` tool (by default: see below) |
+  | `#alerts` | Alerts, and by default the failed runs of automations an event started. An alert whose problem is over is deleted from the channel; the Admin page lists the alerts that last |
 
 - **Which channel carries what (Admin page, Discord tab; runtime setting `discord_routes`):** approval requests always go
   to `#approval` (not a local-only conversation's: Discord is outside the machine) and the questions of the runs that are not in a forum thread to `#general` (the ones that do ask
   in their forum thread). Every other message belongs to one of fourteen
-  categories, each sent by default where the table above says: reminders, tasks, scheduled tasks (an automation's runs that a time started), automation started
+  categories: reminders, tasks, scheduled tasks (an automation's runs that a time started), automation started
   (`automation_started`), hook results (a run an event started that ended well), hook
   failures, hook notices (an automation that only notifies), new mail, Clara's own notices (her `notify` tool), booked calls (`booked_calls`), answer ready, other notifications
-  (scripts and other clients), updates (all to `#notification`) and alerts (to `#alerts`). You send a category to
+  (scripts and other clients), updates and alerts. By default only Clara's own notices (`#notification`), hook failures and
+  alerts (both `#alerts`) are on; every other category is off on Discord. A choice you saved before 2026-12-30 is kept;
+  a category you never changed takes the new default. You send a category to
   `#notification`, `#general` or `#alerts`, or switch it off (Discord stays silent; the web site and the other clients
   still get it). `#approval` is not a choice, so whatever is there waits for your answer, and alerts cannot be switched
   off. The page shows what each channel receives now. The server works out the channel when it sends an event to the
   bot (the event's `channel`), so a change applies to the next message and the bot holds no table of its own beyond the
-  fallback for a server that does not say. The page never sees or sets channel ids; they stay in the bot's settings.
+  category's default for a server that does not say. A `notify` written in a conversation that read outside content is
+  marked (« Written after reading outside content ») above its words. The page never sees or sets channel ids; they stay in the bot's settings.
 - **Clean channels:** the bot deletes its own messages that no longer help (never yours, and it needs no right to do
   it). The server decides nothing here but the facts it already publishes.
   - `#approval`: an `approval_resolved` event (a request answered, or expired) deletes its message. At start and then every
@@ -286,8 +289,8 @@ channels, each named by its id. It has **no direct-message function**: a DM to t
 - **A run of an automation with *Show in history* on** lives in **one forum thread**: its
   conversation, in its automation's forum, and nothing in `#general` (no message, no thread under one). The forum is made from
   **Show in history** (you may switch it off again, and the run then falls back to the way below); an automation that delivered
-  to Discord before schema version 32 (`discord` or `both`) had it switched on by the migration. When the run starts, the bot posts a line in `#notification`
-  (a routed category, **Automation started**: move it or switch it off on the Admin page) with the **link of the forum
+  to Discord before schema version 32 (`discord` or `both`) had it switched on by the migration. When the run starts, the bot can post a line
+  (a routed category, **Automation started**: off by default, switch it on on the Admin page) with the **link of the forum
   thread**; a notice the bot is too late for (15 minutes) is dropped, and one whose thread is not made in 10 seconds goes
   without the link. The run's questions, its reminder and its end are written in that thread, where you answer (it goes to
   the run's conversation as any message in a thread); the thread stays, as it is the conversation. The run's answer is
@@ -297,8 +300,8 @@ channels, each named by its id. It has **no direct-message function**: a DM to t
   when the run has the Discord thread pack; what you write in the thread goes to the run's conversation, whatever the current
   conversation is. Without a thread (no pack, or the bot may not open one) the run's conversation becomes the current
   one, until the run ends. A reminder is posted in the thread. **When the run ends** (it finishes, or it is closed because
-  you did not answer) the bot says so in `#general` (the run's summary, which for the daily note gives the note's path),
-  after the answer that finished it was posted, and **deletes the thread**; the conversation stays in Clara, and a
+  you did not answer) the bot says nothing in `#general` (no run summaries there; the web site shows how it ended) and,
+  after the answer that finished it was posted, **deletes the thread**; the conversation stays in Clara, and a
   correction is made there (the web site). A run can also open, write in and remove a thread by itself
   (`discord_thread`). The bot needs *Create Public Threads*, *Send Messages in Threads* and *Manage Threads* in `#general`
   (it logs what it lacks at start); without *Manage Threads* it archives the thread instead.
@@ -731,7 +734,8 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
     conversation is never deleted): the limits on the conversations its runs make. Empty (`null`) follows the runtime settings
     below; see *Retention* in section 13. Runs older than `CLARA_RETENTION_DAYS` are forgotten once they have no conversation.
   - **What a run tells you.** Every run sends the short notification (a `schedule` event, title `Automation: <name>`) to every
-    client, Discord's `#notification` included (a local-only automation: the web only); **announce** off keeps a good run quiet (a
+    client (a local-only automation: the web only); Discord shows it only if you switched its category on, except a failed
+    run an event started (`#alerts`); **announce** off keeps a good run quiet (a
     failed one always tells). **Show in history** (`in_history`, off at first) lists the automation's conversations in the web
     history as a group under its name, and makes its runs live in a **forum thread on Discord** with the run's **whole answer**,
     which you answer: the run is told its answer is a message you will answer, and may end with a proposal or a question. Your reply
@@ -837,7 +841,7 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
   yourself from any client or script (10 a minute).
 - **Events:** reminders, notifications, approval requests and their outcomes, alerts, server states, schedule and task
   news, and updates go to one event store with a read cursor per token. Each client gets what it missed when it comes
-  back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). The stream moves the cursor as it writes an event, unless the client asks with `?ack=client`: then it moves only when the client calls `POST /v1/events/ack` after showing the event, as the web site, `clara-chat` and the Discord bot do, so an event one of them could not show comes again (it may then be shown twice; the island and the phone do not ask yet). The bot drops an event Discord refuses three times for a reason that will not pass, so that later ones are not held back. A notification and what it reports (a reminder, a task's count, new mail, a run's outcome) are saved together or not at all. Event kinds: `reminder`, `notification`,
+  back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). Both give each routed event its `category` (the ids of `discord_routes`), and a `notify` written after outside content has `tainted: true` in its `payload`. The stream moves the cursor as it writes an event, unless the client asks with `?ack=client`: then it moves only when the client calls `POST /v1/events/ack` after showing the event, as the web site, `clara-chat` and the Discord bot do, so an event one of them could not show comes again (it may then be shown twice; the island and the phone do not ask yet). The bot drops an event Discord refuses three times for a reason that will not pass, so that later ones are not held back. A notification and what it reports (a reminder, a task's count, new mail, a run's outcome) are saved together or not at all. Event kinds: `reminder`, `notification`,
   `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts.
 - **On time:** the due loops sleep until the next due instant (30 s at most); something that fires more than
   `CLARA_LATE_ALERT_SECONDS` (300 s) late raises a `late:` alert.
@@ -1370,7 +1374,7 @@ script makes are one commit after the run, and any commit can be undone (`/undo`
   A reply keeps its thread (the headers and thread id).
 - **New-mail notifications:** off until `mail_notify` is on (Connections page). Every `CLARA_MAIL_POLL_SECONDS` (120) the
   inbox of each connected mailbox is looked at; the first look only notes where it stands. A message announces itself as
-  « sender: subject » (never the text) to every client, Discord's `#notification` included; more than four new messages
+  « sender: subject » (never the text) to every client (Discord only if you switch the New mail category on); more than four new messages
   at once make one notification with a count; `mail_notify_senders` keeps only senders containing one of its words.
   Mail that arrived while Clara was off is taken oldest first, 100 messages a round and 5 rounds a poll (a bigger
   backlog goes on at the next poll, from where this one stopped); the place only moves once a poll's messages were handled,
@@ -1714,7 +1718,7 @@ vault, no GitHub, Drive, Gmail, Moodle or Auriga connection, a pack that is off,
 | `remind` | Set a reminder (once, daily, weekly, monthly; for some clients) | memory / write |
 | `list_reminders` | Reminders to come | read |
 | `cancel_reminder` | Cancel a reminder | memory / write |
-| `notify` | Notify you now on your clients (3 per turn): a ping that needs no answer, in `#notification` on Discord | memory / write |
+| `notify` | Notify you now on your clients (3 per turn): a ping that needs no answer, in `#notification` on Discord. A short gist: title cut at 80 characters, text at 400. `targets`: `web`, `cli`, `console`, `discord`, `script`, and `phone` or `island` (the `script` token of that name); none: every client. After outside content it is marked, never asked first | memory / write |
 | `discord_forget` | What a deleted Discord thread or forum asks for, once you approve it: the conversation, or the project or automation with its conversations, or the main or incognito conversations. The model is never offered it, and the Discord token cannot approve it |
 | `discord_say` | Say something on Discord in `#general`, as a message you can answer: the conversation goes on there with your reply (3 per turn, 6,000 characters; not offered from Discord itself, in an incognito or a local-only conversation; refused when the bot is not connected) | discord / write |
 | `add_task` | Add a task or sub-task with reminders | memory / write |

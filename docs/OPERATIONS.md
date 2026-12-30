@@ -359,8 +359,8 @@ systemctl enable --now clara-discord
 and `CLARA_DISCORD_EXPECTED=true` in `/etc/clara/clara.env`, so its silence raises an alert.
 
 What goes where: your chat and Clara's answers in `#general` (the question of an automation's run too, with a thread for your answer); approval requests, with buttons, in `#approval`
-(`#general` says when one waits); reminders, task reminders, automation summaries, notifications and update news in
-`#notification`; alerts in `#alerts`. Keep the server to yourself: anyone in it reads those channels.
+(`#general` says when one waits); what Clara sends with `notify` in
+`#notification`; alerts and failed hook runs in `#alerts`. Everything else is off on Discord until you switch it on. Keep the server to yourself: anyone in it reads those channels.
 
 **Choosing the channels and checking the bot:** the Admin page's **Discord** tab shows whether the bot is connected (its
 last heartbeat, its name, whether the server started it), and for each of the four channels the name Discord gives it,
@@ -370,8 +370,8 @@ it needs the bot connected. Below, each of thirteen kinds of message (reminders,
 hook failures, hook notices, new mail, Clara's own notices, booked calls, answer ready, other notifications, updates,
 alerts) has a
 selector: `#notification`, `#general`, `#alerts`, or off on Discord. Nothing changes until you choose; a change applies to
-the next message. A common use: send *Hook failures* to `#alerts`, or switch *New mail* off on Discord and keep it on the
-web site. Approval requests and the questions of automation runs cannot be moved, and alerts cannot be switched off. The
+the next message. A common use: switch *Reminders* or *New mail* back on (the web
+site gets every kind whatever you choose). Approval requests and the questions of automation runs cannot be moved, and alerts cannot be switched off. The
 setting is `discord_routes`, which the Settings tab also shows as JSON.
 
 

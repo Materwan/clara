@@ -559,6 +559,11 @@ notification missed since its last acknowledgement on each load, as one toast ea
 already, with its targets (`timekeeping/tools.py`); the event store keeps 90 days (`events/store.py`). The owner wants Clara to send a
 notification only when asked, to any surface or several, and one place where every notification is listed.
 
+Done 2026-12-30 on `feat/notify-routing` (server and Discord, not merged; `docs/DECISIONS.md`, « Discord shows only what was
+asked for »): the new default channels, no run summaries in `#general`, the `phone` and `island` targets of `notify` (by token
+name), the 80/400 cap, the `tainted` flag and its Discord mark, `category` in the event API. Left: the web Notifications tab,
+the read state, no toasts for missed ones, the phone app's tab and ticks, the island, the mark on web and phone.
+
 What the owner decided:
 
 - **Importance is the request:** a call to `notify` is the signal, so there is no urgency level. When the owner asks Clara to tell

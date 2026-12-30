@@ -102,20 +102,20 @@
      22
     ],
     "context": {
-     "tokens": 6145,
+     "tokens": 6230,
      "window": 32768,
-     "percent": 18.8,
+     "percent": 19.0,
      "assumed": false,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6145,
+      "total": 6230,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 4663,
+       "tools": 4748,
        "instructions": 1296,
        "messages": 94
       },
@@ -295,7 +295,8 @@
       "targets": [],
       "source": "client:sandbox",
       "conversation": null,
-      "created_at": "2026-01-01T09:00:00+00:00"
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "notifications"
      },
      {
       "id": 7,
@@ -488,19 +489,7 @@
       "name": "",
       "missing": [],
       "carries": [
-       "reminders",
-       "tasks",
-       "scheduled tasks",
-       "automation started",
-       "hook results",
-       "hook failures",
-       "hook notices",
-       "new mail",
-       "clara's own notices",
-       "booked calls",
-       "answer ready",
-       "other notifications",
-       "updates"
+       "clara's own notices"
       ]
      },
      {
@@ -518,6 +507,7 @@
       "name": "",
       "missing": [],
       "carries": [
+       "hook failures",
        "alerts"
       ]
      }
@@ -536,64 +526,64 @@
       "id": "reminders",
       "label": "Reminders",
       "about": "A reminder you set has come due.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "tasks",
       "label": "Tasks",
       "about": "The reminders of a task on your to-do list.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "schedules",
       "label": "Scheduled tasks",
       "about": "What a scheduled task did, when it ends.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "automation_started",
       "label": "Automation started",
       "about": "A schedule or a hook that delivers to Discord began a run: the link of its forum thread.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "hook_results",
       "label": "Hook results",
       "about": "A hook's run ended well (its summary).",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "hook_failures",
       "label": "Hook failures",
       "about": "A hook's run failed, or was cut short.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "alerts",
+      "channel": "alerts",
       "can_be_off": true
      },
      {
       "id": "hook_notices",
       "label": "Hook notices",
       "about": "A hook that only notifies: a mail matched its conditions.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "mail",
       "label": "New mail",
       "about": "The inbox of a connected mailbox received a mail (the sender and the subject).",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
@@ -608,32 +598,32 @@
       "id": "booked_calls",
       "label": "Booked calls",
       "about": "A tool call Clara booked for later has run, or could not.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "answers",
       "label": "Answer ready",
       "about": "A long answer is finished.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "notifications",
       "label": "Other notifications",
       "about": "Scripts and other clients that notify you.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
       "id": "updates",
       "label": "Updates",
       "about": "Clara is updating, or has updated.",
-      "default": "notification",
-      "channel": "notification",
+      "default": "off",
+      "channel": "off",
       "can_be_off": true
      },
      {
@@ -2721,7 +2711,7 @@
      {
       "path": "notes",
       "kind": "dir",
-      "size": 4096,
+      "size": 60,
       "modified": 1767258000.0,
       "depth": 0
      },
@@ -2908,20 +2898,20 @@
      "conversation": "c0000000000000003",
      "summary": "",
      "messages": 6,
-     "tokens": 6602,
+     "tokens": 6687,
      "window": 32768,
      "assumed": false,
-     "percent": 20.1,
+     "percent": 20.4,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6602,
+      "total": 6687,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5044,
+       "tools": 5129,
        "instructions": 1296,
        "messages": 170
       },
@@ -3260,20 +3250,20 @@
      "conversation": "c0000000000000002",
      "summary": "",
      "messages": 15,
-     "tokens": 7916,
+     "tokens": 8002,
      "window": 32768,
      "assumed": false,
-     "percent": 24.2,
+     "percent": 24.4,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 7916,
+      "total": 8002,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5725,
+       "tools": 5811,
        "instructions": 1323,
        "messages": 776
       },
@@ -3561,20 +3551,20 @@
      "conversation": "c0000000000000004",
      "summary": "",
      "messages": 4,
-     "tokens": 6145,
+     "tokens": 6230,
      "window": 32768,
      "assumed": false,
-     "percent": 18.8,
+     "percent": 19.0,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6145,
+      "total": 6230,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 4663,
+       "tools": 4748,
        "instructions": 1296,
        "messages": 94
       },
@@ -3719,20 +3709,20 @@
      "conversation": "c0000000000000008",
      "summary": "",
      "messages": 4,
-     "tokens": 6500,
+     "tokens": 6585,
      "window": 32768,
      "assumed": false,
-     "percent": 19.8,
+     "percent": 20.1,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6500,
+      "total": 6585,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5083,
+       "tools": 5168,
        "instructions": 1296,
        "messages": 29
       },
@@ -10332,20 +10322,20 @@
     1
    ],
    "context": {
-    "tokens": 7822,
+    "tokens": 7908,
     "window": 32768,
-    "percent": 23.9,
+    "percent": 24.1,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 7822,
+     "total": 7908,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5725,
+      "tools": 5811,
       "instructions": 1296,
       "messages": 709
      },
@@ -10504,20 +10494,20 @@
     16
    ],
    "context": {
-    "tokens": 6602,
+    "tokens": 6687,
     "window": 32768,
-    "percent": 20.1,
+    "percent": 20.4,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 6602,
+     "total": 6687,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5044,
+      "tools": 5129,
       "instructions": 1296,
       "messages": 170
      },
@@ -10613,20 +10603,20 @@
     26
    ],
    "context": {
-    "tokens": 6500,
+    "tokens": 6585,
     "window": 32768,
-    "percent": 19.8,
+    "percent": 20.1,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 6500,
+     "total": 6585,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5083,
+      "tools": 5168,
       "instructions": 1296,
       "messages": 29
      },

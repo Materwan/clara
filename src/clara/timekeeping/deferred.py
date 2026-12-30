@@ -28,7 +28,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from ..db import Database
-from ..events import TARGETS, Events
+from ..events import NAMED_TARGETS, TARGETS, Events
 from ..gate.outside import plain
 from ..timeutil import iso, parse_iso, utcnow, zone
 from .clock import MomentError, local_text, read_moment, zone_of
@@ -49,7 +49,7 @@ RESULT_KEPT = 20_000
 NOTICE_SHOWN = 300
 ACTIVE = ("pending", "running", "held")
 PRIVATE_TARGETS = tuple(
-    target for target in TARGETS if target not in ("discord", "script")
+    target for target in TARGETS if target not in ("discord", "script", *NAMED_TARGETS)
 )  # a local-only call stays here
 STOPPED = "The server stopped while this ran: it may or may not have been done. Check before booking it again."
 

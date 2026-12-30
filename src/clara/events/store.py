@@ -37,7 +37,9 @@ CATCH_UP_PAGE = 500  # events read at once for a client that was away; it reads 
 MAX_TEXT = 2_000
 MAX_SAID = 6_000  # what an automation's answer may say in Discord's #general (an `ask` event): the bot splits it
 MAX_TITLE = 100
-TARGETS = ("web", "cli", "console", "discord", "script")
+# `phone` and `island` are not kinds of token: they name the `script` token called that
+NAMED_TARGETS = ("phone", "island")
+TARGETS = ("web", "cli", "console", "discord", "script", *NAMED_TARGETS)
 
 
 @dataclass(frozen=True)
@@ -52,8 +54,11 @@ class Event:
     conversation_id: str | None
     created_at: str
 
-    def for_client(self, client: str) -> bool:
-        return not self.targets or client in self.targets
+    def for_client(self, client: str, name: str = "") -> bool:
+        """`client` is the token's kind, `name` its name (matched for a `script` token only)."""
+        if not self.targets or client in self.targets:
+            return True
+        return client == "script" and name.lower() in NAMED_TARGETS and name.lower() in self.targets
 
     def describe(self) -> dict:
         return {
@@ -188,7 +193,9 @@ class Events:
             (token_id, event_id, now_iso()),
         )
 
-    async def listen(self, token_id: int, client: str, after: int | None = None) -> AsyncIterator[Event]:
+    async def listen(
+        self, token_id: int, client: str, after: int | None = None, name: str = ""
+    ) -> AsyncIterator[Event]:
         """The events for this client: what it missed since its cursor (or `after`), then each new one as it comes.
         A token that never listened starts from now. The caller acknowledges what it delivered."""
         queue: asyncio.Queue = asyncio.Queue()
@@ -203,7 +210,7 @@ class Events:
                 page = self.after(seen, CATCH_UP_PAGE)
                 for event in page:
                     seen = event.id
-                    if event.for_client(client):
+                    if event.for_client(client, name):
                         yield event
                 if len(page) < CATCH_UP_PAGE:
                     break
@@ -214,7 +221,7 @@ class Events:
                 if event.id <= seen:
                     continue
                 seen = event.id
-                if event.for_client(client):
+                if event.for_client(client, name):
                     yield event
         finally:
             self._listeners.pop(queue, None)

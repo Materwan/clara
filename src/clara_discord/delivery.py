@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 import discord
 
+from clara.events.routing import category_of, channel_of
 from clara.timeutil import parse_iso
 
 from .api import ClaraError
@@ -32,17 +33,15 @@ THREAD_RECHECK = 6 * 3600.0  # seconds a forum thread found alive is not asked a
 STARTED_LINK = re.compile(r"\n🔗 https://(?:[a-z]+\.)?discord(?:app)?\.com/channels/(\d+)/(\d+)\s*$")
 THREAD_ARCHIVE_MINUTES = 1440
 ICONS = {"reminder": "⏰", "notification": "🔔", "task": "📋", "schedule": "🗓", "alert": "⚠️", "update": "⬆️"}
-# event kind -> channel (approvals have their own path: buttons in #approval; replies to you go to #general)
-ROUTES = {
-    "reminder": "notification",
-    "notification": "notification",
-    "task": "notification",
-    "schedule": "notification",
-    "update": "notification",
-    "alert": "alerts",
-}
 CHOICES = ("general", "notification", "alerts")  # the channels the server may send an event to (or "off")
 TEST_SOURCE = "discord-test"
+TAINTED_MARK = "⚠️ *Written after reading outside content.*"
+
+
+def default_channel(event: dict) -> str | None:
+    """The channel of an event when the server does not name one: the default of its category."""
+    category = category_of(str(event.get("type")), str(event.get("source") or ""), event.get("payload") or {})
+    return None if category is None else channel_of(category, {})
 
 
 class Delivery:
@@ -121,9 +120,7 @@ class Delivery:
             return
         icon = ICONS.get(str(kind))
         told = event.get("channel")
-        route = (
-            told if told in (*CHOICES, "off") else ROUTES.get(str(kind))
-        )  # the server's word, else the fallback table
+        route = told if told in (*CHOICES, "off") else default_channel(event)  # the server's word, else its default
         if icon is None or route is None or route == "off":
             return
         title = event.get("title") or ""
@@ -132,6 +129,9 @@ class Delivery:
             if title and kind != "reminder"
             else f"{icon} {event.get('text', '')}"
         )
+        if (event.get("payload") or {}).get("tainted"):  # before her words, so that they cannot push it away
+            head, _, body = text.partition("\n")
+            text = f"{head}\n{TAINTED_MARK}\n{body}" if body else f"{TAINTED_MARK}\n{head}"
         key = (event.get("payload") or {}).get("key")
         sent: list[discord.Message] = []
         try:
@@ -163,7 +163,7 @@ class Delivery:
         """A run that lives in a forum thread began: a line with the thread's link, in the channel the server names (off:
         nothing). One the bot was too late for is dropped; one whose thread is not made in time goes without the link."""
         told = event.get("channel")
-        route = told if told in (*CHOICES, "off") else "notification"
+        route = told if told in (*CHOICES, "off") else default_channel(event)
         if route == "off":
             return
         try:
@@ -186,8 +186,8 @@ class Delivery:
         said                 the message in #general (in the conversation's thread when it has one); the conversation
                              becomes the current one, so your next message goes to it
         thread_post          a message in that thread       reminder   the same, in the thread when there is one
-        finished, closed     a line in #general, then the thread is removed (after the answer being written is posted)
-        thread_close         the thread is removed
+        finished, closed     the thread is removed (after the answer being written is posted); the run's summary is
+        thread_close         not said in #general
 
         A run that lives in a forum thread (`forum`) has every line but the answer written in that thread: nothing in
         #general, nothing removed. Without its thread (history switched off, the mirror stopped) the line goes where
@@ -250,13 +250,10 @@ class Delivery:
             )
 
     async def close_ask(self, event: dict) -> None:
-        """A run ended: say so in #general (unless the event only removes the thread), then remove its thread (archive it
-        if the bot may not delete). The conversation stays in Clara; a correction is made there."""
+        """A run ended: remove its thread (archive it if the bot may not delete), and say nothing in #general. The
+        conversation stays in Clara; a correction is made there."""
         payload = event.get("payload") or {}
         conversation = payload.get("conversation") or event.get("conversation")
-        if payload.get("stage") != "thread_close":
-            for part in split_message(f"📓 **{event.get('title') or 'Clara'}**\n{event.get('text', '')}"):
-                await self.channels["general"].send(part)
         if self.conversation() == conversation:  # a run that had become the current chat is not any more
             self.set_conversation(None)
         thread_id = self.thread_of(conversation)

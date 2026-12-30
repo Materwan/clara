@@ -9,10 +9,9 @@ function: DMs are ignored.
 * Approval requests go to #approval with buttons: allow once and refuse once (#general
   says where to answer). The bot's token may answer every level but *destructive* (deletions, overwrites, merges):
   those say to answer on the web or with clara-admin. The server enforces it, whatever the bot shows.
-* Alerts go to #alerts; reminders, notifications, task reminders, schedule summaries and update news go to
-  #notification (the event stream; what was missed while the bot was away arrives when it reconnects). The server
-  says the channel of each event (you choose it on the web site, or switch the kind off); ROUTES (delivery.py) is what the bot
-  does with a server that does not say.
+* The event stream posts what the server routes (you choose each kind's channel on the web site, or switch it off; by
+  default only Clara's `notify` calls in #notification, hook failures and alerts in #alerts). What was missed while the
+  bot was away arrives when it reconnects. With a server that names no channel, the category's default applies.
 * The channels keep what still helps (`tidy`): #approval only the requests that wait (a request that is settled or
   expires is deleted), #alerts only the alerts whose problem lasts (`alert_resolved` deletes the message), and
   #notification loses the lines about a run whose forum thread is gone. The bot deletes only its own messages.
@@ -67,7 +66,7 @@ from clara.gate.discord_card import LIMIT
 from .api import Clara, ClaraError
 from .cards import ApprovalButton, ApprovalCards
 from .commands import ARGUMENTS_MAX, Commands
-from .delivery import GIVE_UP, ICONS, ROUTES, THREAD_RECHECK, Delivery
+from .delivery import GIVE_UP, ICONS, THREAD_RECHECK, Delivery
 from .mirror import Mirror
 from .settings import Settings, SettingsError
 from .text import split_message
@@ -78,7 +77,6 @@ __all__ = [
     "GIVE_UP",
     "ICONS",
     "LIMIT",
-    "ROUTES",
     "THREAD_RECHECK",
     "ApprovalButton",
     "ChannelError",

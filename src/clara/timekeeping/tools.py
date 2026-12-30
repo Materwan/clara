@@ -6,11 +6,13 @@ from typing import Any
 
 from ..events import TARGETS
 from ..gate.approvals import NOT_DISCORD
+from ..textutil import cut
 from ..timeutil import REPEATS
 from ..tools.base import Tool, ToolContext, ToolError, fixed, texts, whole_number
 from . import DONE, NO_DUE, OPEN, STATUSES, ReminderError, TaskError
 
 NOTIFY_PER_TURN = 3
+NOTIFY_TITLE, NOTIFY_TEXT = 80, 400  # a gist: what is longer is cut
 TARGETS_HELP = f"Clients to show it on ({', '.join(TARGETS)}); omit for every client."
 TASK_DESCRIPTION_HELP = (
     "What to do beyond the title: where, with whom, the steps. Omit only when the title says it all."
@@ -68,8 +70,9 @@ def _notify(context: ToolContext, text: str, title: str = "", targets: Any = Non
     try:
         event = context.services.events.publish(
             "notification",
-            str(title or "Clara")[:100],
-            text[:2000],
+            str(title or "Clara")[:NOTIFY_TITLE],
+            cut(text, NOTIFY_TEXT),
+            payload={"tainted": True} if context.turn.tainted else None,
             targets=_targets(context, targets),
             source="clara",
             conversation_id=context.turn.conversation_id,
@@ -219,13 +222,15 @@ def time_tools() -> list[Tool]:
             name="notify",
             description=(
                 "Notify the person now: it pops up on their clients even outside this conversation (Discord's #notification channel too). "
-                "Only when they asked to be told, or when long work of yours is done; never for an ordinary answer."
+                "Only when they asked to be told, or when long work of yours is done; never for an ordinary answer. "
+                "Write a short gist only, never the content itself: the details stay in the conversation. "
+                "The targets `phone` and `island` reach the person's phone app and desktop island."
             ),
             function=_notify,
             describe=fixed("memory", "write", "notify", lambda a: f"Notify: {str(a.get('text', ''))[:100]}"),
             parameters={
-                "text": {"type": "string", "description": "One or two sentences."},
-                "title": {"type": "string", "description": "Optional short title."},
+                "text": {"type": "string", "description": f"A short gist, at most {NOTIFY_TEXT} characters."},
+                "title": {"type": "string", "description": f"Optional, at most {NOTIFY_TITLE} characters."},
                 "targets": targets,
             },
             required=("text",),

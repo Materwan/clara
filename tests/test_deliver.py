@@ -304,7 +304,7 @@ async def test_a_run_in_the_history_tells_when_it_starts_and_the_bot_adds_the_th
     assert start.conversation_id == run["conversation"]
     assert start.payload == {"automation": schedule.id, "run": run["id"], "conversation": run["conversation"], "thread": ""}
     assert category_of(start.kind, start.source, start.payload) == "automation_started"
-    assert route(start, {}) == "notification" and route(start, {"automation_started": "off"}) == "off"
+    assert route(start, {}) == "off" and route(start, {"automation_started": "notification"}) == "notification"
 
 
 async def test_only_a_run_that_lives_in_a_forum_thread_tells_it_started(s, llm, clock):
@@ -391,3 +391,16 @@ def test_a_database_upgraded_from_version_14_keeps_the_automations_that_delivere
     assert archived == {"c-talk": 0, "c-ping": 1, "c-hook": 0}  # the switch had archived them: they are back
     revisions = dict(connection.execute("SELECT id, mirror_rev FROM conversations"))
     assert revisions["c-talk"] == revisions["c-hook"] > revisions["c-ping"]  # and the mirror will see it
+
+
+async def test_notify_is_cut_to_a_gist_marked_after_outside_content_and_reaches_a_token_by_its_name(s, llm):
+    llm.replies = [calls(("notify", {"title": "t" * 200, "text": "x" * 900, "targets": ["phone"]})), "ok"]
+    await s.agent.answer(ChatRequest(message="go", client="web", tainted=True))
+    [event] = s.events.recent(1, ["notification"])
+    assert (len(event.title), len(event.text), event.payload) == (80, 400, {"tainted": True})
+    assert event.for_client("script", "Phone") and not event.for_client("script", "island")
+    assert not event.for_client("web", "phone")  # only a `script` token is named
+    llm.replies = [calls(("notify", {"text": "clean", "targets": ["script"]})), "ok"]
+    await s.agent.answer(ChatRequest(message="go", client="web"))
+    [event] = s.events.recent(1, ["notification"])
+    assert event.payload == {} and event.for_client("script", "island") and event.for_client("script", "phone")

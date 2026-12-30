@@ -11,7 +11,7 @@ import pytest
 
 from clara.api.admin import NewToken
 from clara.auth.tokens import CLIENTS
-from clara.events.store import TARGETS
+from clara.events.store import NAMED_TARGETS, TARGETS
 from clara.gate.approvals import ANSWERS
 from clara.panel.forms import CLIENTS as FORM_CLIENTS
 
@@ -29,7 +29,7 @@ def test_every_tool_declares_its_words(everything):
 
 
 def test_the_client_names_follow_the_tokens():
-    assert TARGETS == CLIENTS  # events/store.py: who an event is for
+    assert TARGETS == (*CLIENTS, *NAMED_TARGETS)  # events/store.py: who an event is for, plus tokens named
     assert get_args(NewToken.model_fields["client"].annotation) == CLIENTS  # api/admin.py: a new token's client
     assert set(FORM_CLIENTS) <= set(CLIENTS)  # panel/forms.py: the clients that show a form
     # dictation/clients.py is a different set on purpose (the island and the phone dictate; the console does not)
