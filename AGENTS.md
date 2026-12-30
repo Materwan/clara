@@ -23,7 +23,7 @@ This folder (`~/clara`) is the **development** copy of Clara: the git working tr
 - Never open or print a key or token file (`.dev/key`, `.dev/discord/*`, anything with credentials under `/etc/clara`): names, sizes and paths only. Never ask for a secret to be pasted in the chat; secrets go through `clara secrets set` (a hidden prompt) and never into `.env`.
 - **You may commit, tag and push** once a change is ready: run the checks first, and commit only what belongs to the task. Never commit or push `.env`, `.dev/`, keys, tokens or personal data. Merging, deleting branches and removing worktrees stay with the owner. Read-only git (`status`, `diff`, `log`, `show`) is fine.
 - A release is a tag `vX.Y.Z` on `main`: the Release workflow builds it, signs it (the key is a secret of the GitHub repository) and publishes the sandbox image. `v1.9.1` is out. Push a release tag only when the owner asks for that release. Never push a test tag (`-rc…`) or make a test release on this repository: rehearsals use a throwaway repository.
-- `../../coucou` (a separate private repository) holds the desktop and phone apps and has its own agent guidance file. Never push it anywhere public; Mochi, the sounds and the outfits in it are not MIT.
+- `../../clara-companion` (a separate private repository) holds the desktop and phone apps and has its own agent guidance file. Never push it anywhere public; Mochi, the sounds and the outfits in it are not MIT.
 - Planned work is in [TODO.md](TODO.md).
 
 ## Branches

@@ -38,7 +38,7 @@ Two tests keep it true:
 - `tests/test_api_contract.py` records everything again and fails when a shape differs: a key added or gone, or a value of another type (`int` and `float` are both `number`). Values are not compared.
 - `web/tests/contract.test.mjs` (run by `scripts/build-web.sh`) checks the types the site declares in `src/lib` against the samples. Add a line there for a new type.
 
-**The island and the phone** (repository `coucou`) do not read these files yet. To use them, copy `contract.json` from the release of Clara they target into their tests, and feed its `routes[...]` bodies and `events` to the code that maps them (`clara-map.ts`, `ClaraMap.kt`), in place of hand-written answers. A later copy whose diff removes a key or changes a type is a change they must follow.
+**The island and the phone** (repository `clara-companion`) do not read these files yet. To use them, copy `contract.json` from the release of Clara they target into their tests, and feed its `routes[...]` bodies and `events` to the code that maps them (`clara-map.ts`, `ClaraMap.kt`), in place of hand-written answers. A later copy whose diff removes a key or changes a type is a change they must follow.
 
 What it does not hold:
 

@@ -33,7 +33,7 @@ All clients speak the same HTTP API (section 15) with their own token, and share
 | `clara-chat` | Terminal chat | `cli` |
 | `clara-admin` | Terminal admin console (the console commands below) | `console` |
 | `clara-discord` | Discord bot in your private server, answers your user id only: its conversations are threads in forums, `#general` says what is pending (separate process) | `discord` |
-| Desktop island | A Windows app (Tauri, a separate repository: `clara_coucou`): a small island at the top of the screen with her status, the requests and questions waiting for you, a quick chat and notices; a private build | `script`, `approvals: all` |
+| Desktop island | A Windows app (Tauri, a separate repository: `clara-companion`): a small island at the top of the screen with her status, the requests and questions waiting for you, a quick chat and notices; a private build | `script`, `approvals: all` |
 | Phone app | The same for Android (in the same repository): the polls, the chat, the requests and questions, notices; a private build | `script`, `approvals: all` |
 | Your scripts | The HTTP API and its event stream | `script` |
 

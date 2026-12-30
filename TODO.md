@@ -202,7 +202,7 @@ transcription runs on the PC that hosts Clara, from the audio sent by the client
 phone, the web site (a button only, see below), the terminal, Discord voice messages and scripts through the API). It is not a voice
 answer: Clara still answers in text. The client-side parts (the trigger, which is the
 Android default assistant if the phone allows it, else a persistent notification with a button; the island shortcut; the recording) live
-in the separate `clara_coucou` repository; this item covers the Clara side.
+in the separate `clara-companion` repository; this item covers the Clara side.
 
 What the owner decided:
 
@@ -267,7 +267,7 @@ What the current design already sets:
 - `docs/DECISIONS.md` (line 72): facts from tainted turns are kept, tagged `[unconfirmed]` until confirmed.
 - `docs/DECISIONS.md` (line 303): the workspace marks files `quarantine` and `tainted`.
 - `docs/DATA-MAP.md` (line 25): the Discord bot keeps its current conversation id in its state file.
-- `coucou_copy/CLAUDE.md` (line 32): the phone's token is `phone`, created with `--approvals all`; a voice phrase must never approve.
+- `clara-companion/CLAUDE.md` (line 32): the phone's token is `phone`, created with `--approvals all`; a voice phrase must never approve.
 - `docs/THREAT-MODEL.md`: the content a conversation reads is the threat; a dictation is the owner's voice, but it can capture other
   people or the television in the room.
 - `src/clara/api/middleware.py`: `permissions-policy: camera=(), microphone=(self), geolocation=()` on every response (it was `microphone=()` before the web slice).
@@ -375,7 +375,7 @@ Small (hours; about one file and a test each). **All done (2026-12-01)**, on `fi
 - One test per twin table, on the pattern of the shortcut twins: the approval answers of the server and the island, the mirror's
   `LABELS` and the web's `NOTES` against the toolbox, the client names against `auth/tokens.py::CLIENTS`.
   **Done on `fix/structure-small` (2026-12-01):** `tests/test_twin_tables.py`; the missing labels and notes were added. The island
-  test is `xfail(strict=True)` until coucou drops « Always » (ITS-2): remove the mark then.
+  test is `xfail(strict=True)` until clara-companion drops « Always » (ITS-2): remove the mark then.
 
 Medium (days; several modules):
 
@@ -387,7 +387,7 @@ Medium (days; several modules):
 - The whole text in the approval: the server keeps the whole summary for `run_network` and the other outbound classes; a client
   that cannot show it whole disables Allow and points to the web site, as the phone already does.
   **Done on 2026-12-01** (audit, fix first 3; CHANGELOG « An approval request shows the whole call »): server, web and Discord; the
-  island still has to disable Allow on a request it cuts (`coucou`).
+  island still has to disable Allow on a request it cuts (`clara-companion`).
 - Real types for the 17 `Any` fields of `Services`, then mypy in CI on a growing list of packages.
   **Done on `feat/services-types` (2026-12-26):** CI checks `auth`, `gate`, `secrets` and `workspace`; why only some fields are `X | None` is in
   `docs/DECISIONS.md`, « Types of `Services` ».
@@ -396,7 +396,7 @@ Medium (days; several modules):
   **Done on `feat/shared-helpers` (2026-12-26):** what was left as it is, and why, is in `docs/DECISIONS.md`, « One shared helper each ».
 - Save, then tell: a notification is written in the same transaction as the state; the event cursor is acknowledged after delivery
   (AUT-5, CON-13, OPS-10 / CTR-4).
-  **Done on `feat/save-then-tell` (2026-12-26):** OPS-3 too; the island and the phone still have to send `ack=client` (`coucou`).
+  **Done on `feat/save-then-tell` (2026-12-26):** OPS-3 too; the island and the phone still have to send `ack=client` (`clara-companion`).
 - Split the four largest files, each keeping its public face: `agent/turn.py`, `automations/service.py`, `web/src/pages/Chat.svelte`,
   `src/clara_discord/bot.py`.
   **Done (2026-12-26):** `feat/automations-split`, `feat/turn-split`, `feat/bot-split`, `feat/chat-split`.
@@ -409,7 +409,7 @@ Large (weeks; a design first):
   **Done on `feat/import-layers` (2026-12-26):** `tests/test_imports.py`, no exception (DECISIONS.md, « Import layers »).
 - One API contract for the web, the island and the phone.
   **Done on `feat/api-contract` (2026-12-26), server and web side:** recorded fixtures are the contract (`web/sandbox/README.md`);
-  the island and the phone still have to test against them (`coucou`).
+  the island and the phone still have to test against them (`clara-companion`).
 - A pack declares its tools whole (tool objects, labels, notes), served by `/v1/packs`; the mirror and the web read them from there.
   **Done on `feat/tool-labels` (2026-12-26):** the words are on each `Tool` (some are in no pack) and served by `GET /v1/tools`.
 - Taint carried by the data: checked on 2026-12-26 and closed by targeted fixes instead (accepted: vault notes and task or reminder titles written after outside content read back clean; so do file names of synced repositories).
@@ -421,7 +421,7 @@ What I corrected or added to the owner's plan:
   by being declared so; no recorded decision is reversed.
 - **The routes the Discord bot calls must be declared for it.** The bot has a `safe` token and calls `POST /v1/clients/heartbeat`
   and `/v1/discord/report|event`; left undeclared, the closed default would break it.
-- **The API contract crosses into `coucou`.** This item covers the server side (publishing the schema or a shared fixture); the
+- **The API contract crosses into `clara-companion`.** This item covers the server side (publishing the schema or a shared fixture); the
   island and phone types are built in that repository.
 - **The single SQLite connection stays as it is.** OPS-4 and PAK-5 are fixed where they are.
 
@@ -481,7 +481,7 @@ Not decided:
 
 - The name and schema of the merged tool, and whether the message is required when there is an action (I would keep it optional).
 - The surfaces of the card: the web site, Discord, the Android app and the desktop island. Their card formats were not read here (they
-  live in the `coucou` repository).
+  live in the `clara-companion` repository).
 - How long an ask waits, how many asks a turn may make, and what happens when the answer comes after the wait.
 - Whether a refused or expired ask leaves a trace in the conversation.
 
@@ -637,7 +637,7 @@ Left for the implementation (the owner asked to see a proposal before it is buil
 
 - The Discord categories and their defaults; the phone's type list and its default ticks; the tab's layout on the web and on the phone.
 - The read-state table (the next migration number, checked against the worktrees when it is written).
-- The change of the phone app, in the `coucou` repository: the tab, the type ticks, and reading `category` from the event instead of mapping
+- The change of the phone app, in the `clara-companion` repository: the tab, the type ticks, and reading `category` from the event instead of mapping
   it by hand.
 
 What the current design already sets:
@@ -648,5 +648,5 @@ What the current design already sets:
 - `FEATURES.md` must name every new setting, surface and tool, and the tool count is checked by `tests/test_docs.py`.
 - Each client's cursor moves on acknowledgement (`events/store.py`, `listen`); the web acknowledges after each toast. A toast-free tab
   needs a new read path, not a change to the cursor for the other clients.
-- The phone and the island acknowledge nothing yet (« Save, then tell », `coucou`), so the phone's replay is still open.
+- The phone and the island acknowledge nothing yet (« Save, then tell », `clara-companion`), so the phone's replay is still open.
 - This item depends on « Live answers from every client », which covers the automation answers shown live on the web.
