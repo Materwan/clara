@@ -3,7 +3,11 @@
 Every release has a section here, under its tag; the release workflow publishes that section as the release notes
 (what changed, migrations, new settings). Dates are in UTC.
 
-## Unreleased
+## v1.11.0 — 30/12/2026
+
+**Clara asks with one tool that can carry an action, notifications have their own tab, and every answer shows on the web as it is written.**
+
+**When you update:** a default mode file that names `ask_questions` or `ask_person` stops the server: write `ask`. Discord posts much less by default.
 
 **A run's question reaches the phone and island apps** (their `phone` and `island` tokens), with its reminder and closing; a local-only one stays on the web. No migration.
 
@@ -18,6 +22,12 @@ Every release has a section here, under its tag; the release workflow publishes 
 **What fills the context:** a click on « N % of the context » in the web chat opens the instructions, tools, skills, summary and messages of the last reply, each with its size. Migration 0045 (conversations keep that split; it shows from the next reply). No new setting.
 
 **Discord now shows only what you asked for.** By default `#notification` receives only Clara's `notify` calls; failed hook runs go to `#alerts`; reminders, tasks, automation results, mail, booked calls, answers, updates and run summaries in `#general` are no longer posted (switch a category back on on the Admin page; a choice you had saved is kept). `notify` can target `phone` and `island`, is cut to a short gist, and is marked when written after outside content. No migration, no new setting.
+
+**Migrations:** 0045 (context breakdown), 0046 (notification read state), 0047 (one question tool), applied at start after the usual backup.
+
+**Interface changes:** new routes under `/v1/notifications`; a token that may not answer an approval request no longer sees it in any route or event; `notify` accepts the targets `phone` and `island` (the `script` tokens with those names). No new setting or secret.
+
+**Not tried:** the new Discord ask card and waiting line on a full round trip, and the `phone` and `island` targets with the apps on a real device.
 
 ## v1.10.0 — 26/12/2026
 
