@@ -8,6 +8,7 @@ import logging
 from datetime import datetime, timedelta
 
 from ..events import delivery
+from ..events.store import ASK_TARGETS
 from ..textutil import cut
 from ..timeutil import iso, now_iso, parse_iso, resolve_local, zone
 from .events import StoredEvent
@@ -217,7 +218,7 @@ class ExecutionMixin:
                             "run": run_id,
                             **({"forum": True} if automation.in_history else {}),
                         },
-                        targets=("web",) if automation.local_only else ("web", "discord"),
+                        targets=("web",) if automation.local_only else ASK_TARGETS,
                         source=self.origin(row),
                         conversation_id=row["conversation_id"],
                     )
@@ -289,7 +290,7 @@ class ExecutionMixin:
                         "run": run["id"],
                         **({"forum": True} if run["in_history"] else {}),
                     },
-                    targets=("web",) if run["local_only"] else ("web", "discord"),
+                    targets=("web",) if run["local_only"] else ASK_TARGETS,
                     source=self.origin(run),
                     conversation_id=run["conversation_id"],
                 )

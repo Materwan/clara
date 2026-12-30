@@ -232,7 +232,7 @@ async def test_a_run_that_asks_waits_for_the_answer_and_finishes_with_the_note_w
     asked = s.events.recent(1, ["ask"])[0]
     assert asked.text == "Qu'as-tu fait d'autre aujourd'hui ?" and asked.title == "Bilan — 2026-10-18"
     assert asked.payload == {"conversation": run["conversation"], "stage": "asked", "run": run["id"], "thread": True}
-    assert asked.targets == ("web", "discord") and not s.events.recent(5, ["schedule"])  # no summary yet
+    assert {"web", "discord", "phone", "island"} == set(asked.targets) and not s.events.recent(5, ["schedule"])  # no summary yet
     assert s.automations.describe(schedule)["waiting_run"]["conversation"] == run["conversation"]
     with pytest.raises(AutomationError):
         s.automations.run_now(schedule.id)  # it waits for you

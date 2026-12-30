@@ -46,6 +46,8 @@ MAX_SAID = 6_000  # what an automation's answer may say in Discord's #general (a
 MAX_TITLE = 100
 # `phone` and `island` are not kinds of token: they name the `script` token called that
 NAMED_TARGETS = ("phone", "island")
+# who a run's question reaches; a local-only one stays on the web
+ASK_TARGETS = ("web", "discord", *NAMED_TARGETS)
 TARGETS = ("web", "cli", "console", "discord", "script", *NAMED_TARGETS)
 
 

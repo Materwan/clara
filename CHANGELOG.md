@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**A run's question reaches the phone and island apps** (their `phone` and `island` tokens), with its reminder and closing; a local-only one stays on the web. No migration.
+
 **A surface is asked only if it may answer.** A token that may not answer an approval request (Discord for a destructive one, a script with approvals `none`) is now told nothing about it: no card, no « answer on the web site » line, no event, not listed. A Discord answer that waits on such a request says so in one neutral line. The request stays on the web site and the terminals. In Discord, a question with an action (`ask`) has its own card with **Refuse** / **Yes, run it**. No migration, no new setting.
 
 **One question tool.** `ask` replaces `ask_questions` and `ask_person`, and can carry an action: a yes/no about one call, frozen and checked by the gate, that runs once if you accept it (« Clara wrote: », what will run, **Refuse** / **Yes, run it**). At most 3 calls per answer (was 5). A refused or expired question leaves a line in the conversation. A request answered after it expired is now refused, even before the hourly sweep settles it. Migration 0047 (two columns on approvals; mode lines, hidden tools and automation messages that named the old tools now name `ask`). **When you update:** a default mode file that names `ask_questions` or `ask_person` stops the server: write `ask`.

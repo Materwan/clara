@@ -8,6 +8,7 @@ from typing import Any
 
 from .. import offload
 from ..events import delivery
+from ..events.store import ASK_TARGETS
 from ..panel import asks
 from ..panel.forms import MAX_OPTION, MAX_OPTIONS, MAX_QUESTION, MAX_QUESTIONS, MIN_OPTIONS, TYPES, build_form
 from ..tools.base import Tool, ToolContext, ToolError, fixed, flag, optional_number
@@ -178,7 +179,7 @@ async def _ask(context: ToolContext, questions: Any = None, action: Any = None, 
             "thread": thread,
             **delivery.forum_mark(forum),
         },
-        targets=("web",) if turn.local_only else ("web", "discord"),  # Discord is outside the machine
+        targets=("web",) if turn.local_only else ASK_TARGETS,  # Discord is outside the machine
         source="packs",
         conversation_id=turn.conversation_id,
     )
