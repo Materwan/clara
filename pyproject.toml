@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.32",
-    "httpx>=0.28",
+    "httpx>=0.29.0",
     "python-dotenv>=1.0",
     "cryptography>=43",      # AES-GCM secrets store, scrypt, Ed25519 release signatures, encrypted PDFs
     "pypdf>=6.21.4",            # text of PDF attachments and project files
