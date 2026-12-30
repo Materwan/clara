@@ -138,6 +138,18 @@ async def seed_lists(http: httpx.AsyncClient) -> None:
                                          "when": {"type": "event", "kind": "mail.received"}})
 
 
+def seed_notifications(s, conversation: str | None) -> None:
+    """A few of each look for the Notifications tab."""
+    for kind, source, title, text, payload in (
+        ("reminder", "reminders", "Reminder", "Water the plants.", {}),
+        ("schedule", "schedules", "Mail digest", "Two mails, nothing urgent.", {}),
+        ("alert", "server", "Backup", "The last backup failed.", {}),
+        ("notification", "clara", "Invoice", "A mail asks you to pay an invoice by Friday.", {"tainted": True}),
+    ):
+        about = conversation if kind == "schedule" else None
+        s.events.publish(kind, title, text, source=source, payload=payload, conversation_id=about)
+
+
 async def until(found):
     """Poll until `found` returns something (the server runs in the same event loop)."""
     for _ in range(500):
@@ -166,6 +178,7 @@ async def seed_contract(http: httpx.AsyncClient, island: httpx.AsyncClient, s, l
 
     # plan, file, QCM, questions, the sub agent's wait: one followed answer
     conversation = (await made(http, "/v1/conversations", {"title": "Everything", "packs": ["plan", "qcm"]}))["id"]
+    seed_notifications(s, conversation)
     question = {"header": "Colour", "question": "Which colour?",
                 "options": [{"label": "Red", "description": "Warm"}, {"label": "Blue"}]}
     llm.replies.extend([
@@ -323,6 +336,8 @@ async def recording(scenario: str) -> dict:
                 result["turns"] = await seed(http, llm) if scenario == "full" else []
                 if scenario == "full":
                     await seed_lists(http)
+                    plan = s.db.value("SELECT id FROM conversations WHERE title = 'Plan the week'")
+                    seed_notifications(s, plan)
             await record_pages(http, routes)
         s.traffic.close()
         db.close()
@@ -349,6 +364,8 @@ async def record_pages(http: httpx.AsyncClient, routes: dict) -> None:
     for params in [{"where": "chat"}, {"where": "automation"}]:
         await record(http, routes, "/v1/packs", params)
     await record(http, routes, "/v1/trigger-events", {"limit": "30"})
+    await record(http, routes, "/v1/notifications", {"limit": "100"})
+    await record(http, routes, "/v1/notifications/unread")
     await record(http, routes, "/v1/approvals", {"limit": "100"})
     await record(http, routes, "/v1/audit", {"limit": "200"})
     await record(http, routes, "/v1/workspace/tree", {"depth": "6"})

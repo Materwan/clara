@@ -8,6 +8,10 @@ GET  /v1/events/stream     server-sent events: what this token missed since its 
 GET  /v1/events            the recent events (a client's inbox)
 POST /v1/events/ack        moves this token's cursor (a client that shows events without streaming them)
 POST /v1/notifications     a client notifies you (at most 10 a minute)
+GET  /v1/notifications     what the Notifications tab lists: every event with a category, newest first
+GET  /v1/notifications/unread           how many of them you have not read
+POST /v1/notifications/{id}/read        you saw this one (one state for all your devices)
+POST /v1/notifications/read             you read them all
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from fastapi import APIRouter, Header, Query, Request
 from pydantic import BaseModel, Field
 
 from ..events import KINDS, Event
-from ..events.routing import category_of, route
+from ..events.routing import BY_ID, category_of, route
 from .common import ApiError, caller, event_stream, needs, services, sse, with_keepalive
 
 router = APIRouter(prefix="/v1", tags=["events"])
@@ -51,7 +55,8 @@ async def stream(
         start = int(last_event_id)
 
     async def events() -> AsyncIterator[dict]:
-        yield {"type": "server", "state": s.lifecycle.state, "boot": s.boot_id}
+        # `last`: what has an id up to it happened before this connection (a client may show it without announcing it)
+        yield {"type": "server", "state": s.lifecycle.state, "boot": s.boot_id, "last": s.events.last_id()}
         async for event in s.events.listen(who.token.id, who.client, start, who.name):
             item = {**described(event), "_id": event.id or None}
             if (
@@ -120,3 +125,44 @@ def notify(body: Notification, request: Request) -> dict:
         raise ApiError(422, str(error)) from None
     _sent.append(now)
     return event.describe()
+
+
+@router.get("/notifications")
+def notifications(
+    request: Request, limit: int = Query(100, ge=1, le=500), before: int | None = Query(None, ge=1)
+) -> dict:
+    who = caller(request)
+    events = services(request).events
+    found = events.listed(who.client, who.name, before=before, limit=limit + 1)
+    items = []
+    for event, read in found[:limit]:
+        item = described(event)
+        items.append({**item, "category_label": BY_ID[item["category"]].label, "read": read})
+    return {"notifications": items, "more": len(found) > limit, "unread": events.unread(who.client, who.name)}
+
+
+@router.get("/notifications/unread")
+def unread(request: Request) -> dict:
+    who = caller(request)
+    return {"unread": services(request).events.unread(who.client, who.name)}
+
+
+class ReadAll(BaseModel):
+    up_to: int | None = Field(default=None, ge=0)
+
+
+@router.post("/notifications/read", dependencies=[needs("any")])
+def read_all(body: ReadAll, request: Request) -> dict:
+    who = caller(request)
+    events = services(request).events
+    events.mark_read(who.client, who.name, up_to=body.up_to)
+    return {"unread": events.unread(who.client, who.name)}
+
+
+@router.post("/notifications/{notification_id}/read", dependencies=[needs("any")])
+def read_one(notification_id: int, request: Request) -> dict:
+    who = caller(request)
+    events = services(request).events
+    if not events.mark_read(who.client, who.name, event_id=notification_id):
+        raise ApiError(404, "No such notification.")
+    return {"unread": events.unread(who.client, who.name)}

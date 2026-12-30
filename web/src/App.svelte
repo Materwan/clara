@@ -15,6 +15,7 @@
   import Automation from './pages/Automation.svelte';
   import Projects from './pages/Projects.svelte';
   import Library from './pages/Library.svelte';
+  import Notifications from './pages/Notifications.svelte';
   import Connections from './pages/Connections.svelte';
   import Modes from './pages/Modes.svelte';
   import Skills from './pages/Skills.svelte';
@@ -31,6 +32,7 @@
     { path: '/tasks', label: 'Tasks & reminders', icon: 'tasks', page: Tasks },
     { path: '/automation', label: 'Automation', icon: 'play', page: Automation },
     { path: '/library', label: 'Library', icon: 'book', page: Library },
+    { path: '/notifications', label: 'Notifications', icon: 'bell', page: Notifications },
   ];
   // How Clara works: one "Settings" entry, these pages as its tabs.
   const SETTINGS = [
@@ -162,6 +164,7 @@
           {#each WORK as page (page.path)}
             <a href={'#' + page.path} aria-current={page === current ? 'page' : undefined}>
               <Icon name={page.icon} size={18} />{page.label}
+              {#if page.path === '/notifications' && live.unread}<span class="count">{live.unread}<span class="sr-only"> unread</span></span>{/if}
             </a>
           {/each}
         </nav>

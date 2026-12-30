@@ -512,8 +512,11 @@ notification only when asked, to any surface or several, and one place where eve
 
 Done 2026-12-30 on `feat/notify-routing` (server and Discord, not merged; `docs/DECISIONS.md`, « Discord shows only what was
 asked for »): the new default channels, no run summaries in `#general`, the `phone` and `island` targets of `notify` (by token
-name), the 80/400 cap, the `tainted` flag and its Discord mark, `category` in the event API. Left: the web Notifications tab,
-the read state, no toasts for missed ones, the phone app's tab and ticks, the island, the mark on web and phone.
+name), the 80/400 cap, the `tainted` flag and its Discord mark, `category` in the event API.
+
+Done 2026-12-30 on `feat/notifications-tab` (web and server, not merged; `docs/DECISIONS.md`, « The Notifications tab »): the web
+tab with its `tainted` mark, the read state (migration 0046) and its routes under `/v1/notifications`, no toasts for missed ones,
+90 days kept. Left (`clara-companion`): the phone app's tab, ticks and mark, the island.
 
 What the owner decided:
 

@@ -840,10 +840,18 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
   (they are not waits of a turn). If she cannot answer (the model is down), a `warning` says so, the message is stored and the wait goes on.
 - **Notifications:** Clara may notify you (3 per turn, only when asked or when long work is done); you can notify
   yourself from any client or script (10 a minute).
+- **Notifications tab** (web rail, under Library, with the unread count): every event with a category (reminders, tasks,
+  alerts, updates, scheduled and hook results, notifications of every source) of the last 90 days
+  (`CLARA_EVENTS_MAX_DAYS`), whether or not Discord shows it; no approval request and no run question. A list grouped by day,
+  category filters, and the chosen one beside it (on a narrow screen: the list, then the detail with a back link), with *Written
+  after reading outside content* when it applies and *Open conversation* when there is one. Showing a detail marks it read,
+  **one state for all your devices**; *Mark all read* marks up to the newest one listed. Other open pages follow at once
+  (`notifications_read`, never stored). The web site no longer toasts a notification that arrived while no page was open.
+  Events of before the upgrade (migration 0046) count as read. A client sees the ones targeted at it, as for events.
 - **Events:** reminders, notifications, approval requests and their outcomes, alerts, server states, schedule and task
   news, and updates go to one event store with a read cursor per token. Each client gets what it missed when it comes
   back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). Both give each routed event its `category` (the ids of `discord_routes`), and a `notify` written after outside content has `tainted: true` in its `payload`. The stream moves the cursor as it writes an event, unless the client asks with `?ack=client`: then it moves only when the client calls `POST /v1/events/ack` after showing the event, as the web site, `clara-chat` and the Discord bot do, so an event one of them could not show comes again (it may then be shown twice; the island and the phone do not ask yet). The bot drops an event Discord refuses three times for a reason that will not pass, so that later ones are not held back. A notification and what it reports (a reminder, a task's count, new mail, a run's outcome) are saved together or not at all. Event kinds: `reminder`, `notification`,
-  `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `answer_started` (live only, web only), `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts.
+  `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `answer_started` (live only, web only), `notifications_read` (live only, web only: something was read), `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts. An event is kept until every token that listens has read it, never longer than `CLARA_EVENTS_MAX_DAYS`; one with a `category` is kept for all of it. The stream's first `server` event carries `last`, the newest event id at that moment.
 - **Answers started elsewhere show on the web:** the start of every answer that is stored (a turn with or without `keep_running`, `POST
   /v1/chat`, a dictation, a Discord message, an automation run, a reminder's announcement, the follow-up after an approval or a sub agent's
   report, a goal) is told on the live stream to the web site only, as `answer_started` with its `conversation`. It is not stored, has id 0,
@@ -2336,6 +2344,10 @@ handler (a mode in a request, a trusted source, the kind of token).
 | `POST /v1/feeds` | `url`: add the feed (it is found again and its own address stored); 201 `{feed}`; 409 for a feed you follow already and for the 51st (scope `all` only) |
 | `DELETE /v1/feeds/{feed_id}` | Stop following a feed; its place goes, the events it made stay their 30 days (scope `all` only) |
 | `POST /v1/notifications` | Notify yourself |
+| `GET /v1/notifications` | The Notifications tab: newest first, each with `category`, `category_label`, `read`; `limit` (100, up to 500), `before=<id>`; also `more` and `unread` |
+| `GET /v1/notifications/unread` | How many you have not read |
+| `POST /v1/notifications/{notification_id}/read` | You saw this one (any token; 404 if it is not for this client) |
+| `POST /v1/notifications/read` | All read (any token), up to `up_to` when given |
 | `GET /v1/projects` | Projects |
 | `POST /v1/projects` | Create one (`packs`: the special tools its new conversations start with, web search by default) |
 | `GET /v1/projects/{project_id}` | One, with its files and sources |

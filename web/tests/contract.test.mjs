@@ -27,6 +27,7 @@ const CONTRACT = [
   ['grants.svelte', 'Grant', answers(conversation('grants'), (body) => body.grants)],
   ['skills', 'Command', answers(/^GET \/v1\/commands\?/, (body) => body.commands)],
   ['skills', 'Skill', answers(/^GET \/v1\/skills$/, (body) => body.skills)],
+  ['notifications', 'Notification', answers(/^GET \/v1\/notifications\?/, (body) => body.notifications)],
   ['modes', 'ToolInfo', answers(/^GET \/v1\/modes$/, (body) => body.tools)],
   ['modes', 'Line', answers(/^GET \/v1\/modes\/./, (body) => body.verdicts)],
   ['modes', 'Effective', answers(/^GET \/v1\/modes\/./, (body) => body.effective)],

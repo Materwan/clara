@@ -7,6 +7,16 @@ import { conversations, live, session, toast } from './state.svelte';
 
 const SHOWN: Record<string, string> = { reminder: 'bell', notification: 'bell', task: 'tasks', schedule: 'clock', alert: 'warn', update: 'download', ask: 'bell' };
 let running = false;
+// the newest event when this page first connected: what is not after it arrived while you were away
+let before: number | null = null;
+
+export async function loadUnread(): Promise<void> {
+  try {
+    live.unread = (await api.get('/v1/notifications/unread')).unread;
+  } catch {
+    /* the tab says why */
+  }
+}
 
 export async function loadPending(): Promise<void> {
   try {
@@ -50,12 +60,20 @@ function handle(event: any): void {
     live.server = event.state ?? event.payload?.state ?? 'running';
     // a stream that (re)connects says this first: what began while we were away was not announced to us
     live.started = { conversation: null };
+    if (event.last !== undefined) before ??= event.last;
+    loadUnread(); // one may have come or been read while the stream was down
+    live.notifications++;
     return;
   }
   if (event.type === 'answer_started') {
     conversations.changed++;
     live.started = { conversation: event.conversation };
     return;
+  }
+  if (event.type === 'notifications_read' || event.category) {
+    loadUnread();
+    live.notifications++;
+    if (event.type === 'notifications_read') return;
   }
   live.feed.unshift(event);
   live.feed.splice(50);
@@ -71,7 +89,8 @@ function handle(event: any): void {
   }
   if (event.type === 'alert' || event.type === 'alert_resolved') loadPending(); // the badge counts the alerts that are still active
   const icon = SHOWN[event.type];
-  if (icon) {
+  // a notification you were away for waits in its tab: no toast
+  if (icon && !(event.category && event.id <= (before ?? 0))) {
     // a scheduled run's question is long: the toast only says where to answer it (the run's conversation is in the list)
     const asking = event.type === 'ask' && event.payload?.stage === 'asked';
     const text = asking

@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**A Notifications tab on the web:** every notification of the last 90 days in one place, with an unread count shared by all your devices and a mark on what was written after reading outside content. Notifications that arrived while the page was closed no longer pop up as toasts. Migration 0046 (what already exists counts as read; notifications are now kept the full 90 days). New routes under `/v1/notifications`. No new setting.
+
 **Answers show on the web as they are written**, whoever started them: an automation, a Discord message, a voice message, the island, phone or CLI, a reminder, or the follow-up after you approve a request. The open conversation follows the answer, and its approval cards can be answered there. A lost connection is picked up again. No migration, no new setting.
 
 **What fills the context:** a click on « N % of the context » in the web chat opens the instructions, tools, skills, summary and messages of the last reply, each with its size. Migration 0045 (conversations keep that split; it shows from the next reply). No new setting.

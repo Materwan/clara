@@ -11,6 +11,8 @@ export const live = $state({
   alerts: {} as Record<string, string>,
   feed: [] as any[],
   settled: {} as Record<number, any>, // requests answered (here or by another client), by id: an open card follows them
+  unread: 0, // notifications not read on any device
+  notifications: 0, // bumped when one arrived or was read: the tab reloads
   refresh: 0, // bumped when something changed that open pages may want to reload
   started: null as { conversation: string | null } | null, // an answer began (a new object each time); null: any may have
 });

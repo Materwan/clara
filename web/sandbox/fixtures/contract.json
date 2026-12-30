@@ -271,7 +271,7 @@
   "POST /v1/notifications": {
    "status": 201,
    "body": {
-    "id": 8,
+    "id": 12,
     "type": "notification",
     "title": "Notification",
     "text": "The seeds arrived.",
@@ -287,7 +287,7 @@
    "body": {
     "events": [
      {
-      "id": 8,
+      "id": 12,
       "type": "notification",
       "title": "Notification",
       "text": "The seeds arrived.",
@@ -299,7 +299,7 @@
       "category": "notifications"
      },
      {
-      "id": 7,
+      "id": 11,
       "type": "approval_resolved",
       "title": "Request settled",
       "text": "Write b.txt: denied",
@@ -330,7 +330,7 @@
       "created_at": "2026-01-01T09:00:00+00:00"
      },
      {
-      "id": 6,
+      "id": 10,
       "type": "approval",
       "title": "Clara needs your permission",
       "text": "Write b.txt",
@@ -361,7 +361,7 @@
       "created_at": "2026-01-01T09:00:00+00:00"
      },
      {
-      "id": 5,
+      "id": 9,
       "type": "approval_resolved",
       "title": "Request settled",
       "text": "Write a.txt: done",
@@ -392,7 +392,7 @@
       "created_at": "2026-01-01T09:00:00+00:00"
      },
      {
-      "id": 4,
+      "id": 8,
       "type": "approval_resolved",
       "title": "Request settled",
       "text": "Write a.txt: approved",
@@ -2407,6 +2407,93 @@
       "received_at": "2026-01-01T09:00:00+00:00"
      }
     ]
+   }
+  },
+  "GET /v1/notifications?limit=100": {
+   "status": 200,
+   "body": {
+    "notifications": [
+     {
+      "id": 12,
+      "type": "notification",
+      "title": "Notification",
+      "text": "The seeds arrived.",
+      "payload": {},
+      "targets": [],
+      "source": "client:sandbox",
+      "conversation": null,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "notifications",
+      "category_label": "Other notifications",
+      "read": false
+     },
+     {
+      "id": 4,
+      "type": "notification",
+      "title": "Invoice",
+      "text": "A mail asks you to pay an invoice by Friday.",
+      "payload": {
+       "tainted": true
+      },
+      "targets": [],
+      "source": "clara",
+      "conversation": null,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "clara_notices",
+      "category_label": "Clara's own notices",
+      "read": false
+     },
+     {
+      "id": 3,
+      "type": "alert",
+      "title": "Backup",
+      "text": "The last backup failed.",
+      "payload": {},
+      "targets": [],
+      "source": "server",
+      "conversation": null,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "alerts",
+      "category_label": "Alerts",
+      "read": false
+     },
+     {
+      "id": 2,
+      "type": "schedule",
+      "title": "Mail digest",
+      "text": "Two mails, nothing urgent.",
+      "payload": {},
+      "targets": [],
+      "source": "schedules",
+      "conversation": "c0000000000000002",
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "schedules",
+      "category_label": "Scheduled tasks",
+      "read": false
+     },
+     {
+      "id": 1,
+      "type": "reminder",
+      "title": "Reminder",
+      "text": "Water the plants.",
+      "payload": {},
+      "targets": [],
+      "source": "reminders",
+      "conversation": null,
+      "created_at": "2026-01-01T09:00:00+00:00",
+      "category": "reminders",
+      "category_label": "Reminders",
+      "read": false
+     }
+    ],
+    "more": false,
+    "unread": 5
+   }
+  },
+  "GET /v1/notifications/unread": {
+   "status": 200,
+   "body": {
+    "unread": 5
    }
   },
   "GET /v1/approvals?limit=100": {
@@ -8324,7 +8411,19 @@
    "status": 200,
    "body": {
     "active": {},
-    "recent": []
+    "recent": [
+     {
+      "id": 3,
+      "type": "alert",
+      "title": "Backup",
+      "text": "The last backup failed.",
+      "payload": {},
+      "targets": [],
+      "source": "server",
+      "conversation": null,
+      "created_at": "2026-01-01T09:00:00+00:00"
+     }
+    ]
    }
   },
   "GET /v1/packs": {
@@ -9601,7 +9700,7 @@
     },
     "events": {
      "listeners": 0,
-     "last_id": 8
+     "last_id": 12
     },
     "clients": {},
     "alerts": {},

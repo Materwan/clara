@@ -3,6 +3,8 @@
 Every event is stored, then handed to the listeners connected now. Each token that listens has a cursor: a client
 that reconnects gets what it missed, oldest first, at least once. An event is kept until every token that listens
 has read it (tokens unused for 30 days, or revoked, stop counting), and never longer than CLARA_EVENTS_MAX_DAYS.
+What the Notifications tab lists (`LISTED_KINDS`) is kept for all of CLARA_EVENTS_MAX_DAYS, read or not, and carries when
+you read it (`read_at`), one state for all your devices.
 
 `targets` names the clients an event is for (`discord`, `cli`, `web`…); empty means every client.
 """
@@ -32,7 +34,11 @@ KINDS = (
     "update",
     "ask",
     "answer_started",  # live only (`announce`): never stored, never replayed
+    "notifications_read",  # live only too: the unread count changed
 )
+# the kinds that have a category (routing.category_of): no approval requests, no run questions
+LISTED_KINDS = ("reminder", "task", "alert", "update", "schedule", "notification")
+_LISTED = f"kind IN ({','.join('?' * len(LISTED_KINDS))})"
 LISTENER_IDLE_DAYS = 30
 CATCH_UP_PAGE = 500  # events read at once for a client that was away; it reads on page by page
 MAX_TEXT = 2_000
@@ -89,6 +95,15 @@ def _event(row) -> Event:
     )
 
 
+def _listed(client: str, name: str) -> tuple[str, list]:
+    """The SQL of the listed events this client may see: `Event.for_client`, for a WHERE clause."""
+    wanted = [client]
+    if client == "script" and name.lower() in NAMED_TARGETS:
+        wanted.append(name.lower())
+    seen = " OR ".join("instr('|' || targets || '|', ?)" for _ in wanted)
+    return f"{_LISTED} AND (targets = '' OR {seen})", [*LISTED_KINDS, *(f"|{target}|" for target in wanted)]
+
+
 def clean_targets(targets: Iterable[str] | None) -> tuple[str, ...]:
     found: list[str] = []
     for target in targets or ():
@@ -142,7 +157,7 @@ class Events:
             self.db.after_commit(lambda: self._broadcast(event))  # no stream sees an event that is rolled back
         return event
 
-    def announce(self, kind: str, *, conversation_id: str, targets: Iterable[str] = ("web",)) -> None:
+    def announce(self, kind: str, *, conversation_id: str | None = None, targets: Iterable[str] = ("web",)) -> None:
         """Tell the streams open now, and nobody later: not stored, no id (0), nothing to acknowledge."""
         self._broadcast(Event(0, kind, "", "", {}, clean_targets(targets), "server", conversation_id, now_iso()))
 
@@ -182,6 +197,47 @@ class Events:
 
     def last_id(self) -> int:
         return int(self.db.value("SELECT MAX(id) FROM events", (), 0))
+
+    # ------------------------------------------------------------------
+    # Notifications: what the tab lists, and what you read
+    # ------------------------------------------------------------------
+    def listed(
+        self, client: str, name: str = "", *, before: int | None = None, limit: int = 100
+    ) -> list[tuple[Event, bool]]:
+        """Newest first, each with whether it was read. A conversation that no longer exists is not named."""
+        where, params = _listed(client, name)
+        if before is not None:
+            where += " AND id < ?"
+            params.append(before)
+        rows = self.db.all(
+            "SELECT id, kind, title, text, payload, targets, source, created_at, read_at,"
+            " (SELECT c.id FROM conversations c WHERE c.id = events.conversation_id) AS conversation_id"
+            f" FROM events WHERE {where} ORDER BY id DESC LIMIT ?",
+            (*params, limit),
+        )
+        return [(_event(row), row["read_at"] is not None) for row in rows]
+
+    def unread(self, client: str, name: str = "") -> int:
+        where, params = _listed(client, name)
+        return int(self.db.value(f"SELECT COUNT(*) FROM events WHERE {where} AND read_at IS NULL", params, 0))
+
+    def mark_read(self, client: str, name: str = "", *, event_id: int | None = None, up_to: int | None = None) -> bool:
+        """One notification, or every one (up to `up_to`, so one that came in unseen stays unread). False: no such one."""
+        where, params = _listed(client, name)
+        if event_id is not None:
+            where += " AND id = ?"
+            params.append(event_id)
+            if self.db.value(f"SELECT id FROM events WHERE {where}", params) is None:
+                return False
+        elif up_to is not None:
+            where += " AND id <= ?"
+            params.append(up_to)
+        changed = self.db.execute(
+            f"UPDATE events SET read_at = ? WHERE {where} AND read_at IS NULL", (now_iso(), *params)
+        ).rowcount
+        if changed:
+            self.announce("notifications_read")
+        return True
 
     # ------------------------------------------------------------------
     # Cursors
@@ -243,7 +299,8 @@ class Events:
         return len(self._listeners)
 
     def prune(self) -> int:
-        """Delete what every active listener has read (and is a day old), and anything older than max_days."""
+        """Delete anything older than max_days, and what every active listener has read (and is a day old) unless the
+        Notifications tab lists it."""
         now = utcnow()
         active_since = iso(now - timedelta(days=LISTENER_IDLE_DAYS))
         floor = self.db.value(
@@ -256,6 +313,7 @@ class Events:
         ).rowcount
         if floor is not None:
             deleted += self.db.execute(
-                "DELETE FROM events WHERE id <= ? AND created_at < ?", (floor, iso(now - timedelta(days=1)))
+                f"DELETE FROM events WHERE id <= ? AND created_at < ? AND NOT {_LISTED}",
+                (floor, iso(now - timedelta(days=1)), *LISTED_KINDS),
             ).rowcount
         return deleted

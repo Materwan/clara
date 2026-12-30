@@ -1342,8 +1342,21 @@ exempt). Imports within one layer are free, cycles included.
 | For a server that names no channel the bot uses the category's default (it has no table of its own any more) | One table | `clara_discord/delivery.py` |
 | `notify` takes `phone` and `island`, matched on the name of a `script` token; no new client kind. A local-only booked call targets neither | The owner's tokens are `script` | `events/store.py` |
 | A title of `notify` is cut at 80 characters and its text at 400; the model is told to write a gist. `POST /v1/notifications` is unchanged | A notification leaves the machine and is read at a glance | `timekeeping/tools.py` |
-| A `notify` after outside content carries `tainted` in its payload and is marked in Discord before its words; it never asks. The web and phone marks come with their Notifications tabs | The owner chose a visible mark over a request | `_notify`, `deliver` |
+| A `notify` after outside content carries `tainted` in its payload and is marked in Discord before its words; it never asks. The web mark is in its Notifications tab; the phone's comes with its tab | The owner chose a visible mark over a request | `_notify`, `deliver` |
 | The event API gives each routed event its `category` | A client need not map kinds and sources by hand | `api/events.py` |
+
+## The Notifications tab (2026-12-30)
+
+| Decision | Why | Where |
+|---|---|---|
+| The tab lists every event with a category, from the event store itself; no approval request, no run question, no second table | One place for what was told; approvals and questions have their own | `events/store.py` (`LISTED_KINDS`) |
+| The store no longer drops a listed event once every listener has read it: it stays `CLARA_EVENTS_MAX_DAYS` (90). Other kinds are pruned as before | The list must hold 90 days | `Events.prune` |
+| The read state is a column of the event (`read_at`), one for all devices; what existed at migration 0046 counts as read | Owner: one state; 90 days must not appear unread | migration 0046 |
+| A notification is read when its detail is shown; *Mark all read* stops at the newest one the page lists | Owner; one that came in unseen stays unread | `Notifications.svelte` |
+| A client lists, counts and marks only what is targeted at it, so a phone-only one is not on the web and the web cannot mark it | The rule of events | `GET /v1/notifications` |
+| Marking read is open to any token (`any`), like `POST /v1/events/ack`; reading the list takes a token and nothing more, like `GET /v1/events` | It grants no more than reading notifications and marking them read; the phone's `script` token needs no particular scope | `api/events.py` |
+| Other open web pages learn of a read by `notifications_read`, announced and never stored | The mechanism of `answer_started`, no cursor moves | `Events.announce` |
+| The web does not toast a categorised event at or below the id that was newest when the page first connected (`last` on the `server` event). What comes later toasts, also after a lost connection. Cursors and approvals are unchanged | Owner: no toast for what arrived while away | `web/src/lib/live.ts` |
 
 ## Live answers from every client (2026-12-30)
 
@@ -1358,3 +1371,6 @@ exempt). Imports within one layer are free, cycles included.
 | A bot turn now goes on if the bot's connection is lost | It is what a run is; the mirror writes it either way | `clara_discord/bot.py` |
 | No new right: an approval or a question is answered by whoever could already answer it; the gate and the tainted rule are untouched | Owner: same rights | `tests/test_live_answers.py` |
 | A server stop or restart under a followed answer is as before (a note; the automation is retried) | Owner: as today | `ServerStopping` |
+
+- Owner, 2026-12-30: marking read stays open to every token; a returning client is replayed everything it missed (no cap);
+  the web tab follows targets, so a notification aimed only at `phone` or `island` is not listed there.
