@@ -50,11 +50,17 @@ export function answerStream(page: Page) {
   let outbox: string[] = []; // answers of a QCM to send Clara, one after the other, when she has finished the one before
   let turnFolder: Folder | null = null; // the folder the turn in progress was sent with: its tool calls read this one only
   let controller: AbortController | null = null;
+  let stopped: AbortController | null = null; // the stream we ended with Stop: its end is not a lost connection
+  let joins = 0; // the latest run asked to be followed wins
+  let joining = false;
+  let followed = ''; // the turn whose events we draw: what Stop stops
 
   /** Leaving a conversation: the answer in it goes on without us, only the stream we read it from is dropped. */
   function leave(): void {
     controller?.abort();
     controller = null;
+    joins++;
+    joining = false;
     busy = false;
     waiting = false;
     waitsFor = [];
@@ -71,10 +77,46 @@ export function answerStream(page: Page) {
 
   /** The conversation's goal, drawn again with the run that works on it followed (a goal that starts, resumes, or goes on after an approval). */
   async function followRun(id: string, said = ''): Promise<void> {
-    const [found, read] = await Promise.all([api.get(`/v1/conversations/${id}`), api.get(`/v1/conversations/${id}/messages`, { calls: true })]);
-    if (page.id !== id) return;
-    page.draw(found, read.messages, []);
-    void attach(id, found, read.messages, said);
+    const mine = ++joins;
+    joining = true;
+    try {
+      const [found, read] = await Promise.all([api.get(`/v1/conversations/${id}`), api.get(`/v1/conversations/${id}/messages`, { calls: true })]);
+      if (page.id !== id || mine !== joins) return;
+      if (busy) {
+        if (said) page.messages.push(lineOf(said)); // another follow got there first
+        return;
+      }
+      page.draw(found, read.messages, []);
+      void attach(id, found, read.messages, said);
+    } finally {
+      if (mine === joins) joining = false;
+    }
+  }
+
+  /** The events stream says an answer began in a conversation (`null`: it has just reconnected, so any may have). */
+  async function started(conversation: string | null): Promise<void> {
+    const id = page.id;
+    if (!id || busy || joining || page.conversation?.id !== id) return; // a conversation still loading reads `answering` itself
+    if (conversation === null) {
+      const found = await api.get(`/v1/conversations/${id}`).catch(() => null);
+      if (!found?.answering || page.id !== id || busy || joining) return;
+    } else if (conversation !== id) return;
+    await followRun(id).catch(() => {});
+  }
+
+  /** The stream of an answer broke off (the connection, or the server): follow it again, or draw what was stored of it. */
+  async function rejoin(id: string): Promise<void> {
+    for (let wait = 1000; page.id === id && !busy; wait = Math.min(wait * 2, 30_000)) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      if (page.id !== id || busy || joining) return;
+      try {
+        const found = await api.get(`/v1/conversations/${id}`);
+        await (found.answering ? followRun(id) : refresh(id));
+        return;
+      } catch {
+        /* the server is not back yet */
+      }
+    }
   }
 
   /** An answer of the QCM for Clara: sent now, or when she has finished the one before (the next question is already there to answer). */
@@ -89,12 +131,17 @@ export function answerStream(page: Page) {
     else if (next !== undefined) outbox.unshift(next);
   }
 
+  type Seen = { some: boolean; end: boolean }; // did the stream say anything, and did it say how the answer ended
+
   /** Draw the events of an answer into `current` until its stream ends (`id`: the conversation they belong to). */
-  async function follow(events: AsyncIterable<any>, user: Message, current: Message, id: string): Promise<void> {
+  async function follow(events: AsyncIterable<any>, user: Message, current: Message, id: string, seen: Seen): Promise<void> {
     let turns = 0; // the turns of a goal this stream has begun: the first is the question already drawn, each after it is a divider and a reply of its own
     const bubbles = [current]; // her replies of this answer: a message written during a wait starts a new one, and the call that waits ends in the first
     try {
       for await (const event of events) {
+        seen.some = true;
+        if (event.type === 'done' || event.type === 'error') seen.end = true;
+        else if (event.type === 'turn' || event.type === 'goal_turn') seen.end = false; // the next turn of a goal
         switch (event.type) {
           case 'goal_turn':
             page.goalEvent(event);
@@ -114,6 +161,7 @@ export function answerStream(page: Page) {
             page.planEvent(event);
             break;
           case 'turn':
+            followed = event.id ?? '';
             conversations.changed++; // the question is stored: the rail lists the conversation, or moves it up, at once
             break;
           case 'thinking':
@@ -220,8 +268,16 @@ export function answerStream(page: Page) {
     }
   }
 
+  /** A turn that does not wait for its requests (unattended) sends no card with them: the ones still open go under the last answer. */
+  function showCards(waiting: any[]): void {
+    const last = page.messages.at(-1);
+    if (last?.role !== 'assistant') return;
+    const shown = new Set(page.messages.flatMap((message) => message.parts.flatMap((part) => (part.kind === 'approval' ? [part.approval.id] : []))));
+    for (const approval of waiting) if (!shown.has(approval.id)) last.parts.push({ kind: 'approval', approval });
+  }
+
   /** The end of a stream we were reading: ready for the next question, unless we left for another conversation. */
-  async function finished(mine: AbortController, id: string | null): Promise<void> {
+  async function finished(mine: AbortController, id: string | null, seen: Seen): Promise<void> {
     conversations.changed++;
     if (id) void page.loadGoal(id); // a goal ends or pauses with its stream: the line says how
     if (id && page.hasSubs) void page.loadSubs(id); // a stopped answer stops its sub agents
@@ -236,7 +292,13 @@ export function answerStream(page: Page) {
     drain();
     if (!id) return;
     const latest = await api.get(`/v1/conversations/${id}`).catch(() => null);
-    if (latest && page.id === id) page.conversation = latest;
+    if (latest && page.id === id) {
+      page.conversation = latest;
+      if (!busy) showCards(latest.approvals ?? []);
+    }
+    if (!seen.end) {
+      if (seen.some && stopped !== mine) void rejoin(id);
+    } else if (latest?.answering && page.id === id && !busy) await followRun(id).catch(() => {}); // one waited behind this one
   }
 
   /** The browser answers a turn's folder calls from the folder that turn was sent with, and nothing else. */
@@ -262,6 +324,7 @@ export function answerStream(page: Page) {
     const files = carried ?? await Promise.all(page.attached.map(async (file) => ({ name: file.name, data: await fileToBase64(file) })));
     let id = page.id;
     let current: Message | undefined;
+    const seen: Seen = { some: false, end: false };
     const granted = page.folder;
     try {
       id ??= await page.startConversation();
@@ -289,7 +352,7 @@ export function answerStream(page: Page) {
         message: text, conversation: id, attachments: files, timezone: zone, fork_of: forkOf ?? undefined, keep_running: true,
         folder: granted ? { id: granted.id, name: granted.name, budget_bytes: budgetBytes(granted.budgetMb) } : undefined,
       };
-      await follow(stream('POST', '/v1/chat/stream', body, mine.signal), asked, current, id);
+      await follow(stream('POST', '/v1/chat/stream', body, mine.signal), asked, current, id, seen);
       current.streaming = false;
       page.messages = [...page.messages];
     } catch (error) {
@@ -297,7 +360,7 @@ export function answerStream(page: Page) {
     } finally {
       if (current) current.streaming = false;
       turnFolder = null;
-      finished(mine, id);
+      finished(mine, id, seen);
     }
   }
 
@@ -328,16 +391,30 @@ export function answerStream(page: Page) {
 
   /** Follow the answer Clara is still giving in a conversation we opened: the page was closed, or left, while she worked. */
   async function attach(id: string, found: any, history: any[], said = ''): Promise<void> {
+    if (busy) return; // another follow of this answer got there first
     busy = true;
     const mine = new AbortController();
     controller = mine;
     let current: Message | undefined;
+    const seen: Seen = { some: false, end: false };
     try {
       const events = stream('GET', `/v1/conversations/${id}/run`, undefined, mine.signal);
       const first = await events.next();
       if (first.done || first.value.type !== 'resume') return;
       // The question is already drawn when the stored history ends with it (the server keeps it from the send): once, not twice
       const resumed: string = first.value.message;
+      if (first.value.hidden) {
+        // a follow-up: its question is shown by no client; the answer goes after what is stored, and its ids go nowhere
+        const answer = blank('assistant');
+        answer.streaming = true;
+        answer.question = [...page.messages].reverse().find((message) => message.role === 'user');
+        page.messages.push(answer);
+        current = page.messages[page.messages.length - 1];
+        page.scrollDown(true);
+        seen.some = true;
+        await follow(events, blank('user'), current, id, seen);
+        return;
+      }
       let kept = page.messages.at(-1)?.role === 'user' && isKeptQuestion(history.at(-1), resumed);
       // A goal's run says all its turns again, from its first question: what the history holds before that question is drawn, the rest comes from the stream
       const began = goalRunStart(history, resumed);
@@ -360,17 +437,18 @@ export function answerStream(page: Page) {
       page.messages.push(answer);
       current = page.messages[page.messages.length - 1];
       page.scrollDown(true);
-      await follow(events, user, current, id);
+      seen.some = true;
+      await follow(events, user, current, id, seen);
       current.streaming = false;
       page.messages = [...page.messages];
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         // not an answer we can follow (it ended just now, or it is not kept running): what is stored is what there is
-        if (page.id === id) page.draw(found, history, found.approvals ?? []);
+        await refresh(id).catch(() => {});
       } else if ((error as Error).name !== 'AbortError') toast((error as Error).message, 'error');
     } finally {
       if (current) current.streaming = false;
-      finished(mine, id);
+      finished(mine, id, seen);
     }
   }
 
@@ -380,7 +458,8 @@ export function answerStream(page: Page) {
     outbox = [];
     pendingAsk = null;
     waiting = false;
-    if (id) await api.del(`/v1/conversations/${id}/run`).catch(() => {});
+    stopped = controller;
+    if (id) await api.del(`/v1/conversations/${id}/run${followed ? `?turn=${followed}` : ''}`).catch(() => {});
     controller?.abort();
     if (id) await refresh(id).catch(() => {});
     if (id) await page.loadGoal(id); // paused, « stopped by you »
@@ -395,6 +474,6 @@ export function answerStream(page: Page) {
     asked: () => { pendingAsk = null; },
     /** Drop the stream we read, without telling the server: what was said is read back by the caller. */
     drop: () => { controller?.abort(); },
-    leave, refresh, followRun, attach, send, stop, tell,
+    leave, refresh, followRun, started, attach, send, stop, tell,
   };
 }

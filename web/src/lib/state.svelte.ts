@@ -12,6 +12,7 @@ export const live = $state({
   feed: [] as any[],
   settled: {} as Record<number, any>, // requests answered (here or by another client), by id: an open card follows them
   refresh: 0, // bumped when something changed that open pages may want to reload
+  started: null as { conversation: string | null } | null, // an answer began (a new object each time); null: any may have
 });
 
 export const toasts = $state({ list: [] as { id: number; text: string; kind: string; icon: string }[] });

@@ -590,6 +590,17 @@ async def test_a_busy_model_is_asked_again_and_the_run_goes_on(s, llm, clock, no
     assert s.conversations.message_count(run["conversation"]) == 2  # the second attempt's question and reply, once
 
 
+async def test_each_attempt_of_a_run_is_announced_and_a_failed_one_stores_nothing(s, llm, clock, no_wait, monkeypatch):
+    announced: list[tuple[str, int]] = []  # conversation, and the messages it held then
+    monkeypatch.setattr(s.events, "announce", lambda kind, *, conversation_id: announced.append(
+        (conversation_id, s.conversations.message_count(conversation_id))))
+    schedule = plan(s, packs=["web"], per_run=True)
+    llm.replies = [LlmError("busy", 503), "Fait."]
+    await run_due(s, clock, "2026-10-18T21:59:30")
+    run = runs(s, schedule.id)[0]
+    assert run["status"] == "ok" and announced == [(run["conversation"], 0)] * 2
+
+
 async def test_a_run_tried_three_times_fails_with_the_last_error(s, llm, clock, no_wait):
     schedule = plan(s, packs=["web"])
     llm.replies = [LlmError("busy", 503)] * 3

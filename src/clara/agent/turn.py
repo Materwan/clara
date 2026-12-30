@@ -153,7 +153,10 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
         self._pending: dict[str, _Pending] = {}
         self._background: set[asyncio.Task] = set()
         self._side_jobs = 0
-        self.runs = Runs(self._driven)  # turns that go on when their client leaves (and goals, which are several turns)
+        # turns that go on when their client leaves (and goals, which are several turns)
+        self.runs = Runs(
+            self._driven, lambda conversation_id: self.s.events.announce("answer_started", conversation_id=conversation_id)
+        )
         # Blocks of the system prompt that connectors add (GitHub, Drive...): each gives text for a turn, or ""
         self.context_blocks: list[Callable[[TurnState], str]] = []
         # Tools offered only when a condition holds for the turn (name -> condition)
@@ -194,7 +197,7 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
         task.add_done_callback(self._background.discard)
 
     def _driven(self, request: ChatRequest, plan: TurnPlan) -> AsyncIterator[dict]:
-        return drive(self, request, plan) if request.goal else self.turn(request, plan)
+        return drive(self, request, plan) if request.goal else self.watched_turn(request, plan)
 
     def start_turn(self, request: ChatRequest) -> None:
         """A turn nobody waits for, run to its end: an edited Discord message asked again. Its answer is shown by the mirror."""
@@ -362,9 +365,24 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
     # A turn
     # ------------------------------------------------------------------
     async def turn(self, request: ChatRequest, plan: TurnPlan | None = None) -> AsyncIterator[dict]:
+        """One turn, for whoever reads it. The one door for every turn that is not already a run, so that the web page
+        can follow it too (`Runs.watch`)."""
         if not self.accepting:
             raise ServerStopping("The server is stopping and takes no new question.")
         plan = plan or self.plan(request)
+        run = self.runs.watch(request, plan)
+        try:
+            async with contextlib.aclosing(self.watched_turn(request, plan)) as events:
+                async for event in events if run is None else run.tee(events):
+                    yield event
+        finally:
+            if run is not None:
+                self.runs.forget(run)
+
+    async def watched_turn(self, request: ChatRequest, plan: TurnPlan) -> AsyncIterator[dict]:
+        """A turn inside a run (`Runs.start`, a goal's turns, or `turn` above)."""
+        if not self.accepting:
+            raise ServerStopping("The server is stopping and takes no new question.")
         self.stats.active += 1
         self.stats.turns += 1
         started = time.monotonic()

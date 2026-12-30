@@ -108,7 +108,8 @@ async def dictate(
             raise ApiError(409, "This conversation is archived: unarchive it to write in it.")
     else:
         target = s.dictation.clients.current(client)
-    if settings["auto_send"] and target is not None and s.agent.runs.of(target) is not None:
+    queue = client == "discord"  # a voice message waits its turn, like a typed one
+    if settings["auto_send"] and not queue and target is not None and s.agent.runs.of(target) is not None:
         raise ApiError(409, BUSY)
 
     found = await _transcript(request, language)
@@ -134,10 +135,10 @@ async def dictate(
     except Exception as error:
         raise failure(error, "chat") from None
     try:
-        s.agent.runs.start(chat, plan, lambda error: error_event(error, "chat"))
+        run = s.agent.runs.start(chat, plan, lambda error: error_event(error, "chat"), queue=queue)
     except AlreadyRunning:
         raise ApiError(409, BUSY) from None
-    return {**answer, "sent": True, "running": True}
+    return {**answer, "sent": True, "running": True, "turn": run.turn_id}
 
 
 # ----------------------------------------------------------------------

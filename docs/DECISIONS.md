@@ -1344,3 +1344,17 @@ exempt). Imports within one layer are free, cycles included.
 | A title of `notify` is cut at 80 characters and its text at 400; the model is told to write a gist. `POST /v1/notifications` is unchanged | A notification leaves the machine and is read at a glance | `timekeeping/tools.py` |
 | A `notify` after outside content carries `tainted` in its payload and is marked in Discord before its words; it never asks. The web and phone marks come with their Notifications tabs | The owner chose a visible mark over a request | `_notify`, `deliver` |
 | The event API gives each routed event its `category` | A client need not map kinds and sources by hand | `api/events.py` |
+
+## Live answers from every client (2026-12-30)
+
+| Decision | Why | Where |
+|---|---|---|
+| The server says `answer_started` (the conversation) on the events stream when a run starts, to `web` only. It is not stored: no id, no replay, no acknowledgement, no migration | A start is only worth something to a page that is open now. A page whose stream reconnects asks its conversation whether it is `answering` | `Events.announce`, `agent/runs.py` |
+| Every other stored turn is *tied*: `Agent.turn` copies its events into a `Run` it does not own (`Runs.watch`, `Run.tee`). One choke point, no per-caller change. It runs in its caller's task as before, ends when the caller leaves, and `Runs.of` does not count it, so nothing that queued is now refused | Island, phone, CLI, reminders, automations and follow-ups show live without changing what happens to them | `agent/turn.py`, `agent/runs.py` |
+| Question and answer of an unattended turn are still stored together at the end; the page reads the question from the run. A follow-up's question is never shown | A run that fails before saying anything stays retryable | `agent/turn.py` |
+| Stop cancels a tied turn inside its step; its caller gets `Stopped` (an automation run fails and is not retried). A server stop leaves tied turns to their callers | Stop on the page must work on what it draws | `Run.tee`, `Runs.stop`, `Runs.cancel_all` |
+| A follower never gets `tool_requests` (bound to the caller's token anyway) | Client tools run on the caller's machine | `Run.tee` |
+| The bot sends with `keep_running`. Its messages and its voice messages wait behind an answer already being given, as before; the web and the other clients still get 409. `GET .../run?turn=` follows a given one | Registering the turns must not start refusing a second Discord message | `api/chat.py`, `api/dictation.py`, `Runs.start` |
+| A bot turn now goes on if the bot's connection is lost | It is what a run is; the mirror writes it either way | `clara_discord/bot.py` |
+| No new right: an approval or a question is answered by whoever could already answer it; the gate and the tainted rule are untouched | Owner: same rights | `tests/test_live_answers.py` |
+| A server stop or restart under a followed answer is as before (a note; the automation is retried) | Owner: as today | `ServerStopping` |

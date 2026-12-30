@@ -452,14 +452,14 @@ async def drive(agent: Agent, request: ChatRequest, plan: TurnPlan) -> AsyncIter
         while True:
             goal = s.goals.get(conversation_id)
             if goal is None:  # cleared while the turn was being made: a plain turn
-                async with contextlib.aclosing(agent.turn(request, plan)) as events:
+                async with contextlib.aclosing(agent.watched_turn(request, plan)) as events:
                     async for event in events:
                         yield event
                 return
             yield {"type": "goal_turn", "turn": goal.turns_done + 1, "max_turns": goal.max_turns}
             done: dict | None = None
             tools: list[dict] = []
-            async with contextlib.aclosing(agent.turn(request, plan)) as events:
+            async with contextlib.aclosing(agent.watched_turn(request, plan)) as events:
                 async for event in events:
                     if event["type"] == "tool":
                         tools.append(event)

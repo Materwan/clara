@@ -157,6 +157,7 @@ def refuse_when_stopping(request: Request) -> None:
 def failure(error: Exception, what: str) -> ApiError:
     """The HTTP answer to a failure of the agent or a model."""
     from ..agent.model import ModelTimeout
+    from ..agent.runs import Stopped
     from ..agent.turn import (
         ClientToolTimeout,
         NoSuchConversation,
@@ -172,6 +173,8 @@ def failure(error: Exception, what: str) -> ApiError:
         return ApiError(409, str(error))
     if isinstance(error, NoSuchConversation):
         return ApiError(404, str(error))
+    if isinstance(error, Stopped):
+        return ApiError(409, f"The answer was stopped: {error}.")
     if isinstance(error, PromptTooLarge):
         return ApiError(413, str(error))
     if isinstance(error, (ValueError, ZoneError)):

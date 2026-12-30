@@ -3,7 +3,7 @@
 // shown), so nothing is missed while away.
 
 import { api, stream } from './api';
-import { live, session, toast } from './state.svelte';
+import { conversations, live, session, toast } from './state.svelte';
 
 const SHOWN: Record<string, string> = { reminder: 'bell', notification: 'bell', task: 'tasks', schedule: 'clock', alert: 'warn', update: 'download', ask: 'bell' };
 let running = false;
@@ -33,7 +33,7 @@ export async function listen(): Promise<void> {
           console.error(error); // a bug here must not bring the same event back for ever
         }
         // shown, so this browser's cursor may pass it; a lost acknowledgement only shows it again
-        if (event.id != null) api.post('/v1/events/ack', { id: event.id }).catch(() => {});
+        if (event.id) api.post('/v1/events/ack', { id: event.id }).catch(() => {});
       }
     } catch {
       /* the server went away: try again */
@@ -48,6 +48,13 @@ export async function listen(): Promise<void> {
 function handle(event: any): void {
   if (event.type === 'server') {
     live.server = event.state ?? event.payload?.state ?? 'running';
+    // a stream that (re)connects says this first: what began while we were away was not announced to us
+    live.started = { conversation: null };
+    return;
+  }
+  if (event.type === 'answer_started') {
+    conversations.changed++;
+    live.started = { conversation: event.conversation };
     return;
   }
   live.feed.unshift(event);

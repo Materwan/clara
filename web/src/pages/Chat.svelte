@@ -246,7 +246,7 @@
       const history = (await told).messages;
       if (mine !== loads) return;
       // An answer still being given is followed from its start: its approval cards come with it
-      draw(found, history, found.answering ? [] : (found.approvals ?? []));
+      if (!answers.busy) draw(found, history, found.answering ? [] : (found.approvals ?? [])); // busy: a follow drew it already
       loadPanel(id, true);
       void loadGoal(id);
       void loadPlan(id, true);
@@ -350,6 +350,12 @@
       goalPending = false;
     }
   }
+
+  // An answer that began somewhere else (Discord, a dictation, an automation) is followed here as it is written
+  $effect(() => {
+    const event = live.started;
+    if (event) untrack(() => void answers.started(event.conversation));
+  });
 
   // The goal goes on by itself after you answer the approval it waited for: the answer changes `live.refresh`, and the run that continues it is followed
   $effect(() => {

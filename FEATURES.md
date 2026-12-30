@@ -337,14 +337,15 @@ folder (`discord-state.json`) unless `CLARA_DISCORD_STATE` says otherwise; no ot
   was interrupted: you stopped it.]`, the error's text, `the server stopped`), and the conversation is listed with that
   question as its preview from the moment it was sent; a model that says nothing leaves `[This answer was interrupted: the
   model gave no answer.]`. Automation runs, reminders, tasks and approval follow-ups keep their question and their answer
-  for the end (a follow-up's question is hidden: see Approval requests), and store nothing when cut before they said anything. Unless the request has `keep_running` (the web sets it): then the answer is driven by the server and the
+  for the end (a follow-up's question is hidden: see Approval requests), and store nothing when cut before they said anything. Unless the request has `keep_running` (the web and the Discord bot set it): then the answer is driven by the server and the
   stream only follows it, so closing the page, going to another conversation or losing the connection does not stop
   it, and it is stored when it ends. Open the conversation again and `GET /v1/conversations/{id}/run` gives the same
   events from the start: `resume` first (your question and the names of its files), then everything said so far
   (consecutive `token` and `thinking` events joined), then what comes, `done` at the end; an approval card shows how
   its request ended if it was answered meanwhile. `DELETE /v1/conversations/{id}/run` stops it (the web's Stop
   button): what was said is kept, marked `interrupted: you stopped it`. One kept answer at a time per conversation
-  (a second question is refused with 409, except a message sent while the answer waits, see *A message while she waits*), and not with client-side `tools` (422: they need the client). A kept answer
+  (a second question is refused with 409, except the Discord bot's messages and voice messages, which wait their turn (`?turn=<id>` follows a given
+  one); except a message sent while the answer waits, see *A message while she waits*), and not with client-side `tools` (422: they need the client). A kept answer
   that needs an approval waits for it as any chat does (`CLARA_APPROVAL_WAIT`, after her answer), whoever is reading. A graceful stop
   waits for kept answers like for any running turn, then saves them as interrupted.
 - **Goals (`/goal`):** the owner sets a condition on a web conversation and Clara keeps taking turns, with no new message, until a judge
@@ -842,7 +843,17 @@ moves forward by the gap (02:30 becomes 03:30); the hour that repeats in autumn 
 - **Events:** reminders, notifications, approval requests and their outcomes, alerts, server states, schedule and task
   news, and updates go to one event store with a read cursor per token. Each client gets what it missed when it comes
   back (`GET /v1/events`, or the live stream `GET /v1/events/stream`, which tells the Discord bot each event's `channel`). Both give each routed event its `category` (the ids of `discord_routes`), and a `notify` written after outside content has `tainted: true` in its `payload`. The stream moves the cursor as it writes an event, unless the client asks with `?ack=client`: then it moves only when the client calls `POST /v1/events/ack` after showing the event, as the web site, `clara-chat` and the Discord bot do, so an event one of them could not show comes again (it may then be shown twice; the island and the phone do not ask yet). The bot drops an event Discord refuses three times for a reason that will not pass, so that later ones are not held back. A notification and what it reports (a reminder, a task's count, new mail, a run's outcome) are saved together or not at all. Event kinds: `reminder`, `notification`,
-  `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts.
+  `approval`, `approval_resolved`, `alert`, `alert_resolved` (an alert's problem is over: its `key`, for the web site, which refreshes its alert badge, and for the Discord bot, which deletes the alert's message; no other client is sent it), `server`, `answer_started` (live only, web only), `schedule`, `task`, `update`, `ask` (what a scheduled run says to you: its question, reminder and end for the web site and Discord, and the thread it opens, writes in or removes for Discord alone; and, for Discord alone, a message to answer in `#general`, stage `said`; for a run that delivers to Discord these lines carry `forum` and are written in its forum thread instead). A run that delivers to Discord also tells Discord, with a `notification` of source `automations`, when it starts.
+- **Answers started elsewhere show on the web:** the start of every answer that is stored (a turn with or without `keep_running`, `POST
+  /v1/chat`, a dictation, a Discord message, an automation run, a reminder's announcement, the follow-up after an approval or a sub agent's
+  report, a goal) is told on the live stream to the web site only, as `answer_started` with its `conversation`. It is not stored, has id 0,
+  is never replayed and is not acknowledged. Incognito conversations and turns that store nothing are not announced. The open page of that
+  conversation follows the answer (`GET /v1/conversations/{id}/run`): the question at once, the answer as it is written, its approval cards
+  and questions, which the web token answers with the rights it has. A follow-up's `resume` has `hidden: true` and no question. An
+  automation run's question and answer are still stored at its end. Without `keep_running` a turn is still its client's: it stops when the
+  client leaves, its `tool_requests` are not shown to followers, it takes no message while it waits and nothing gets a 409 because of it;
+  `DELETE /v1/conversations/{id}/run` (`?turn=<id>`) stops it, and its client is told (`error`, or a 409 from `POST /v1/chat`). A page
+  whose stream breaks reads the conversation again and follows the answer if it goes on.
 - **On time:** the due loops sleep until the next due instant (30 s at most); something that fires more than
   `CLARA_LATE_ALERT_SECONDS` (300 s) late raises a `late:` alert.
 
@@ -2038,8 +2049,9 @@ a `cli` token as `cli`, `island` or `phone`, a `console` token as none. Clara st
 - **Automatic sending** (`auto_send`, a setting per client, **off** by default). Off: the answer is `{"text", "seconds",
   "conversation", "sent": false}`, nothing is sent and the client puts the text in its box for you to read and send. On: the text is sent at once
   as a message, in a Run like a chat with `keep_running`, so it goes on with the phone's screen locked; the answer is `{..., "sent":
-  true, "running": true}` and a client that wants to watch follows `GET /v1/conversations/{id}/run`. If Clara is already answering in that
-  conversation the answer is a 409 `Clara is already answering`, before the audio is transcribed. The turn is the one a typed message makes (same
+  true, "running": true, "turn": <id>}` and a client that wants to watch follows `GET /v1/conversations/{id}/run` (`?turn=<id>`). If Clara is
+  already answering in that conversation the answer is a 409 `Clara is already answering`, before the audio is transcribed (not for `discord`,
+  whose message waits its turn). The turn is the one a typed message makes (same
   request, same mode and packs of the conversation), labelled with the client's name, and a failure to start it is the chat's own error.
   The word *approval* stays for Clara's tool requests: this setting is not one.
 - **Silence** (an empty transcript; the worker drops every segment Whisper rates above 0.6 `no_speech_prob`, so room noise gives this and not a hallucinated word) answers 200 with `text: ""` and `sent: false`: no message is sent and no conversation is made or tainted.

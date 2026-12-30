@@ -441,7 +441,8 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
         else:
             if not mirrored:  # the mirror writes the question in its threads; a run's thread has no mirror
                 await channel.send(split_message(f"🎙 {text}")[0])
-            await self.ask(channel, {"conversation": conversation}, remember=False, mirrored=mirrored, follow=True)
+            turn = str(answer.get("turn") or "") or True
+            await self.ask(channel, {"conversation": conversation}, remember=False, mirrored=mirrored, follow=turn)
         return True
 
     async def attachments_of(self, message: discord.Message) -> list[dict] | None:
@@ -515,12 +516,12 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
         body: dict,
         remember: bool = True,
         mirrored: bool = False,
-        follow: bool = False,
+        follow: bool | str = False,
     ) -> None:
         """Send a message to Clara. `remember`: the conversation becomes the current one (not for a check-in thread, which
         has its own). `mirrored`: the answer is written by the mirror as it comes (text and files), so only approvals and
         failures are said here. `follow`: the run of `body["conversation"]` is already going (a dictation started it): follow it
-        instead of sending `body`."""
+        instead of sending `body` (a string: the id of its turn, which may wait behind another)."""
         reply = ""
         done: dict = {}
         presented: list[str] = []  # the files Clara handed over: a line each under her answer
@@ -530,9 +531,10 @@ class ClaraBot(Commands, Delivery, ApprovalCards, discord.Client):
         try:
             async with channel.typing():
                 stream = (
-                    self.clara.stream("GET", f"/v1/conversations/{conversation}/run")
+                    self.clara.stream("GET", f"/v1/conversations/{conversation}/run" + (f"?turn={follow}" if isinstance(follow, str) else ""))
                     if follow
-                    else self.clara.stream("POST", "/v1/chat/stream", body)
+                    # keep_running: the turn is a run, which the web page follows while the mirror writes it here
+                    else self.clara.stream("POST", "/v1/chat/stream", {**body, "keep_running": True})
                 )
                 async for event in stream:
                     kind = event["type"]

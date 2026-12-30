@@ -501,55 +501,6 @@ What the current design already sets:
   in `src/clara/gate/approvals.py`).
 - A tainted turn asks for every outside write whatever a rule says (`RAISED_WHEN_TAINTED`, `src/clara/gate/actions.py`).
 
-## Live answers from every client: an automation, Discord or dictation shows on the web as it is written
-
-A conversation that Clara answers outside the web is not shown there while she answers. An automation's run stores its question and
-its answer only when it ends (`agent/turn.py`, the unattended branch), and it is never registered as a run that can be followed
-(`automations/setup.py` calls `agent.answer`, not `runs.start`), so `GET /v1/conversations/{id}/run` answers 404 and the page draws
-what is stored. A Discord message is stored when it is sent, but the open page is drawn once when it loads and nothing pushes the
-new question, and the bot posts with `POST /v1/chat/stream` without `keep_running`, so its turn is not followable either. The owner
-wants a conversation answered from anywhere to show live on the web: the question at once, the answer as it is written.
-
-What the owner decided:
-
-- **Scope:** every client, in one mechanism: automations, Discord messages and dictations.
-- **Automation runs:** followed live without storing the question earlier. Their question and answer are still stored together at the
-  end, so a run that fails before it says anything is still tried again cleanly.
-- **How the open page learns:** the server publishes the start of an answer on the events stream, and the page subscribes to it and
-  attaches to the run. The page does not re-read the conversation in a loop.
-- **Answering from the web:** an approval card and a question of an answer that was started elsewhere can be answered on the web, the
-  same way as in a conversation the page started.
-- **Discord:** the bot sends its messages through the same path as the web (a followed answer registered as a run). The Discord mirror
-  keeps writing the answer into the channel.
-
-What I corrected or added to the owner's plan:
-
-- **Same gates:** a followed answer gets no more rights on the web than it has in the conversation: the approval gate and the tainted
-  rule apply as they do now. This is not yet checked against the approvals code.
-- **Not a second copy:** the mirror and the page both draw the same run; the page does not write what the mirror wrote, and the
-  mirror does not write what the page drew.
-
-Not decided:
-
-- What happens to a run that the server stops or restarts while it is being followed (today it is left with a note saying so).
-- Which of the owner's clients may answer an approval or a question of a run they did not start.
-
-Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
-
-- The event's name and shape, how the page subscribes and reconnects, the way Discord's send changes, the change to the automation
-  runner, and the tests (a run followed from a second client, an approval answered from the web, a run that fails before answering
-  and is tried again, then a check in a browser).
-
-What the current design already sets:
-
-- A run is followable only when it is registered in `Runs` (`agent/runs.py`, `Runs.start`), and `GET /v1/conversations/{id}/run` is
-  served from it (`api/chat.py`, `follow_run`). The web attaches there (`web/src/lib/answer.svelte.ts`, `attach`).
-- An unattended run stores its question and its answer together when it ends, and a run that said nothing is retried
-  (`agent/turn.py`, the `elif stored and (reply or rows)` branch and the docstring of the module).
-- Interactive turns store the question at the send (`agent/turn.py`, `add_question`), so the question is in the database during the
-  answer; the open page only reads it on load.
-- `/goal` already follows `GET .../run` (see « `/goal`: what is left » above): this item should share that work, not duplicate it.
-
 ## Notifications: Clara sends what is asked, and every notification is listed in one tab
 
 Discord's `#general` and `#notification` repeat the same information: a finished automation run posts a short summary as a `schedule`
@@ -611,4 +562,4 @@ What the current design already sets:
 - Each client's cursor moves on acknowledgement (`events/store.py`, `listen`); the web acknowledges after each toast. A toast-free tab
   needs a new read path, not a change to the cursor for the other clients.
 - The phone and the island acknowledge nothing yet (« Save, then tell », `clara-companion`), so the phone's replay is still open.
-- This item depends on « Live answers from every client », which covers the automation answers shown live on the web.
+- Automation answers already show live on the web (« Live answers from every client », done: `answer_started`).

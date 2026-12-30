@@ -53,7 +53,7 @@ async def stream(
     async def events() -> AsyncIterator[dict]:
         yield {"type": "server", "state": s.lifecycle.state, "boot": s.boot_id}
         async for event in s.events.listen(who.token.id, who.client, start, who.name):
-            item = {**described(event), "_id": event.id}
+            item = {**described(event), "_id": event.id or None}
             if (
                 who.client == "discord"
             ):  # the channel is told at delivery, so a change of routes applies to a stream already open

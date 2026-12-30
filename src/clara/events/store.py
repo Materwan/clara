@@ -31,6 +31,7 @@ KINDS = (
     "task",
     "update",
     "ask",
+    "answer_started",  # live only (`announce`): never stored, never replayed
 )
 LISTENER_IDLE_DAYS = 30
 CATCH_UP_PAGE = 500  # events read at once for a client that was away; it reads on page by page
@@ -141,6 +142,10 @@ class Events:
             self.db.after_commit(lambda: self._broadcast(event))  # no stream sees an event that is rolled back
         return event
 
+    def announce(self, kind: str, *, conversation_id: str, targets: Iterable[str] = ("web",)) -> None:
+        """Tell the streams open now, and nobody later: not stored, no id (0), nothing to acknowledge."""
+        self._broadcast(Event(0, kind, "", "", {}, clean_targets(targets), "server", conversation_id, now_iso()))
+
     def _broadcast(self, event: Event) -> None:
         for queue, loop in list(self._listeners.items()):
             self._hand(queue, loop, event)
@@ -218,9 +223,10 @@ class Events:
                 event = await queue.get()
                 if event is None:  # the server is going away: the stream ends
                     return
-                if event.id <= seen:
-                    continue
-                seen = event.id
+                if event.id:  # 0: announced, not stored
+                    if event.id <= seen:
+                        continue
+                    seen = event.id
                 if event.for_client(client, name):
                     yield event
         finally:

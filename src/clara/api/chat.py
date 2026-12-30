@@ -2,7 +2,7 @@
 
 POST /v1/chat/stream                  the events of the turn, as they come (`keep_running`: it goes on if you leave)
 POST /v1/chat                         the `done` event only (approvals are not waited for: they are pushed)
-GET /v1/conversations/{id}/run        follow the answer a conversation is giving, from its first event
+GET /v1/conversations/{id}/run        follow the answer a conversation is giving, from its first event (`turn`: that one)
 DELETE /v1/conversations/{id}/run     stop that answer (what was said is kept, marked interrupted)
 POST /v1/conversations/{id}/run/messages   a message for Clara while that answer waits (web only; 409 when it does not wait)
 POST /v1/turns/{id}/tool-results      a client's answers to `tool_requests` (only the token that opened the turn)
@@ -174,7 +174,9 @@ async def chat_stream(body: ChatBody, request: Request):
     agent = services(request).agent
     if body.keep_running and body.tools:
         raise ApiError(422, "keep_running cannot carry client tools: they need the client to stay.")
-    if body.keep_running and body.conversation and agent.runs.of(body.conversation) is not None:
+    # the bot's messages wait their turn, as they did when its turns were not runs
+    queue = caller(request).client == "discord"
+    if body.keep_running and not queue and body.conversation and agent.runs.of(body.conversation) is not None:
         raise ApiError(409, "Clara is already answering in this conversation: follow it, or stop it.")
     chat = await chat_request(body, request, wait=True)
     try:
@@ -184,7 +186,7 @@ async def chat_stream(body: ChatBody, request: Request):
 
     if body.keep_running:
         try:
-            run = agent.runs.start(chat, plan, lambda error: error_event(error, "chat"))
+            run = agent.runs.start(chat, plan, lambda error: error_event(error, "chat"), queue=queue)
         except AlreadyRunning:
             raise ApiError(409, "Clara is already answering in this conversation: follow it, or stop it.") from None
         return event_stream(_followed(run.follow()))
@@ -209,13 +211,18 @@ def _running(request: Request, conversation_id: str) -> Run:
 
 
 @router.get("/conversations/{conversation_id}/run")
-async def follow_run(conversation_id: str, request: Request):
-    """The answer in progress, from its start: `resume` (your question), what was said so far, then what comes."""
-    run = _running(request, conversation_id)
+async def follow_run(conversation_id: str, request: Request, turn: str = ""):
+    """The answer in progress, from its start: `resume` (your question, or `hidden` for a follow-up), what was said so
+    far, then what comes. `turn`: the run of that turn, for a client that started one that may wait behind another."""
+    runs = services(request).agent.runs
+    run = runs.turn(turn) if turn else runs.followable(conversation_id)
+    if run is None or run.conversation != conversation_id:
+        raise ApiError(404, "Clara is not answering in this conversation.")
     approvals = services(request).approvals
 
     async def events() -> AsyncIterator[dict]:
-        yield {"type": "resume", "message": run.question, "attachments": run.attachments}
+        first = {"type": "resume", "message": run.question, "attachments": run.attachments}
+        yield {**first, "hidden": True} if run.hidden else first
         async with contextlib.aclosing(run.follow()) as followed:
             async for event in followed:
                 if event["type"] == "approval":  # answered since it was said: the card shows how it ended
@@ -228,8 +235,13 @@ async def follow_run(conversation_id: str, request: Request):
 
 
 @router.delete("/conversations/{conversation_id}/run", dependencies=[needs("any")])
-async def stop_run(conversation_id: str, request: Request) -> dict:
-    run = _running(request, conversation_id)
+async def stop_run(conversation_id: str, request: Request, turn: str = "") -> dict:
+    runs = services(request).agent.runs
+    run = runs.turn(turn) if turn else None  # the one the page follows; a goal's later turns are not runs of their own
+    if run is None or run.conversation != conversation_id:
+        run = runs.of(conversation_id) or runs.followable(conversation_id)
+    if run is None:
+        raise ApiError(404, "Clara is not answering in this conversation.")
     await services(request).agent.runs.stop(run, "you stopped it")
     return {"ok": True}
 
