@@ -90,6 +90,7 @@ class TurnWaits:
         approvals = self.s.approvals
         toolbox = self.s.toolbox
         approvals.taken(approval_id)  # before any await: the turn's `release` must not run it a second time
+        frozen = approvals.get(approval_id)  # what was asked: for `ask`, not the call that asked
         if answer is None:  # expired while held: the sweep settled it
             approvals.mark_told([approval_id])
         elif not answer.startswith("allow"):
@@ -120,7 +121,7 @@ class TurnWaits:
                 for extra in found.dispatch.context.events:
                     yield extra
         else:
-            text, ok = await toolbox.execute(call.name, context, call.arguments)
+            text, ok = await toolbox.execute(frozen.tool, context, frozen.arguments)
             approvals.finish(approval_id, "done" if ok else "failed", text, told=True)
             for extra in context.events:
                 yield extra
@@ -136,7 +137,7 @@ class TurnWaits:
         results: dict[str, str],
         aside: Aside | None = None,
     ) -> AsyncIterator[dict]:
-        """Show the questions of an `ask_questions` call, wait for the answers (as long as an approval is waited for),
+        """Show the questions of an `ask` call with questions, wait for the answers (as long as an approval is waited for),
         and make them the result of the call."""
         pending = context.asks[0]
         yield {"type": "questions", "ask": pending.describe()}

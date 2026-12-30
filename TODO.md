@@ -487,7 +487,10 @@ Not decided:
 
 Left for the implementation (the owner asked to be shown a proposal and to approve it before it is built):
 
-- The design of the card in each surface, and the wording of the labels.
+- ~~The design of the card on the web, and the server~~ Done 2026-12-30 on `feat/ask-tool` (not merged; migration 0047;
+  `docs/DECISIONS.md`, « One question tool »).
+- **Still to do:** the card in Discord, the Android app and the desktop island (today: an ordinary approval, without the
+  message), and accepting a mail deletion from Discord and the phone with a confirmation (needs its own decision row).
 - The move of `panel/asks.py`, `panel/forms.py` and `panel/quizzes.py` named in « The code's structure » (the `qcm` and `ask_questions`
   stores).
 

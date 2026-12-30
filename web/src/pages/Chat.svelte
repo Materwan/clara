@@ -29,7 +29,7 @@
   import { type SubAgent } from '../lib/subagents';
   import { type Chip, type Command, chipsFor, commandOf, drawn, filterSkills, insertSkill, menuKey, mirrorOf, optionId, resendOf, slashWord } from '../lib/skills';
   import { conversations, go, live, narrow, route, toast, ui } from '../lib/state.svelte';
-  import { type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
+  import { askTrace, type Outcome, OUTCOME_TAGS, note, problems, type Settled, settle, summary, withoutWarnings } from '../lib/tools';
   import { loadToolNotes } from '../lib/toolNotes.svelte';
   import { splitTurns } from '../lib/turns';
   import { waitingLine } from '../lib/waiting';
@@ -1112,6 +1112,10 @@
                         {/if}
                       {/if}
                     </div>
+                    {#each part.calls as call, c (c)}
+                      {@const trace = askTrace(call, settled)}
+                      {#if trace}<p class="ask-trace">{trace}</p>{/if}
+                    {/each}
                   {:else if part.kind === 'approval'}
                     <ApprovalCard approval={part.approval} allowGrant={part.approval.conversation === conversationId} />
                   {:else}

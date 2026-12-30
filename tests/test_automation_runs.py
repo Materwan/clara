@@ -155,9 +155,9 @@ async def test_every_run_has_its_own_conversation_with_the_packs_and_the_model(s
     assert conversation.title == "Bilan — 2026-10-18" and conversation.kind == "chat" and conversation.model == "local:fake"
     assert conversation.vault_open and "ask_person" in conversation.packs and "second_brain" in conversation.describe()["packs"]
     assert "Fais le bilan du jour." in llm.seen[0]["messages"][-1]["content"]
-    assert "ask_person" in llm.seen[0]["messages"][0]["content"]  # a schedule that may ask is told how
+    assert "`ask`" in llm.seen[0]["messages"][0]["content"] or " ask " in llm.seen[0]["messages"][0]["content"]  # a schedule that may ask is told how
     names = {tool["function"]["name"] for tool in llm.seen[0]["tools"]}
-    assert {"ask_person", "finish_run", "day_conversations", "vault_daily_block"} <= names
+    assert {"ask", "finish_run", "day_conversations", "vault_daily_block"} <= names
     assert "discord_thread" not in names  # the bot is not connected in this test
     assert "web_search" not in names  # a run has its mode's packs only: a pack on by default in a chat is not on in a run
 
@@ -221,7 +221,7 @@ async def test_a_shared_conversation_is_kept_and_follows_the_schedule(s, llm, cl
 # ----------------------------------------------------------------------
 async def ask_and_wait(s, llm, clock, **options):
     schedule = plan(s, per_run=True, **options)
-    llm.replies = [calls(("ask_person", {"question": "Qu'as-tu fait d'autre aujourd'hui ?"})), "J'attends ta réponse."]
+    llm.replies = [calls(("ask", {"message": "Qu'as-tu fait d'autre aujourd'hui ?"})), "J'attends ta réponse."]
     await run_due(s, clock, "2026-10-18T21:59:30")
     return schedule, runs(s, schedule.id)[0]
 
@@ -242,7 +242,7 @@ async def test_a_run_that_asks_waits_for_the_answer_and_finishes_with_the_note_w
                    "C'est écrit."]
     await s.agent.answer(ChatRequest(message="J'ai couru 5 km.", client="discord", conversation=run["conversation"]))
     names = {tool["function"]["name"] for tool in llm.seen[-3]["tools"]}
-    assert {"vault_daily_block", "finish_run", "ask_person"} <= names
+    assert {"vault_daily_block", "finish_run", "ask"} <= names
     done = runs(s, schedule.id)[0]
     assert done["status"] == "ok" and done["finished_at"] and done["summary"] == "Récap écrit dans la note du jour."
     note = (vault_dir / "1-daily" / "2026" / "2026-10-18.md").read_text(encoding="utf-8")  # the run's day, not today's
@@ -403,7 +403,7 @@ def test_the_daily_note_schedule_is_made_once_with_its_packs(s, clock):
     assert schedule.timezone == PARIS
     assert schedule.next_at == datetime(2026, 10, 18, 21, 59, tzinfo=UTC)  # tonight, 23:59 in Paris
     assert schedule.mode == daily_note.MODE and set(s.automations.mode_packs(schedule)) == set(daily_note.PACKS) and schedule.per_run and schedule.catch_up == "latest"
-    assert schedule.overlap == "replace" and "vault_daily_block" in schedule.prompt and "ask_person" in schedule.prompt
+    assert schedule.overlap == "replace" and "vault_daily_block" in schedule.prompt and "`ask`" in schedule.prompt
     assert daily_note.seed(s) is None  # once
     s.automations.delete(schedule_id)
     assert daily_note.seed(s) is None  # and not again after you deleted it
@@ -448,7 +448,7 @@ def test_a_recap_with_an_unreadable_day_is_logged_and_the_table_is_kept(s, caplo
 async def test_the_daily_note_runs_end_to_end_at_23_59(s, llm, clock):
     daily_note.seed(s)
     llm.replies = [calls(("day_conversations", {}), ("day_activity", {}), ("files_created", {})),
-                   calls(("ask_person", {"question": "Voici ta journée : …"})), "J'attends."]
+                   calls(("ask", {"message": "Voici ta journée : …"})), "J'attends."]
     await run_due(s, clock, "2026-10-18T21:59:30")
     run = s.automations.runs(s.automations.listing()[0].id)[0]
     assert run["status"] == "waiting"

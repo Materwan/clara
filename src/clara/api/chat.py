@@ -258,7 +258,7 @@ class WaitMessage(BaseModel):
 @router.post("/conversations/{conversation_id}/run/messages", dependencies=[needs("any")])
 async def message_during_wait(conversation_id: str, body: WaitMessage, request: Request) -> dict:
     """The one way to write to a conversation that is answering, and only while its answer waits (for a sub agent's report, an
-    approval, the answers to `ask_questions`): Clara reads the message at the wait point and answers it, and the wait goes on. It is
+    approval, the answers to `ask`): Clara reads the message at the wait point and answers it, and the wait goes on. It is
     not an answer to a request or to questions. Only the web site's tokens may (the Discord bot and scripts keep the 409 of
     `POST /v1/chat/stream`); text only."""
     refuse_when_stopping(request)

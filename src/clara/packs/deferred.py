@@ -30,35 +30,10 @@ from ..gate.outside import plain
 from ..timekeeping import DeferredError
 from ..timekeeping.clock import local_text
 from ..timeutil import zone
-from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed, whole_number
+from ..tools.base import BOOKED_NEVER, Tool, ToolContext, ToolError, acts_as, fixed, whole_number
 
 TARGET = "deferred"
 LISTED_ENDED = 10
-# Tools that work only with a person or a conversation open: nothing is there when a booked call is run
-BOOKED_NEVER = {
-    "deferred_book": "a booked call cannot book calls",
-    "deferred_list": "it reads the booked calls now",
-    "deferred_cancel": "it works on the booked calls now",
-    "ask_person": "it needs the person to answer",
-    "ask_questions": "it needs the person to answer",
-    "qcm": "it needs the person in front of the page",
-    "finish_run": "it ends a scheduled run",
-    "open_second_brain": "it opens the vault in a conversation",
-    "load_pack": "it changes the tools of a chat's turn",
-    "unload_pack": "it changes the tools of a chat's turn",
-    "present": "it hands a card to the person in the conversation, and nobody is there to see it",
-    "discord_say": "it speaks in the thread of a conversation",
-    "discord_thread": "it works on the thread of a conversation",
-    "discord_forget": "only an approved request runs it",
-    "feed_follow": "its request shows the feed as it is when you read it, and a booked call asks nothing more",
-    "plan_set": "it works on a conversation's plan, and no conversation is open when a booked call runs",
-    "plan_update": "it works on a conversation's plan, and no conversation is open when a booked call runs",
-    "skill_run": "its instructions are a message of the conversation it runs in, and nobody is there when a booked call runs",
-    "delegate": "its report goes to a conversation that waits for it, and nobody is there when a booked call runs",
-    "stop": "it stops a sub agent that works for a conversation waiting on it, and a booked call has none",
-}
-
-
 @dataclass(frozen=True)
 class Booking:
     tool: str

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
@@ -46,6 +47,32 @@ class ToolError(ValueError):
     """A problem the model should read and can fix (a bad argument, a missing file)."""
 
 
+# Tools that work only with a person or a conversation open: nothing is there when a booked call is run (packs/deferred.py),
+# and `ask` cannot propose one either (Toolbox.propose)
+BOOKED_NEVER = {
+    "deferred_book": "a booked call cannot book calls",
+    "deferred_list": "it reads the booked calls now",
+    "deferred_cancel": "it works on the booked calls now",
+    "ask": "it needs the person to answer",
+    "qcm": "it needs the person in front of the page",
+    "finish_run": "it ends a scheduled run",
+    "open_second_brain": "it opens the vault in a conversation",
+    "load_pack": "it changes the tools of a chat's turn",
+    "unload_pack": "it changes the tools of a chat's turn",
+    "present": "it hands a card to the person in the conversation, and nobody is there to see it",
+    "discord_say": "it speaks in the thread of a conversation",
+    "discord_thread": "it works on the thread of a conversation",
+    "discord_forget": "only an approved request runs it",
+    "feed_follow": "its request shows the feed as it is when you read it, and a booked call asks nothing more",
+    "plan_set": "it works on a conversation's plan, and no conversation is open when a booked call runs",
+    "plan_update": "it works on a conversation's plan, and no conversation is open when a booked call runs",
+    "skill_run": "its instructions are a message of the conversation it runs in, and nobody is there when a booked call runs",
+    "delegate": "its report goes to a conversation that waits for it, and nobody is there when a booked call runs",
+    "stop": "it stops a sub agent that works for a conversation waiting on it, and a booked call has none",
+}
+ASK_SHOWN = 24_000  # characters of the arguments a proposed call may have: the card shows them whole
+
+
 @dataclass
 class TurnState:
     """What every tool call of one turn shares."""
@@ -55,7 +82,7 @@ class TurnState:
     client: str
     mode: str = "interactive"  # or unattended
     waits_for_approvals: bool = False  # the turn holds the requests it asks for until they are answered
-    can_ask: bool = False  # the turn can stop to ask the person questions (ask_questions) and wait for the answers
+    can_ask: bool = False  # the turn can stop to ask the person questions (ask) and wait for the answers
     timezone: str = "UTC"
     project_id: int | None = None
     incognito: bool = False
@@ -76,7 +103,7 @@ class TurnState:
     files_written: list[dict] = field(default_factory=list)  # workspace notes changed this turn (chat cards)
     stop_reason: str = ""  # who cut the turn short, for the note stored with what it had said ("" : the client left)
     folder: FolderGrant | None = None  # the folder open on the person's computer in this web chat (folder tools)
-    # Messages the person sends while the turn waits (a sub agent's report, an approval, the answers to `ask_questions`): the turn reads
+    # Messages the person sends while the turn waits (a sub agent's report, an approval, the answers to `ask`): the turn reads
     # them at its wait point (`Agent._wait`). `hears` is set by `Runs.start` for a kept answer, the only turn a page can write to;
     # `waits` counts the waits in progress, and a message is taken only while it is above 0; `wake` is what the wait sleeps on.
     hears: bool = False
@@ -96,6 +123,7 @@ class ToolContext:
     turn: TurnState
     events: list[dict] = field(default_factory=list)  # for the client, sent after the call's result (a form, a card)
     asks: list = field(default_factory=list)  # questions the call put to the person: the turn waits for their answers
+    proposed: CallResult | None = None  # `ask` with an action: the request made, which is what the call comes back as
     offered: frozenset[str] | None = (
         None  # the tools this turn offers (Toolbox.call sets it; None: no turn is behind this)
     )
@@ -312,7 +340,42 @@ class Toolbox:
         self.audit.record(action, situation, digest, decision, "ran" if ok else "failed", detail=detail, **common)
         if tool.taints:  # a failure too: its text can come from outside (a redirect, a server's error)
             context.turn.tainted = True
-        return CallResult(text, ran=True, grant=granted.id if granted else 0)
+        return context.proposed or CallResult(text, ran=True, grant=granted.id if granted else 0)
+
+    async def propose(self, name: str, context: ToolContext, arguments: dict, message: str) -> CallResult:
+        """A call `ask` puts to the person as a question: frozen and held as a request whatever the mode would let it do
+        alone (no grant and no allowance answers it), and refused if the floor or the mode refuses it. Accepted, it runs
+        like any approved request, once (Approvals)."""
+        tool = self._tools.get(name)
+        if tool is None or context.offered is None or name not in context.offered:
+            raise ToolError(f"Unknown tool: {name}. An ask can only propose a tool you are offered now.")
+        if name in BOOKED_NEVER or tool.remote is not None:
+            raise ToolError(f"{name} cannot be proposed in an ask: call it yourself.")
+        if self.approvals is None:
+            raise ToolError("Approvals are not available.")
+        size = len(json.dumps(arguments, ensure_ascii=False))
+        if size > ASK_SHOWN:
+            raise ToolError(TOO_LONG.format(size=size, limit=ASK_SHOWN))
+        if tool.prepare is not None:
+            await tool.prepare(context, arguments)
+        action = self.action(name, context, arguments)
+        situation = context.turn.situation
+        decision = self.gate.decide(action, situation)
+        digest = args_digest(arguments)
+        common = {"conversation_id": context.turn.conversation_id, "turn_id": context.turn.turn_id}
+        if decision.effect == "refuse":
+            self.audit.record(action, situation, digest, decision, "floor" if decision.floor else "refused", **common)
+            return CallResult(REFUSED.format(reason=decision.reason))
+        limit = SUMMARY_FULL.get(action.klass)
+        if limit is not None and len(action.summary) > limit:
+            raise ToolError(TOO_LONG.format(size=len(action.summary), limit=limit))
+        if decision.effect == "allow":  # the reason on the card is the gate's: say why one that would run alone is asked
+            decision = replace(decision, reason=f"Clara asks before doing it ({decision.reason})")
+        approval = self.approvals.create(
+            action, situation, context, arguments, decision, ask=True, message=message
+        )
+        self.audit.record(action, situation, digest, decision, "asked", approval_id=approval.id, **common)
+        return CallResult(self.approvals.waiting_text(approval), approval=approval)
 
     def dispatch_approved(self, name: str, context: ToolContext, arguments: dict, approval_id: int) -> CallResult:
         """A remote call you allowed on its card: the floor is checked again, then it goes to the page like any other."""

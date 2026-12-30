@@ -21,7 +21,7 @@ The pieces, and what keeps each safe through a stop:
 * **Catch-up.** An event found more than STALE_AFTER after it happened, an instant more than LATE_SKIP_SECONDS after it was due, came
   from a stop or an outage. `catch_up` says what the backlog becomes: `all` (a run each), `latest` (a run for the newest; for
   instants only when none is fresh), `digest` (one run for the whole backlog of events) or `skip` (all recorded, none run).
-* A run can **ask you something and wait** (`ask_person`): its status is `waiting`, your answer arrives in the run's conversation,
+* A run can **ask you something and wait** (`ask`, pack `ask_person`): its status is `waiting`, your answer arrives in the run's conversation,
   and `finish_run` ends it. A waiting run is reminded once and closed from what it has when `overlap` says so.
 * A run cut by a stop that had done nothing yet starts again; one that had begun is `interrupted` and is not repeated (Clara cannot
   know what it already did) unless the automation has `rerun_interrupted`.
@@ -143,6 +143,7 @@ class Automations(StoreMixin, SchedulerMixin, ExecutionMixin, DueLoop):
         self.runner: Runner | None = None
         self.closer: Closer | None = None
         self.waiting: Waiting = lambda conversation_id: 0
+        self.withdraw_asks: Callable[[str], None] = lambda conversation_id: None  # its unanswered `ask` cards
         self.late: Callable[[str, float], None] | None = None
         self.late_after = 300.0
         self.alert: Callable[[Automation, str], None] | None = None

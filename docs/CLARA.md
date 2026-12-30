@@ -192,7 +192,7 @@ exposure. See [provider behavior](PROVIDERS.md) and [the data map](DATA-MAP.md).
 | Goal | `/goal <condition>` repeats work in a normal or project conversation. A separate tool-free judge reads the condition, reply and bounded tool evidence and returns `MET`, `NOT_YET` or `IMPOSSIBLE`. The model is fixed at creation. Defaults are 10 turns and 15 minutes of model time including judging. Unclear judgments, failures or exhausted limits can pause it. `/goal`, `/goal resume` and `/goal clear` inspect, resume and stop it. A judge can be wrong and cannot grant permission. |
 | Skill | Reusable owner-supplied instructions in `SKILL.md`, optionally bundled with files in a ZIP. Preview before import. Skills can be global or project-restricted. A slash command expands into conversation instructions. In chat, `skill_run` can invoke eligible skills unless model invocation is disabled. A required pack may need approval. Executing bundled code still requires `ws_run`. |
 | Sub-agent | `delegate` starts or retasks a child conversation with the parent's initial mode, packs, model setting, project and privacy flags. The parent can continue, then resume on the report. Reports count as outside text. Defaults allow five concurrent children per conversation, three levels of delegation and 20,000 characters per report. Stopping the parent stops its active children. A model-requested stop during a supported wait asks for approval. |
-| Clarification | `ask_questions` asks one to four structured questions with choices or free text in web and eligible script clients. Fetch pending questions from `GET /v1/questions` and answer at `POST /v1/conversations/{id}/questions/{ask_id}`. The first answer wins. Dismissal is a decline. This exchange cannot authorize a tool. |
+| Clarification | `ask` asks one to four structured questions with choices or free text (or puts one call to accept, as an approval request) in web and eligible script clients. Fetch pending questions from `GET /v1/questions` and answer at `POST /v1/conversations/{id}/questions/{ask_id}`. The first answer wins. Dismissal is a decline. This exchange cannot authorize a tool. |
 | Quiz | The web-only QCM pack supports up to 20 single-choice, multiple-choice or free-text questions, optional marking keys, hints and explanations. Answers reach the conversation individually. The server stores attempts, progress and scores. |
 
 ## Permissions
@@ -501,7 +501,7 @@ window. The prompt describes intent. Enforce read-only behavior through the mode
   tool use or output can retry after one and five minutes. Interruption recovery also
   depends on `rerun_interrupted`. Event deduplication alone cannot guarantee exactly-once
   effects at an external service.
-* **Interaction.** A run with Ask you can use `ask_person` to enter a waiting state.
+* **Interaction.** A run with Ask you can use `ask` to enter a waiting state.
   A reply continues its conversation. `finish_run` records a summary. A waiting run
   can be closed using the evidence gathered so far. The Discord thread pack can support
   automation conversations when permitted. A successful announcement can be suppressed.

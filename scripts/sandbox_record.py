@@ -188,7 +188,7 @@ async def seed_contract(http: httpx.AsyncClient, island: httpx.AsyncClient, s, l
             ("present", {"path": "notes/ideas.txt"}),
             ("qcm", {"title": "Plants", "questions": [{"text": "Is a bean a plant?", "type": "single",
                                                        "options": ["Yes", "No"], "correct": [0]}]})),
-        calls(("ask_questions", {"questions": [question]})),
+        calls(("ask", {"questions": [question]})),
         calls(("delegate", {"task": "Count the beans.", "title": "Beans"})),
         slow_sub_agent, slow_sub_agent, slow_sub_agent,
     ])

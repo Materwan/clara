@@ -6,9 +6,9 @@
   import Icon from './Icon.svelte';
 
   type Option = { label: string; description: string };
-  type Ask = { id: string; conversation: string; questions: { question: string; header: string; multi_select: boolean; options: Option[] }[] };
+  type Ask = { id: string; conversation: string; message?: string; questions: { question: string; header: string; multi_select: boolean; options: Option[] }[] };
 
-  // The questions Clara asks while she works (`ask_questions`), in the place of the box you write in: one after the other,
+  // The questions Clara asks while she works (`ask`), in the place of the box you write in: one after the other,
   // each with its options and a last line, "Other", where you write anything. A review step comes before Submit. Clara's turn
   // waits for the answers; dismissing them (Escape, the cross) tells her you declined.
   let { ask, onDone }: { ask: Ask; onDone: () => void } = $props();
@@ -134,6 +134,8 @@
       <Icon name="close" size={18} />
     </button>
   </div>
+
+  {#if ask.message}<div class="ask-message"><span class="muted small">Clara wrote:</span><p>{ask.message}</p></div>{/if}
 
   {#if question}
     <fieldset class="ask-q" disabled={busy}>

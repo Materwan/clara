@@ -2361,12 +2361,11 @@
      {
       "id": "ask_person",
       "label": "Ask you",
-      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "description": "Ask you a question (`ask`: on the web site and Discord), wait for your answer in the conversation, then finish the run.",
       "icon": "bell",
       "where": "automation",
       "default": false,
       "tools": [
-       "ask_person",
        "finish_run"
       ],
       "available": true,
@@ -2664,7 +2663,7 @@
       "at": "2026-01-01T09:00:00+00:00",
       "conversation_id": "c0000000000000002",
       "turn_id": "0000000000000000000000000000000f",
-      "tool": "ask_questions",
+      "tool": "ask",
       "target": "forms",
       "level": "write",
       "situation": "interactive",
@@ -2673,7 +2672,7 @@
       "effect": "allow",
       "outcome": "ran",
       "approval_id": null,
-      "detail": "mode default approves ask_questions: class memory → approve"
+      "detail": "mode default approves ask: class memory → approve"
      },
      {
       "id": 7,
@@ -2985,20 +2984,20 @@
      "conversation": "c0000000000000003",
      "summary": "",
      "messages": 6,
-     "tokens": 6687,
+     "tokens": 6853,
      "window": 32768,
      "assumed": false,
-     "percent": 20.4,
+     "percent": 20.9,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6687,
+      "total": 6853,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5129,
+       "tools": 5295,
        "instructions": 1296,
        "messages": 170
       },
@@ -3015,7 +3014,7 @@
        "list_tasks",
        "update_task",
        "delete_task",
-       "ask_questions",
+       "ask",
        "discord_say",
        "skill_run",
        "delegate",
@@ -3337,22 +3336,22 @@
      "conversation": "c0000000000000002",
      "summary": "",
      "messages": 15,
-     "tokens": 8002,
+     "tokens": 8161,
      "window": 32768,
      "assumed": false,
-     "percent": 24.4,
+     "percent": 24.9,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 8002,
+      "total": 8161,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5811,
+       "tools": 5973,
        "instructions": 1323,
-       "messages": 776
+       "messages": 773
       },
       "tools": [
        "remember",
@@ -3368,7 +3367,7 @@
        "update_task",
        "delete_task",
        "qcm",
-       "ask_questions",
+       "ask",
        "discord_say",
        "skill_run",
        "delegate",
@@ -3796,20 +3795,20 @@
      "conversation": "c0000000000000008",
      "summary": "",
      "messages": 4,
-     "tokens": 6585,
+     "tokens": 6751,
      "window": 32768,
      "assumed": false,
-     "percent": 20.1,
+     "percent": 20.6,
      "breakdown": {
       "model": "local:fake",
       "chosen": "local:fake",
       "window": 32768,
       "assumed": false,
-      "total": 6585,
+      "total": 6751,
       "parts": {
        "skills": 92,
        "summary": 0,
-       "tools": 5168,
+       "tools": 5334,
        "instructions": 1296,
        "messages": 29
       },
@@ -3826,7 +3825,7 @@
        "list_tasks",
        "update_task",
        "delete_task",
-       "ask_questions",
+       "ask",
        "discord_say",
        "skill_run",
        "delegate",
@@ -4248,16 +4247,8 @@
       "pack": null
      },
      {
-      "name": "ask_person",
-      "description": "Ask the person a question on the web site and Discord, from a scheduled run, and WAIT for the answer: the run stops here and goes on in this conversation when they answer. One message, then end your t",
-      "classes": [
-       "memory"
-      ],
-      "pack": "ask_person"
-     },
-     {
-      "name": "ask_questions",
-      "description": "Ask the person up to 4 questions with choices, shown in place of the box they write in; your turn waits and their answers are the result of this call. Use it when you need a decision or a missing deta",
+      "name": "ask",
+      "description": "Ask the person, with questions that have choices, or with an action that runs if they accept. In a chat your turn waits; in an automation run the run stops and goes on when they answer. At most 3 call",
       "classes": [
        "memory"
       ],
@@ -4741,7 +4732,7 @@
      },
      {
       "name": "qcm",
-      "description": "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or teach them, not to ask what you need to work (use ask_questions). LaTeX allowed ($x^2$, $$...$$). At mos",
+      "description": "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or teach them, not to ask what you need to work (use ask). LaTeX allowed ($x^2$, $$...$$). At most 20 quest",
       "classes": [
        "memory"
       ],
@@ -5234,23 +5225,7 @@
       "shown": true
      },
      {
-      "tool": "ask_person",
-      "class": "memory",
-      "verdict": "approve",
-      "tainted": "approve",
-      "line": {
-       "tool": "",
-       "class": "memory",
-       "target": "",
-       "verdict": "approve",
-       "tainted": "approve"
-      },
-      "from": "default",
-      "pack": "ask_person",
-      "shown": false
-     },
-     {
-      "tool": "ask_questions",
+      "tool": "ask",
       "class": "memory",
       "verdict": "approve",
       "tainted": "approve",
@@ -6837,23 +6812,7 @@
       "shown": true
      },
      {
-      "tool": "ask_person",
-      "class": "memory",
-      "verdict": "approve",
-      "tainted": "approve",
-      "line": {
-       "tool": "",
-       "class": "memory",
-       "target": "",
-       "verdict": "approve",
-       "tainted": "approve"
-      },
-      "from": "default",
-      "pack": "ask_person",
-      "shown": false
-     },
-     {
-      "tool": "ask_questions",
+      "tool": "ask",
       "class": "memory",
       "verdict": "approve",
       "tainted": "approve",
@@ -8630,12 +8589,11 @@
      {
       "id": "ask_person",
       "label": "Ask you",
-      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "description": "Ask you a question (`ask`: on the web site and Discord), wait for your answer in the conversation, then finish the run.",
       "icon": "bell",
       "where": "automation",
       "default": false,
       "tools": [
-       "ask_person",
        "finish_run"
       ],
       "available": true,
@@ -8791,7 +8749,7 @@
        "title"
       ]
      },
-     "ask_questions": {
+     "ask": {
       "label": "Asked you a question",
       "note": [
        "chat",
@@ -9278,14 +9236,6 @@
        "file",
        "Read",
        "ref"
-      ]
-     },
-     "ask_person": {
-      "label": "Asked you a question",
-      "note": [
-       "chat",
-       "Asked you a question",
-       "title"
       ]
      },
      "finish_run": {
@@ -10247,7 +10197,7 @@
   },
   {
    "type": "tool_start",
-   "name": "ask_questions",
+   "name": "ask",
    "arguments": {
     "questions": [
      {
@@ -10306,7 +10256,7 @@
   },
   {
    "type": "tool",
-   "name": "ask_questions",
+   "name": "ask",
    "arguments": {
     "questions": [
      {
@@ -10408,7 +10358,7 @@
     "ws_write",
     "present",
     "qcm",
-    "ask_questions",
+    "ask",
     "delegate"
    ],
    "files": [],
@@ -10421,22 +10371,22 @@
     1
    ],
    "context": {
-    "tokens": 7908,
+    "tokens": 8067,
     "window": 32768,
-    "percent": 24.1,
+    "percent": 24.6,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 7908,
+     "total": 8067,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5811,
+      "tools": 5973,
       "instructions": 1296,
-      "messages": 709
+      "messages": 706
      },
      "tools": [
       "remember",
@@ -10452,7 +10402,7 @@
       "update_task",
       "delete_task",
       "qcm",
-      "ask_questions",
+      "ask",
       "discord_say",
       "skill_run",
       "delegate",
@@ -10593,20 +10543,20 @@
     16
    ],
    "context": {
-    "tokens": 6687,
+    "tokens": 6853,
     "window": 32768,
-    "percent": 20.4,
+    "percent": 20.9,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 6687,
+     "total": 6853,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5129,
+      "tools": 5295,
       "instructions": 1296,
       "messages": 170
      },
@@ -10623,7 +10573,7 @@
       "list_tasks",
       "update_task",
       "delete_task",
-      "ask_questions",
+      "ask",
       "discord_say",
       "skill_run",
       "delegate",
@@ -10702,20 +10652,20 @@
     26
    ],
    "context": {
-    "tokens": 6585,
+    "tokens": 6751,
     "window": 32768,
-    "percent": 20.1,
+    "percent": 20.6,
     "assumed": false,
     "breakdown": {
      "model": "local:fake",
      "chosen": "local:fake",
      "window": 32768,
      "assumed": false,
-     "total": 6585,
+     "total": 6751,
      "parts": {
       "skills": 92,
       "summary": 0,
-      "tools": 5168,
+      "tools": 5334,
       "instructions": 1296,
       "messages": 29
      },
@@ -10732,7 +10682,7 @@
       "list_tasks",
       "update_task",
       "delete_task",
-      "ask_questions",
+      "ask",
       "discord_say",
       "skill_run",
       "delegate",

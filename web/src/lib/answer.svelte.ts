@@ -45,7 +45,7 @@ export function answerStream(page: Page) {
   let busy = $state(false);
   let waiting = $state(false); // her answer waits (a sub agent's report, a request, her questions): a message you write now interrupts the wait
   let waitsFor = $state<WaitItem[]>([]); // the background work her answer waits for (the `waiting` event): the line above the box
-  let pendingAsk = $state<any>(null); // ask_questions: the questions that replace the box you write in
+  let pendingAsk = $state<any>(null); // ask: the questions that replace the box you write in
   const unread = new Map<string, Message>(); // the messages written during a wait that she has not read yet, by the ref sent with them
   let outbox: string[] = []; // answers of a QCM to send Clara, one after the other, when she has finished the one before
   let turnFolder: Folder | null = null; // the folder the turn in progress was sent with: its tool calls read this one only

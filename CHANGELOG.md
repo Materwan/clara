@@ -5,6 +5,8 @@ Every release has a section here, under its tag; the release workflow publishes 
 
 ## Unreleased
 
+**One question tool.** `ask` replaces `ask_questions` and `ask_person`, and can carry an action: a yes/no about one call, frozen and checked by the gate, that runs once if you accept it (« Clara wrote: », what will run, **Refuse** / **Yes, run it**). At most 3 calls per answer (was 5). A refused or expired question leaves a line in the conversation. A request answered after it expired is now refused, even before the hourly sweep settles it. Migration 0047 (two columns on approvals; mode lines, hidden tools and automation messages that named the old tools now name `ask`). **When you update:** a default mode file that names `ask_questions` or `ask_person` stops the server: write `ask`.
+
 **A Notifications tab on the web:** every notification of the last 90 days in one place, with an unread count shared by all your devices and a mark on what was written after reading outside content. Notifications that arrived while the page was closed no longer pop up as toasts. Migration 0046 (what already exists counts as read; notifications are now kept the full 90 days). New routes under `/v1/notifications`. No new setting.
 
 **Answers show on the web as they are written**, whoever started them: an automation, a Discord message, a voice message, the island, phone or CLI, a reminder, or the follow-up after you approve a request. The open conversation follows the answer, and its approval cards can be answered there. A lost connection is picked up again. No migration, no new setting.

@@ -1,11 +1,13 @@
-"""Knowledge tools: files sent in the conversation, the project's files, and what Clara asks you (a QCM, questions)."""
+"""Knowledge tools: files sent in the conversation, the project's files, and what Clara asks you (a QCM, `ask`)."""
 
 from __future__ import annotations
 
 import base64
+import json
 from typing import Any
 
 from .. import offload
+from ..events import delivery
 from ..panel import asks
 from ..panel.forms import MAX_OPTION, MAX_OPTIONS, MAX_QUESTION, MAX_QUESTIONS, MIN_OPTIONS, TYPES, build_form
 from ..tools.base import Tool, ToolContext, ToolError, fixed, flag, optional_number
@@ -15,7 +17,8 @@ from .ingest import extract as extract_document
 from .projects import read_lines
 
 QCM = "qcm"
-ASK = "ask_questions"
+ASK = "ask"
+ASK_TEXT = 2_000  # characters of a message, and of the question a waiting run sends
 PLAN_TOOLS = frozenset(
     {"plan_set", "plan_update"}
 )  # the Plan pack (packs/plan.py): the turn shows the plan when one is offered
@@ -107,16 +110,80 @@ def _qcm(context: ToolContext, questions: Any, title: str = "") -> str:
     )
 
 
-def _ask_questions(context: ToolContext, questions: Any) -> str:
-    if context.turn.counts.get(ASK, 0) >= asks.MAX_ASKS_PER_TURN:
-        raise ToolError(
-            f"At most {asks.MAX_ASKS_PER_TURN} calls of ask_questions per answer: go on with what you know."
-        )
-    ask = asks.build_ask({"questions": questions})
-    context.turn.counts[ASK] = context.turn.counts.get(ASK, 0) + 1
-    # the turn shows the questions and waits for the answers (Agent._run_tools): this text is replaced by them
-    context.asks.append(context.services.questions.create(context.turn.conversation_id, context.turn.turn_id, ask))
-    return "The questions are shown to the person."
+def _action(value: Any) -> tuple[str, dict]:
+    if isinstance(value, str):  # some models send a JSON text instead of an object
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = None
+    if not isinstance(value, dict) or not isinstance(value.get("tool"), str):
+        raise ToolError("action is an object: {tool, arguments}.")
+    arguments = value.get("arguments") or {}
+    if not isinstance(arguments, dict):
+        raise ToolError("action.arguments must be an object.")
+    return value["tool"].strip(), arguments
+
+
+async def _ask(context: ToolContext, questions: Any = None, action: Any = None, message: str = "") -> str:
+    """One tool, two ways, chosen by the turn and never by the model: a chat that can wait does; an automation's run sends
+    its question and stops, the answer arriving in its conversation. With an action, the question is an approval request."""
+    s = context.services
+    turn = context.turn
+    if turn.counts.get(ASK, 0) >= asks.MAX_ASKS_PER_TURN:
+        raise ToolError(f"At most {asks.MAX_ASKS_PER_TURN} calls of ask per answer: go on with what you know.")
+    message = str(message or "").strip()
+    if len(message) > ASK_TEXT:
+        raise ToolError(f"The message is too long ({len(message)} characters, at most {ASK_TEXT}).")
+    if action and questions:
+        raise ToolError("Give questions or an action, not both: accepting an action is the question.")
+    run = None if turn.can_ask else s.packs.run_of(turn.conversation_id)
+    if action:
+        tool, arguments = _action(action)
+        result = await s.toolbox.propose(tool, context, arguments, message)
+        context.proposed = result
+        if result.approval is None:  # refused by the floor or the mode
+            return result.text
+        turn.counts[ASK] = turn.counts.get(ASK, 0) + 1
+        if run is not None:
+            s.automations.mark_waiting(run["id"], message or f"Asks to run {tool}")
+        return result.text
+    asked = asks.build_ask({"questions": questions}) if questions else None
+    if turn.can_ask:
+        if asked is None:
+            raise ToolError("Give questions with choices, or an action. A free question goes in your answer.")
+        if message:
+            asked["message"] = message
+        turn.counts[ASK] = turn.counts.get(ASK, 0) + 1
+        # the turn shows the questions and waits for the answers (Agent._run_tools): this text is replaced by them
+        context.asks.append(s.questions.create(turn.conversation_id, turn.turn_id, asked))
+        return "The questions are shown to the person."
+    if run is None:
+        raise ToolError("Nobody can be asked here.")
+    text = "\n\n".join(part for part in (message, asks.as_text(asked) if asked else "") if part)
+    if not text:
+        raise ToolError("Give the question (message, or questions).")
+    turn.counts[ASK] = turn.counts.get(ASK, 0) + 1
+    conversation = s.conversations.get(turn.conversation_id)
+    # a run that delivers to Discord asks in its forum thread, never in a thread of #general
+    forum = bool(run["in_history"])
+    thread = bool(conversation and "discord_thread" in conversation.packs) and not forum
+    s.events.publish(
+        "ask",
+        (conversation.title if conversation and conversation.title else "") or "Clara",
+        text[:ASK_TEXT],
+        payload={
+            "conversation": turn.conversation_id,
+            "stage": "asked",
+            "run": run["id"],
+            "thread": thread,
+            **delivery.forum_mark(forum),
+        },
+        targets=("web",) if turn.local_only else ("web", "discord"),  # Discord is outside the machine
+        source="packs",
+        conversation_id=turn.conversation_id,
+    )
+    s.automations.mark_waiting(run["id"], text)
+    return "Question sent. The answer will arrive in this conversation. Say one short sentence and stop."
 
 
 def knowledge_tools() -> list[Tool]:
@@ -184,7 +251,7 @@ def knowledge_tools() -> list[Tool]:
             name=QCM,
             description=(
                 "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or "
-                "teach them, not to ask what you need to work (use ask_questions). LaTeX allowed ($x^2$, $$...$$). "
+                "teach them, not to ask what you need to work (use ask). LaTeX allowed ($x^2$, $$...$$). "
                 f"At most {MAX_QUESTIONS} questions, one QCM per answer. Give `correct` so the site marks each "
                 "answer; add a short `hint` and an `explanation` to each question. The turn ends there; each answered "
                 "question then comes as its own message, starting [QCM answer …], for you to correct (right or wrong "
@@ -234,15 +301,19 @@ def knowledge_tools() -> list[Tool]:
         Tool(
             name=ASK,
             description=(
-                "Ask the person up to "
-                f"{asks.MAX_QUESTIONS} questions with choices, shown in place of the box they write in; your turn waits and "
-                "their answers are the result of this call. Use it when you need a decision or a missing detail to "
-                "go on (a preference, a choice between approaches), not for what you can find out or decide yourself, "
-                'and not to quiz them (that is the qcm tool, when you have it). They can always write their own answer, so never add an "Other" '
-                'option. If you recommend one, put it first and end its label with "(Recommended)".'
+                "Ask the person, with questions that have choices, or with an action that runs if they accept. "
+                f"In a chat your turn waits; in an automation run the run stops and goes on when they answer. "
+                f"At most {asks.MAX_ASKS_PER_TURN} calls per answer. Use it when you need a decision or a missing "
+                "detail to go on, not for what you can find out or decide yourself, and not to quiz them (that is "
+                f"the qcm tool, when you have it). questions: up to {asks.MAX_QUESTIONS}, shown in place of the box "
+                "they write in; they can always write their own answer, so never add an \"Other\" option; if you "
+                'recommend one, put it first and end its label with "(Recommended)". action: a yes/no about one call '
+                "of a tool you have now ({tool, arguments}); it is frozen, shown to them with its arguments, and run "
+                "once if they accept, so do not call it yourself too. message: optional, shown to them as written "
+                "by you (in a run it may be the whole question, with no questions)."
             ),
-            function=_ask_questions,
-            describe=fixed("memory", "write", "forms", "Ask the person questions"),
+            function=_ask,
+            describe=fixed("memory", "write", "forms", "Ask the person"),
             parameters={
                 "questions": {
                     "type": "array",
@@ -271,8 +342,13 @@ def knowledge_tools() -> list[Tool]:
                         "required": ["question", "options"],
                     },
                 },
+                "action": {
+                    "type": "object",
+                    "properties": {"tool": {"type": "string"}, "arguments": {"type": "object"}},
+                    "required": ["tool", "arguments"],
+                },
+                "message": {"type": "string", "description": "What you say with it (optional)."},
             },
-            required=("questions",),
             label="Asked you a question",
             note=("chat", "Asked you a question"),
         ),

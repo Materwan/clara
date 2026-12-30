@@ -3,7 +3,7 @@
 day_conversations, read_conversation, day_activity     class read, target history
 files_created, read_created_file                       read (a Drive file: drive_read, which taints the turn)
 daily_notes                                            read, target vault:daily
-ask_person, finish_run                                 memory (they write Clara's own records and event stream)
+finish_run                                             memory (they write Clara's own records and event stream)
 discord_thread                                         discord (it leaves the machine: refused when local only)
 automation_*                                           in automations.py
 feed_follow                                            in feeds.py
@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Any
 from .. import offload
 from ..connectors.drive import DriveError
 from ..connectors.seen import say
-from ..events import delivery
 from ..gate.actions import Action
 from ..tools.base import Tool, ToolContext, ToolError, acts_as, fixed, optional_number
 from ..tools.days import resolve_day
@@ -246,10 +245,6 @@ def _run(context: ToolContext):
     return run
 
 
-def _surfaces(context: ToolContext) -> tuple[str, ...]:
-    return ("web",) if context.turn.local_only else ("web", "discord")  # Discord is outside the machine
-
-
 def _title(context: ToolContext, given: str) -> str:
     conversation = context.services.conversations.get(context.turn.conversation_id)
     return (
@@ -259,41 +254,20 @@ def _title(context: ToolContext, given: str) -> str:
     )
 
 
-def _ask_person(context: ToolContext, question: str, title: str = "") -> str:
-    s = context.services
-    run = _run(context)
-    text = str(question).strip()
-    if not text:
-        raise ToolError("Give the question.")
-    conversation = s.conversations.get(context.turn.conversation_id)
-    # a run that delivers to Discord asks in its forum thread, never in a thread of #general
-    forum = bool(run["in_history"])
-    thread = bool(conversation and "discord_thread" in conversation.packs) and not forum
-    s.events.publish(
-        "ask",
-        _title(context, title),
-        text[:ASK_TEXT],
-        payload={
-            "conversation": context.turn.conversation_id,
-            "stage": "asked",
-            "run": run["id"],
-            "thread": thread,
-            **delivery.forum_mark(forum),
-        },
-        targets=_surfaces(context),
-        source="packs",
-        conversation_id=context.turn.conversation_id,
-    )
-    s.automations.mark_waiting(run["id"], text)
-    return "Question sent. The answer will arrive in this conversation. Say one short sentence and stop."
-
-
 def _finish_run(context: ToolContext, summary: str) -> str:
     s = context.services
     run = _run(context)
     if run["status"] not in ("running", "waiting"):
         return f"This run is already {run['status']}."
-    closing = context.turn.mode == "unattended" and run["status"] == "waiting"
+    if s.approvals.asking(context.turn.conversation_id):
+        if context.turn.mode == "unattended":
+            raise ToolError("A question is still waiting for the person: end your turn, the run goes on when they answer.")
+        s.approvals.withdraw(context.turn.conversation_id, "the run was finished", asks_only=True)
+    closing = (
+        context.turn.mode == "unattended"
+        and run["status"] == "waiting"
+        and not s.approvals.answered_ask(context.turn.conversation_id, run["waiting_since"])
+    )
     s.automations.finish_run(run["id"], str(summary), closed=closing)
     return "The run is finished."
 
@@ -409,21 +383,6 @@ def pack_tools(with_vault: bool) -> list[Tool]:
             parallel=True,
             label="Read a file of the day",
             note=("file", "Read", "ref"),
-        ),
-        Tool(
-            "ask_person",
-            "Ask the person a question on the web site and Discord, from a scheduled run, and WAIT for "
-            "the answer: the run stops here and goes on in this conversation when they answer. One message, then end "
-            "your turn.",
-            _ask_person,
-            fixed("memory", "write", "notify", lambda a: f"Ask: {str(a.get('question', ''))[:100]}"),
-            {
-                "question": {"type": "string", "description": "The whole message, as the person reads it."},
-                "title": {"type": "string", "description": "Optional short title (default: the conversation's)."},
-            },
-            ("question",),
-            label="Asked you a question",
-            note=("chat", "Asked you a question", "title"),
         ),
         Tool(
             "finish_run",

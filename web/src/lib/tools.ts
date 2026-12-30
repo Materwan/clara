@@ -38,6 +38,28 @@ export function settle(call: Call, settled: Settled): Call {
   return { ...call, result: ended.result || call.result, ended: ENDED[ended.status] }; // an old refusal or an expiry kept no words
 }
 
+/** The line that stays when a question of `ask` got no yes (refused, dismissed, expired): the call lines are folded, and
+ *  the card of an answered request is gone after a reload. Read from the words the server writes. */
+export function askTrace(call: Call, settled: Settled): string {
+  if (call.name !== 'ask' || call.result === undefined) return '';
+  const text = call.result.trimStart();
+  if (text.startsWith('The person dismissed')) return 'You dismissed Clara’s question.';
+  if (text.startsWith('The person did not answer in time')) return 'Clara’s question expired without an answer.';
+  const asked = text.match(/^Waiting for permission \(request #(\d+)\)/);
+  const ended = asked ? settled[asked[1]] : undefined;
+  if (!ended || (ended.status !== 'denied' && ended.status !== 'expired')) return '';
+  let args = call.arguments;
+  try {
+    if (typeof args === 'string') args = JSON.parse(args);
+  } catch {
+    args = {};
+  }
+  const tool = typeof args?.action === 'string' ? 'the action' : (args?.action?.tool ?? 'the action');
+  if (ended.status === 'expired') return `Question expired: Clara did not run ${tool}.`;
+  if (ended.result.startsWith('This request')) return `Question withdrawn: Clara did not run ${tool}.`;
+  return `You refused: Clara did not run ${tool}.`;
+}
+
 const words = (name: string): string => name.replaceAll('_', ' ');
 
 /** A call that did not go as asked is named by its tool, not by what it would have done: « Saved… » must not stand over a refusal. */

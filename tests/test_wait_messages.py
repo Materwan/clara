@@ -1,4 +1,4 @@
-"""A message the person writes while Clara's answer waits (for a sub agent's report, an approval, the answers to `ask_questions`) is read
+"""A message the person writes while Clara's answer waits (for a sub agent's report, an approval, the answers to `ask`) is read
 at the wait point, answered, and the same wait goes on (DECISIONS.md, 2026-11-26, « Clara answers while she waits »)."""
 
 from __future__ import annotations
@@ -180,11 +180,11 @@ async def test_a_message_during_an_approval_wait_does_not_approve_the_card_and_t
     await services.agent.drain_background()
 
 
-async def test_a_message_during_ask_questions_does_not_answer_them_and_they_are_asked_again(services, llm, cid, web):
+async def test_a_message_during_ask_does_not_answer_them_and_they_are_asked_again(services, llm, cid, web):
     def parent(messages, tools):
         if wrote(messages[-1]):
             return "Your questions are still open."
-        return "Postgres then." if has_tool_result(messages) else calls(("ask_questions", {"questions": QUESTIONS}))
+        return "Postgres then." if has_tool_result(messages) else calls(("ask", {"questions": QUESTIONS}))
 
     script(llm, parent)
     run = _start(services, "build it", conversation=cid)

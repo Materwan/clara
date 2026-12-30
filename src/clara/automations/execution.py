@@ -248,6 +248,7 @@ class ExecutionMixin:
     async def _close(self, automation: Automation, run) -> None:
         try:
             assert self.closer is not None
+            self.withdraw_asks(run["conversation_id"])  # finished from what it has: a late yes must not run anything
             await self.closer(automation, run)
         except Stopping:
             return

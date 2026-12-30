@@ -823,6 +823,9 @@ dl.facts dd { margin: 0; overflow-wrap: anywhere; }
 .approval-head .icon { color: var(--accent-text); }
 .approval-head .tags { margin-left: auto; display: flex; gap: var(--sp-4); }
 .approval-summary { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 24rem; overflow-y: auto; } /* an email, a script or a file is shown line by line, whole: a long one scrolls in the card */
+.ask-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-args { margin: var(--sp-6) 0; max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-xs); }
+.ask-trace { margin: var(--sp-4) 0; color: var(--muted); font-size: var(--fs-sm); }
 .approval-reason { color: var(--text-2); font-style: italic; overflow-wrap: anywhere; font-size: var(--fs-sm); }
 .approval.settled { --frame-rule: var(--line-strong); }
 .approval.settled .approval-head .icon { color: var(--muted); }
@@ -931,7 +934,7 @@ fieldset:disabled .opt:hover:not(.right, .wrong, .chosen) { border-color: var(--
 .dot-state.sent { background: var(--accent-line); border-color: var(--accent-line); }
 .dot-state.skipped { border-color: var(--warn); }
 
-/* the questions Clara asks (ask_questions), in the place of the box you write in */
+/* the questions Clara asks (ask), in the place of the box you write in */
 .ask { --frame-edge: var(--line-strong); --frame-rule: var(--accent-line); background: var(--raised); padding: var(--sp-12) var(--sp-14); display: flex; flex-direction: column; gap: var(--sp-10); font-size: var(--fs-md); line-height: 1.5; max-height: 70dvh; overflow: auto; }
 .ask-head { display: flex; align-items: center; gap: var(--sp-8); }
 .ask-head .ask-step { flex: 1; font-size: var(--fs-xs); }

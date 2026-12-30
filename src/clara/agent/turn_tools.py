@@ -94,7 +94,7 @@ class TurnTools:
     ) -> AsyncIterator[dict]:
         """Run a round's calls: server tools here (consecutive read-only ones together), through the gate; client tools
         and the folder tools (the person's browser runs them) in one `tool_requests` event, settled when it is answered.
-        `aside`: how the person's messages are answered while the turn waits for the answers to `ask_questions`.
+        `aside`: how the person's messages are answered while the turn waits for the answers to `ask`.
         A call held for the person's permission, and a sub agent's task (`delegate`), return at once and become background work
         of the turn."""
         remote = [(call_id, call) for call_id, call in calls if call.name in client_tools]
@@ -114,7 +114,7 @@ class TurnTools:
             outcomes: list[CallResult] = await work
             asked: list[tuple[str, ToolCall, CallResult, ToolContext]] = []
             for (call_id, call), outcome, context in zip(batch, outcomes, contexts):
-                if context.asks:  # ask_questions: the questions replace the box you write in, and the turn waits
+                if context.asks:  # ask with questions: they replace the box you write in, and the turn waits
                     async for event in self._ask(call_id, call, outcome, context, results, aside):
                         yield event
                     continue

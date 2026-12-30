@@ -468,7 +468,7 @@ async def test_special_tools_exist_only_where_their_pack_is_on(s, llm):
     tools = offered(llm)
     assert {"day_conversations", "read_conversation", "files_created", "read_created_file"} <= tools
     assert "web_search" not in tools and "day_activity" not in tools
-    assert "ask_person" not in tools and "finish_run" not in tools  # for schedules: this is no run
+    assert "finish_run" not in tools  # for schedules: this is no run
 
 
 async def test_the_second_brain_switch_is_the_vault_being_open(s, llm):

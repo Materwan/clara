@@ -188,6 +188,9 @@ def install(s: Services) -> None:
     hours, minutes = s.settings.waiting_remind_at.split(":")
     automations.remind_at = time(int(hours), int(minutes))
     automations.waiting = s.approvals.pending_count
+    automations.withdraw_asks = lambda conversation_id: s.approvals.withdraw(
+        conversation_id, "the run was closed", asks_only=True
+    )
     automations.late = late_alert(s)
     automations.late_after = float(s.settings.late_alert_seconds)
     automations.alert = lambda automation, text: s.alerts.raise_(

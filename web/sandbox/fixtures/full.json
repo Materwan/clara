@@ -1369,12 +1369,11 @@
      {
       "id": "ask_person",
       "label": "Ask you",
-      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "description": "Ask you a question (`ask`: on the web site and Discord), wait for your answer in the conversation, then finish the run.",
       "icon": "bell",
       "where": "automation",
       "default": false,
       "tools": [
-       "ask_person",
        "finish_run"
       ],
       "available": true,
@@ -1512,7 +1511,7 @@
      {
       "path": "notes",
       "kind": "dir",
-      "size": 4096,
+      "size": 40,
       "modified": 1767258000.0,
       "depth": 0
      },
@@ -2169,16 +2168,8 @@
       "pack": null
      },
      {
-      "name": "ask_person",
-      "description": "Ask the person a question on the web site and Discord, from a scheduled run, and WAIT for the answer: the run stops here and goes on in this conversation when they answer. One message, then end your t",
-      "classes": [
-       "memory"
-      ],
-      "pack": "ask_person"
-     },
-     {
-      "name": "ask_questions",
-      "description": "Ask the person up to 4 questions with choices, shown in place of the box they write in; your turn waits and their answers are the result of this call. Use it when you need a decision or a missing deta",
+      "name": "ask",
+      "description": "Ask the person, with questions that have choices, or with an action that runs if they accept. In a chat your turn waits; in an automation run the run stops and goes on when they answer. At most 3 call",
       "classes": [
        "memory"
       ],
@@ -2662,7 +2653,7 @@
      },
      {
       "name": "qcm",
-      "description": "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or teach them, not to ask what you need to work (use ask_questions). LaTeX allowed ($x^2$, $$...$$). At mos",
+      "description": "Create a QCM (a quiz) that opens in the person's side panel, one question at a time: to test or teach them, not to ask what you need to work (use ask). LaTeX allowed ($x^2$, $$...$$). At most 20 quest",
       "classes": [
        "memory"
       ],
@@ -3149,23 +3140,7 @@
       "shown": true
      },
      {
-      "tool": "ask_person",
-      "class": "memory",
-      "verdict": "approve",
-      "tainted": "approve",
-      "line": {
-       "tool": "",
-       "class": "memory",
-       "target": "",
-       "verdict": "approve",
-       "tainted": "approve"
-      },
-      "from": "default",
-      "pack": "ask_person",
-      "shown": false
-     },
-     {
-      "tool": "ask_questions",
+      "tool": "ask",
       "class": "memory",
       "verdict": "approve",
       "tainted": "approve",
@@ -4966,12 +4941,11 @@
      {
       "id": "ask_person",
       "label": "Ask you",
-      "description": "Ask you a question on the web site and Discord, wait for your answer in the conversation, then finish the run.",
+      "description": "Ask you a question (`ask`: on the web site and Discord), wait for your answer in the conversation, then finish the run.",
       "icon": "bell",
       "where": "automation",
       "default": false,
       "tools": [
-       "ask_person",
        "finish_run"
       ],
       "available": true,
@@ -5127,7 +5101,7 @@
        "title"
       ]
      },
-     "ask_questions": {
+     "ask": {
       "label": "Asked you a question",
       "note": [
        "chat",
@@ -5614,14 +5588,6 @@
        "file",
        "Read",
        "ref"
-      ]
-     },
-     "ask_person": {
-      "label": "Asked you a question",
-      "note": [
-       "chat",
-       "Asked you a question",
-       "title"
       ]
      },
      "finish_run": {

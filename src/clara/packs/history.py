@@ -456,7 +456,7 @@ class HistoryReader:
     def _actions(self, start: datetime, end: datetime, tz, viewer_local_only: bool) -> str:
         rows = self.s.db.all(
             "SELECT tool, target, COUNT(*) AS n, MIN(at) AS first FROM audit_log WHERE at >= ? AND at < ? AND outcome = 'ran'"
-            " AND level IN ('write', 'destructive') AND tool NOT IN ('vault_daily_block', 'finish_run', 'ask_person')"
+            " AND level IN ('write', 'destructive') AND tool NOT IN ('vault_daily_block', 'finish_run', 'ask_person', 'ask')"
             " AND (conversation_id IS NULL OR conversation_id NOT IN"
             f" (SELECT id FROM conversations WHERE {self._hidden_sql(viewer_local_only)}))"
             " GROUP BY tool, target ORDER BY first LIMIT 80",

@@ -1,5 +1,5 @@
 """The side panel of the web chat: the files Clara wrote, the QCMs answered one question at a time, and the questions
-Clara asks while she works (ask_questions)."""
+Clara asks while she works (`ask`)."""
 
 from __future__ import annotations
 
@@ -201,7 +201,7 @@ async def test_the_panel_lists_the_files_clara_wrote_in_that_conversation(client
     assert [item["path"] for item in files] == ["notes/plan.md"]
 
 
-# ---- ask_questions -----------------------------------------------------------------------------------------
+# ---- ask, with questions -----------------------------------------------------------------------------------------
 
 QUESTIONS = [
     {"question": "Which database?", "header": "Database", "options": [
@@ -231,7 +231,7 @@ def test_the_questions_are_checked():
 
 
 async def test_the_turn_waits_for_the_answers_and_clara_reads_them(services, llm):
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS})), "SQLite then."]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS})), "SQLite then."]
 
     async def answer(event):
         if event["type"] == "questions":
@@ -253,7 +253,7 @@ async def test_the_turn_waits_for_the_answers_and_clara_reads_them(services, llm
 
 
 async def test_dismissed_questions_are_a_refusal_clara_is_told_about(services, llm):
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS[:1]})), "Understood."]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS[:1]})), "Understood."]
 
     async def dismiss(event):
         if event["type"] == "questions":
@@ -267,14 +267,14 @@ async def test_dismissed_questions_are_a_refusal_clara_is_told_about(services, l
 
 async def test_questions_nobody_answers_are_withdrawn(services, llm):
     object.__setattr__(services.settings, "approval_wait", 0.2)
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS[:1]})), "Going on without."]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS[:1]})), "Going on without."]
     events = await run_turn(services, "build it")
     assert next(event for event in events if event["type"] == "questions_done")["timed_out"]
     assert events[-1]["reply"] == "Going on without." and services.questions.waiting(events[-1]["conversation"]) == []
 
 
 async def test_a_turn_that_ends_takes_its_questions_back(services, llm):
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS[:1]})), "never said"]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS[:1]})), "never said"]
     async with contextlib.aclosing(services.agent.turn(ChatRequest(message="build it", client="web"))) as stream:
         async for event in stream:
             if event["type"] == "questions":
@@ -294,16 +294,16 @@ async def test_only_a_web_turn_that_can_wait_is_offered_the_questions(services, 
 
     quiz = quiz_conversation(services)
     names = await offered(client="web")
-    assert "ask_questions" in names and "qcm" not in names  # the QCM is a pack: off until it is switched on
-    assert {"ask_questions", "qcm"} <= await offered(client="web", conversation=quiz)
+    assert "ask" in names and "qcm" not in names  # the QCM is a pack: off until it is switched on
+    assert {"ask", "qcm"} <= await offered(client="web", conversation=quiz)
     names = await offered(client="cli", conversation=quiz)
-    assert "ask_questions" not in names and "qcm" not in names  # and only the web site shows one
-    assert "ask_questions" not in await offered(client="web", mode="unattended")
-    assert "ask_questions" not in await offered(client="web", wait_for_approvals=False)
+    assert "ask" not in names and "qcm" not in names  # and only the web site shows one
+    assert "ask" not in await offered(client="web", mode="unattended")
+    assert "ask" not in await offered(client="web", wait_for_approvals=False)
 
 
 async def test_the_answers_come_through_the_api(client, web, services, llm):
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS})), "Done."]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS})), "Done."]
     turn = asyncio.ensure_future(run_turn(services, "build it"))
     ask = None
     for _ in range(100):
@@ -336,7 +336,7 @@ def api(services, name: str, client: str, approvals: str | None = None) -> httpx
 
 
 async def test_a_script_that_may_answer_approvals_is_shown_the_questions_and_answers_them(services, llm):
-    llm.replies = [calls(("ask_questions", {"questions": QUESTIONS})), "Postgres then."]
+    llm.replies = [calls(("ask", {"questions": QUESTIONS})), "Postgres then."]
     good = [{"options": [1], "other": ""}, {"options": [0, 2], "other": ""}]
     async with api(services, "island", "script", "all") as island, api(services, "web", "web") as web:
         chat = asyncio.ensure_future(island.post("/v1/chat/stream", json={"message": "build it"}))
@@ -378,7 +378,7 @@ async def test_a_script_is_offered_the_questions_only_when_it_may_answer(service
         async with api(services, f"s-{approvals}", "script", approvals) as http:
             response = await http.post("/v1/chat/stream", json={"message": "hello"})
         assert response.status_code == 200
-        return "ask_questions" in {tool["function"]["name"] for tool in llm.seen[0]["tools"]}
+        return "ask" in {tool["function"]["name"] for tool in llm.seen[0]["tools"]}
 
     assert await offered("all") and await offered("safe")
     assert not await offered("none")

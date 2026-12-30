@@ -178,9 +178,9 @@ async def test_a_mode_may_list_the_packs_for_runs_only_and_a_chat_never_gets_the
     llm.replies = ["ok"]
     await settle(s, clock, "2026-11-13T14:00:10")
     run = names_offered(llm)[0]
-    assert {"plan_set", "ask_person", "finish_run"} <= run and "automation_create" not in run  # a run never manages automations
+    assert {"plan_set", "ask", "finish_run"} <= run and "automation_create" not in run  # a run never manages automations
     chat = s.conversations.create("web", packs=["web", "ask_person"])
-    assert {"ask_person", "finish_run"} <= s.packs.hidden(chat)  # and a chat never gets the run-only pack, whatever it lists
+    assert "finish_run" in s.packs.hidden(chat)  # and a chat never gets the run-only pack, whatever it lists
 
 
 async def test_running_it_now_is_no_event(s, llm, clock):

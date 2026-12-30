@@ -16,7 +16,7 @@ the conversation.
 Only an explicit stop (`Runs.stop`) or the server stopping (`Runs.cancel_all`) ends a run early; what had been said is
 then stored as interrupted, as for any turn cut short.
 
-A run that waits (for a sub agent's report, an approval, the answers to `ask_questions`) takes a message of the person
+A run that waits (for a sub agent's report, an approval, the answers to `ask`) takes a message of the person
 (`Run.tell`): the turn reads it at its wait point, answers it, and the same wait goes on (`Agent._wait`).
 """
 

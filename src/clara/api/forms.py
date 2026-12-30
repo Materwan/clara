@@ -4,7 +4,7 @@ GET  /v1/conversations/{id}/panel                  the files and vault notes Cla
 POST /v1/conversations/{id}/qcm/{ref}/answer       answer a question of a QCM (returns the message to send Clara)
 POST /v1/conversations/{id}/qcm/{ref}/skip         skip one (no message, unless it was the last one left)
 POST /v1/conversations/{id}/qcm/{ref}/retry        start the QCM again, as a new attempt
-POST /v1/conversations/{id}/questions/{ask_id}     answer (or dismiss) the questions `ask_questions` is waiting on
+POST /v1/conversations/{id}/questions/{ask_id}     answer (or dismiss) the questions `ask` is waiting on
 GET  /v1/questions                                 the questions waiting for an answer, in every conversation
 """
 
@@ -143,7 +143,7 @@ def reply_to_questions(conversation_id: str, ask_id: str, body: QuestionReply, r
 
 @questions_router.get("/questions")
 def waiting_questions(request: Request) -> dict:
-    """What `ask_questions` is waiting on, whichever client's chat asked it (the island and the phone poll this, as they
+    """What `ask` is waiting on, whichever client's chat asked it (the island and the phone poll this, as they
     poll the approvals)."""
     if not caller(request).may_answer_questions:
         raise ApiError(403, QUESTIONS_REFUSED)

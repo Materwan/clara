@@ -1,4 +1,4 @@
-"""Questions Clara asks while she works (`ask_questions`), answered in the web chat in place of the box you write in.
+"""Questions Clara asks while she works (`ask` with questions), answered in the web chat in place of the box you write in.
 
 Unlike a QCM (panel/forms.py), this one blocks: the turn shows the questions and waits (`CLARA_APPROVAL_WAIT`) for
 your answers, which come back as the result of the call, so Clara goes on in the same answer. A question has a short
@@ -25,7 +25,7 @@ MAX_QUESTION = 300
 MAX_LABEL = 80
 MAX_DESCRIPTION = 200
 MAX_OTHER = 2_000  # what you may type in "Other"
-MAX_ASKS_PER_TURN = 5
+MAX_ASKS_PER_TURN = 3
 
 DECLINED = (
     "The person dismissed these questions without answering. Do not ask them again: go on with your best guess and "
@@ -152,6 +152,17 @@ def format_replies(ask: dict, replies: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def as_text(ask: dict) -> str:
+    """The questions as a message, for a run that asks and stops: the person answers in their own words."""
+    lines = []
+    for number, question in enumerate(ask["questions"], 1):
+        lines.append(f"{number}. {question['question']}")
+        for option in question["options"]:
+            more = f": {option['description']}" if option["description"] else ""
+            lines.append(f"   - {option['label']}{more}")
+    return "\n".join(lines)
+
+
 # ---- the questions waiting ----------------------------------------------------------------------------------
 
 
@@ -168,7 +179,7 @@ class Pending:
 
 
 class Questions:
-    """The `ask_questions` calls whose turn is waiting for your answers."""
+    """The `ask` calls whose turn is waiting for your answers."""
 
     def __init__(self) -> None:
         self._pending: dict[str, Pending] = {}

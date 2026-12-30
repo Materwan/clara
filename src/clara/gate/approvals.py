@@ -5,6 +5,8 @@
                  Clara's answer ends it waits for yours (CLARA_APPROVAL_WAIT, one hour), and resumes her as soon as it comes
                  (tools/background.py); the web site's other pages (Waiting list, badge) are told at once, by an `approval`
                  event for the web site alone.
+                 The tool `ask` can propose a call (Toolbox.propose): the same request, marked `ask`, with Clara's optional
+                 message beside it, which is never part of what is authorised.
                  Unattended, the turn never waits: you are alerted and the run goes on without it.
     pushed       a request still waiting after a minute is pushed to your other clients (Discord's #approval, with buttons…);
                  not a local-only one: Discord is outside the machine, so it goes to the other clients only
@@ -139,6 +141,8 @@ class Approval:
     answer: str
     told: bool
     timezone: str = ""  # the turn's: what a date in the request meant when you read it
+    ask: bool = False  # a question of `ask` carrying this call: accepting it runs the call
+    message: str = ""  # what Clara wrote with that question
 
     def describe(self) -> dict:
         return {
@@ -159,6 +163,7 @@ class Approval:
             "decided_by": self.decided_by,
             "answer": self.answer,
             "grantable": self.grantable,
+            **({"ask": True, "message": self.message, "arguments": self.arguments} if self.ask else {}),
         }
 
     @property
@@ -166,6 +171,7 @@ class Approval:
         """Can « Approve all next » be pressed on this request? (any request of a chat, but a feed to follow: each is read)"""
         return (
             bool(self.conversation_id)
+            and not self.ask  # « Refuse » or « Yes, run it », nothing for later calls
             and self.situation.startswith("interactive")
             and self.action_class not in NOT_GRANTABLE
         )
@@ -231,6 +237,8 @@ def _approval(row) -> Approval:
         row["answer"],
         bool(row["told"]),
         row["timezone"],
+        bool(row["ask"]),
+        row["message"],
     )
 
 
@@ -270,7 +278,15 @@ class Approvals:
     # Asking
     # ------------------------------------------------------------------
     def create(
-        self, action: Action, situation: Situation, context: ToolContext, arguments: dict, decision: Decision
+        self,
+        action: Action,
+        situation: Situation,
+        context: ToolContext,
+        arguments: dict,
+        decision: Decision,
+        *,
+        ask: bool = False,
+        message: str = "",
     ) -> Approval:
         conversation_id = context.turn.conversation_id or None
         reasons = [decision.reason, *decision.raised]
@@ -280,8 +296,8 @@ class Approvals:
         now = utcnow()
         approval_id = self.db.insert(
             "INSERT INTO approvals (conversation_id, turn_id, tool, arguments, args_digest, target, level, action_class,"
-            " situation, summary, reason, status, created_at, expires_at, timezone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
-            " ?, 'pending', ?, ?, ?)",
+            " situation, summary, reason, status, created_at, expires_at, timezone, ask, message) VALUES (?, ?, ?, ?, ?, ?,"
+            " ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)",
             (
                 conversation_id,
                 context.turn.turn_id,
@@ -297,6 +313,8 @@ class Approvals:
                 iso(now),
                 iso(now + timedelta(seconds=self.expire_after)),
                 context.turn.timezone,
+                int(ask),
+                message,
             ),
         )
         approval = self.get(approval_id)
@@ -417,6 +435,8 @@ class Approvals:
             raise ApprovalError(f"No request {approval_id}.")
         if approval.status != "pending":
             raise AlreadyAnswered(f"Request #{approval_id} is already {approval.status}.")
+        if approval.expires_at <= now_iso():  # the sweep has not settled it yet: an answer after expiry does nothing
+            raise AlreadyAnswered(f"Request #{approval_id} expired.")
         if not token.may_answer(approval.level):
             raise ApprovalError(
                 f"The token {token.name} may not answer {approval.level} requests: answer it from the web or the console."
@@ -552,11 +572,28 @@ class Approvals:
         )
         return {str(row["id"]): {"status": row["status"], "result": row["result"][:2000]} for row in rows}
 
-    def withdraw(self, conversation_id: str, why: str) -> int:
+    def asking(self, conversation_id: str) -> bool:
+        """Is a question of `ask` with an action still unanswered in this conversation?"""
+        return any(item.ask for item in self.waiting(conversation_id))
+
+    def answered_ask(self, conversation_id: str, since: str) -> bool:
+        """Has the person answered such a question of this conversation since `since`?"""
+        return (
+            self.db.one(
+                "SELECT 1 FROM approvals WHERE conversation_id = ? AND ask = 1 AND answer NOT IN ('', 'withdrawn')"
+                " AND decided_at >= ? LIMIT 1",
+                (conversation_id, since),
+            )
+            is not None
+        )
+
+    def withdraw(self, conversation_id: str, why: str, *, asks_only: bool = False) -> int:
         """Settle the requests this conversation still has waiting, as refused by the server and told: nobody is left to read
         them (a stopped sub agent). They are not run, and no follow-up turn is made for them."""
         count = 0
         for approval in self.waiting(conversation_id):
+            if asks_only and not approval.ask:
+                continue
             changed = self.db.execute(
                 "UPDATE approvals SET status = 'denied', decided_at = ?, decided_by = 'server', answer = 'withdrawn'"
                 " WHERE id = ? AND status = 'pending'",
@@ -603,7 +640,8 @@ class Approvals:
         """Push requests from a chat nobody answered within a minute; expire old ones; drop finished ones."""
         now = utcnow()
         self.db.execute(
-            "DELETE FROM approvals WHERE status != 'pending' AND created_at < ?",
+            # a question's row stays with its conversation: the line that says it was refused or expired is read from it
+            "DELETE FROM approvals WHERE status != 'pending' AND created_at < ? AND (ask = 0 OR conversation_id IS NULL)",
             (iso(now - timedelta(days=KEEP_DAYS)),),
         )
         for row in self.db.all("SELECT * FROM approvals WHERE status = 'pending' AND notified = 0"):
@@ -622,6 +660,8 @@ class Approvals:
                 self.finish(expired.id, "expired", "", told=False)
                 if expired.action_class not in NOT_PUBLISHED:
                     self._publish("approval_resolved", "Request expired", expired.summary, expired)
+                if expired.ask and waiter is None and expired.conversation_id:  # Clara is told now: a run may wait for it
+                    self.followup_soon(expired.conversation_id)
 
     def recover(self) -> int:
         """At start: requests approved but not finished when the server stopped are not run again (they may have been

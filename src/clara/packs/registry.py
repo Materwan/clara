@@ -197,9 +197,9 @@ PACKS: tuple[Pack, ...] = (
     Pack(
         "ask_person",
         "Ask you",
-        "Ask you a question on the web site and Discord, wait for your answer in the "
+        "Ask you a question (`ask`: on the web site and Discord), wait for your answer in the "
         "conversation, then finish the run.",
-        frozenset({"ask_person", "finish_run"}),
+        frozenset({"finish_run"}),
         where="automation",
         icon="bell",
     ),

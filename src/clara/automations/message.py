@@ -41,7 +41,7 @@ INSTRUCTIONS = (
 )
 INSTRUCTIONS_ASKING = (
     "This is an automation: the person asked you to do it at this time. Do the work with your tools. When you need "
-    "something from the person, ask it once with ask_person (one message), then end your turn: the run waits, and the "
+    "something from the person, ask it once with ask (one message, or an action to accept), then end your turn: the run waits, and the "
     "answer arrives in this conversation, where you go on. End the run with finish_run. Apart from that question, ask "
     "nothing: take the most reasonable reading. If an action waits for the person's permission, carry on with the rest."
 )

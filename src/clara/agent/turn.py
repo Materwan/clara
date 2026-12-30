@@ -22,7 +22,7 @@ the model is told so. A sub agent's task (`delegate`) is background work the sam
 resumes her (`agent/subagents.py`).
 
 **A message during a wait.** A kept answer (`Runs`) that waits for a sub agent's report, an approval or the answers to
-`ask_questions` takes the person's message (`wait` says when it is waiting). The turn reads it at the wait point, never in the
+`ask` takes the person's message (`wait` says when it is waiting). The turn reads it at the wait point, never in the
 middle of a model call, shows it (`interjection`), answers it with the turn's context, and the same wait goes on: it does not start
 again, and an open card or question stays open and is asked again after the answer. The answer may call `stop` (a sub agent that
 works), which always asks. The message and its answer are stored in the turn, after the results of the round they interrupted.
@@ -333,7 +333,13 @@ class Agent(TurnPrompt, TurnTools, TurnWaits, Compaction):
             hidden |= {name for name in names if name.startswith(OUTSIDE_TOOL_PREFIXES)}
         if request.client not in FORM_CLIENTS:
             hidden.add(QCM)
-        if not state.can_ask:
+        # `ask` waits in a chat that can; in an automation's run with the « Ask you » pack it sends the question and stops
+        # (its answer may come from a client that cannot wait, and the run may ask again)
+        if not state.can_ask and not (
+            conversation is not None
+            and "ask_person" in conversation.packs
+            and self.s.packs.run_of(conversation.id) is not None
+        ):
             hidden.add(ASK)
         if conversation is None or not self.s.conversation_files.of(conversation.id):
             hidden |= CONVERSATION_FILE_TOOLS

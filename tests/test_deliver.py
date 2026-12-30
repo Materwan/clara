@@ -329,11 +329,11 @@ async def test_an_automation_on_an_event_in_the_history_tells_when_it_starts_too
 async def test_a_run_in_the_history_asks_in_its_forum_thread_and_opens_none_in_general(s, llm, clock):
     connect_bot(s)
     schedule = plan(s, packs=["ask_person", "discord_thread"], per_run=True, in_history=True)
-    llm.replies = [calls(("ask_person", {"question": "Et ce mail ?"})), "J'attends."]
+    llm.replies = [calls(("ask", {"message": "Et ce mail ?"})), "J'attends."]
     await run_due(s, clock, "2026-10-18T21:59:30")
     asked = s.events.recent(1, ["ask"])[0]
     assert asked.payload["stage"] == "asked" and asked.payload["forum"] is True and asked.payload["thread"] is False
-    assert "ask_person" in offered(llm) and "discord_thread" not in offered(llm)  # its thread is the forum's
+    assert "ask" in offered(llm) and "discord_thread" not in offered(llm)  # its thread is the forum's
     clock.at("2026-10-18T10:00")
     other = plan(s, name="Other", packs=["ask_person", "discord_thread"], per_run=True)
     llm.replies = ["ok"]
@@ -344,7 +344,7 @@ async def test_a_run_in_the_history_asks_in_its_forum_thread_and_opens_none_in_g
 
 async def test_the_end_and_the_reminder_of_a_forum_run_are_marked_as_its_own(s, llm, clock):
     schedule = plan(s, packs=["ask_person"], per_run=True, in_history=True)
-    llm.replies = [calls(("ask_person", {"question": "Et ce mail ?"})), "J'attends."]
+    llm.replies = [calls(("ask", {"message": "Et ce mail ?"})), "J'attends."]
     await run_due(s, clock, "2026-10-18T21:59:30")
     clock.at("2026-10-19T09:30")
     s.automations._remind(s.automations._clock())
@@ -353,7 +353,7 @@ async def test_the_end_and_the_reminder_of_a_forum_run_are_marked_as_its_own(s, 
     assert s.events.recent(1, ["ask"])[0].payload["stage"] == "finished" and s.events.recent(1, ["ask"])[0].payload["forum"] is True
     s.automations.delete(schedule.id)
     plan(s, name="Plain", packs=["ask_person"], per_run=True)
-    llm.replies = [calls(("ask_person", {"question": "Et ?"})), "J'attends."]
+    llm.replies = [calls(("ask", {"message": "Et ?"})), "J'attends."]
     await run_due(s, clock, "2026-10-19T21:59:30")
     assert "forum" not in s.events.recent(1, ["ask"])[0].payload
 
